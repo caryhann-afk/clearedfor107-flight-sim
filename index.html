@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>ClearedFor107 Flight Sim</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: practical ground-station screen, calm until something needs attention
+   IDEA: an original camera-drone controller HUD laid over the live 3D view
+   PICTURE: the 3D world, full screen; instruments sit at the edges
+   COLOUR and TYPE: dark glass, white text, green ok, amber caution, red warning; Barlow
+   LAYOUT: status strip top, map top-left, gimbal and shutter right, attitude and telemetry bottom centre */
+:root{color-scheme:dark;--ink:#f3f6fa;--mute:#b9c3cf;--glass:rgba(8,12,20,.6);--line:rgba(255,255,255,.18);--acc:#4fb3ff;--warn:#ffc531;--bad:#ff4d43;--ok:#47e07c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b1433;color:var(--ink);font:15px/1.4 Barlow,system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:600 14px Barlow,system-ui,sans-serif;color:var(--ink);background:var(--glass);border:1px solid var(--line);border-radius:10px;min-height:40px;padding:0 14px;cursor:pointer}
+button:hover{border-color:var(--acc)}button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);color:#04203a;border-color:var(--acc)}
+svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.strip{position:fixed;top:0;left:0;right:0;height:42px;display:flex;align-items:center;gap:2px;padding:0 max(8px,env(safe-area-inset-right)) 0 max(6px,env(safe-area-inset-left));background:rgba(5,9,15,.72);z-index:2}
+.ib{width:38px;height:34px;min-height:0;padding:0;border-radius:8px;display:grid;place-items:center;background:transparent;border:1px solid transparent}
+.ib.on{background:rgba(79,179,255,.22);border-color:var(--acc)}
+#st{font-weight:600;font-size:15px;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#st.ok{color:var(--ok)}#st.warn{color:var(--warn)}#st.bad{color:var(--bad)}
+.sp{flex:1}
+.chip{display:flex;align-items:center;gap:4px;font-size:14px;font-weight:600;padding:0 6px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.chip svg.i{width:17px;height:17px}.chip.ok{color:var(--ok)}.chip.warn{color:var(--warn)}.chip.bad{color:var(--bad)}.chip.off{opacity:.45}
+#mdc{border:1.5px solid currentColor;border-radius:6px;padding:0 8px;height:26px;min-height:0;background:none;font-size:14px}
+.bars{display:flex;align-items:flex-end;gap:2px;height:14px}.bars i{width:3px;background:currentColor;opacity:.3}.bars i.on{opacity:1}
+#bbar{position:fixed;top:42px;left:0;right:0;height:4px;background:rgba(0,0,0,.4);z-index:2}#bbF{position:absolute;left:0;top:0;bottom:0;width:100%}#bbar .mk{position:absolute;top:-3px;width:3px;height:10px;margin-left:-1px;border-radius:1px}#bbR{background:var(--warn)}#bbL{background:var(--bad)}
+#rec{color:var(--bad);display:none}#rec.on{display:flex}
+#warn{position:fixed;top:50px;left:50%;transform:translateX(-50%);padding:6px 16px;border-radius:8px;font-weight:600;display:none;white-space:nowrap;z-index:2;max-width:calc(100vw - 280px);overflow:hidden;text-overflow:ellipsis}
+#warn.y{display:block;background:rgba(255,197,49,.94);color:#2a1d00}#warn.r{display:block;background:rgba(255,77,67,.94);color:#fff}
+#toast{position:fixed;left:50%;top:92px;transform:translateX(-50%);background:var(--glass);border:1px solid var(--line);border-radius:10px;padding:7px 16px;font-weight:600;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
+#toast.show{opacity:1}#toast.warn{color:var(--warn)}#toast.bad{color:var(--bad)}
+#map{position:fixed;left:max(10px,env(safe-area-inset-left));top:50px;width:118px;height:118px;border-radius:50%;cursor:pointer}
+.bot{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:var(--glass);border:1px solid var(--line);border-radius:60px 16px 16px 60px;padding:4px 14px 4px 4px}
+#att{width:96px;height:96px;display:block}
+.tele{display:grid;grid-template-columns:repeat(2,auto);gap:2px 16px}
+.tele div{font-size:12px;color:var(--mute);white-space:nowrap}.tele b{font-size:19px;color:var(--ink);font-weight:600;margin-left:4px;font-variant-numeric:tabular-nums}
+#gim{position:fixed;right:max(14px,env(safe-area-inset-right));top:58px;width:30px;height:150px;cursor:ns-resize;touch-action:none}
+#gim .tr{position:absolute;left:13px;top:0;bottom:0;width:4px;border-radius:2px;background:rgba(255,255,255,.35)}
+#gim .z{position:absolute;left:6px;width:18px;height:2px;background:rgba(255,255,255,.7);top:18.2%}
+#gim .k{position:absolute;left:3px;width:24px;height:10px;margin-top:-5px;border-radius:5px;background:#fff}
+#gv{position:absolute;right:34px;top:-2px;font-size:13px;font-weight:600;white-space:nowrap;text-shadow:0 1px 2px #000}
+.shot{position:fixed;right:max(84px,calc(env(safe-area-inset-right) + 70px));top:72px;display:flex;flex-direction:column;align-items:center;gap:8px}
+#zm{display:none;flex-direction:column;align-items:center;gap:4px}body.camv #zm{display:flex}#zm button{width:40px;height:34px;min-height:0;padding:0;font-size:20px;border-radius:17px}#zV{font-size:13px;font-weight:600;text-shadow:0 1px 2px #000}
+#pv{min-height:28px;height:28px;padding:0 10px;font-size:13px;border-radius:14px}
+#shut{width:58px;height:58px;min-height:0;padding:0;border-radius:50%;border:3px solid #fff;background:rgba(255,255,255,.22);display:grid;place-items:center}
+#shut i{width:42px;height:42px;border-radius:50%;background:#fff;transition:all .15s}
+#shut.vid i{background:var(--bad);width:24px;height:24px;border-radius:50%}#shut.vid.rec i{border-radius:5px}
+#xh{position:fixed;left:50%;top:50%;width:0;height:0;display:none;pointer-events:none;z-index:1}body.camv #xh{display:block}
+#xh i{position:absolute;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.45)}#xh .h{height:2px;width:22px;top:-1px}#xh .l{left:-30px}#xh .r{left:8px}#xh .v{width:2px;height:22px;left:-1px}#xh .t{top:-30px}#xh .b{top:8px}#xh .d{width:4px;height:4px;left:-2px;top:-2px;border-radius:50%}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .2s}
+#tbox{position:fixed;border:2px solid var(--ok);border-radius:6px;display:none;pointer-events:none}#tbox span{position:absolute;top:-22px;left:-2px;background:var(--ok);color:#06210f;font-size:12px;font-weight:600;padding:1px 6px;border-radius:4px;white-space:nowrap}
+.stick{position:fixed;bottom:14px;width:124px;height:124px;border-radius:50%;background:rgba(10,16,26,.3);border:1px solid var(--line);display:none;touch-action:none}
+.stick.on{display:block}#sL{left:max(14px,env(safe-area-inset-left))}#sR{right:max(14px,env(safe-area-inset-right))}
+.nub{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:rgba(255,255,255,.55)}
+.modal{position:fixed;inset:0;background:rgba(3,8,16,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
+.modal.on{display:flex}
+.card{background:#111a28;border:1px solid var(--line);border-radius:14px;max-width:560px;width:100%;max-height:88vh;overflow:auto;padding:20px 22px;user-select:text;-webkit-user-select:text}
+.card h2{margin:0 0 10px;font-size:24px;font-weight:600}.card h3{margin:18px 0 6px;font-size:16px;font-weight:600}
+.card p{margin:0 0 10px;color:#d6dde6}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{flex:1}.seg button.on{background:var(--acc);color:#04203a;border-color:var(--acc)}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-weight:500}
+.row{display:grid;grid-template-columns:70px 1fr auto;gap:8px;align-items:center;margin:6px 0}
+select,input[type=range]{width:100%;font:16px Barlow,sans-serif;background:#0b1320;color:var(--ink);border:1px solid var(--line);border-radius:8px;min-height:36px}
+.meter{grid-column:1/-1;height:6px;background:#0b1320;border-radius:3px;position:relative;overflow:hidden}
+.meter i{position:absolute;top:0;bottom:0;left:50%;width:3px;background:var(--acc)}
+label.ck{display:flex;gap:8px;align-items:center;margin:8px 0}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
+.err{color:var(--bad);font-size:14px;min-height:20px}
+.acts{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
+#axes{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+#obj{position:fixed;left:max(10px,env(safe-area-inset-left));top:52px;width:240px;background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:none;z-index:2}
+body.scen #obj{display:block}body.scen #map{display:none}
+#oH{display:none;font-size:13px;line-height:1.35;margin-top:5px;padding:5px 7px;border-radius:8px;background:rgba(255,197,49,.14);color:#ffe3a3}#oH.ok{background:rgba(71,224,124,.16);color:#bff5cf}#oH b{font-weight:600}#oH i{font-style:normal;opacity:.85;font-size:12px}
+#oN{display:none;font-size:11.5px;color:var(--warn);margin-top:4px}body.nist #oN{display:block}#oNext{display:none;min-height:30px;height:30px;padding:0 10px;font-size:13px}
+.nistb{border:1px solid var(--warn);color:#ffe3a3;border-radius:10px;padding:8px 12px;font-size:13.5px;margin:6px 0 12px}.tsec{font-size:14px;color:var(--mute);margin:14px 0 6px;font-weight:600}
+#oT{font-size:13px;color:var(--mute);font-weight:500}#oS{font-size:15px;font-weight:600;margin:2px 0;line-height:1.25}#oP{font-size:12.5px;color:var(--mute)}
+.orow{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-variant-numeric:tabular-nums}#oEnd{min-height:30px;height:30px;padding:0 12px;font-size:13px}
+.tlist{display:grid;gap:8px}.titem{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}.titem b{font-size:16px}.titem small{color:var(--mute);font-size:13px}
+.lvl{font-size:12.5px;color:var(--acc);margin:0 0 8px}.big{font-size:34px;font-weight:600;margin:4px 0 10px}.stars{color:var(--warn);margin-left:12px;font-size:24px}.disc{font-size:13px;color:var(--mute);margin-top:14px}
+.card ol,.card ul{padding-left:20px;margin:0 0 10px;color:#d6dde6}.card li{margin:4px 0}
+#ring,#aPill,#skills{display:none}
+#ring{position:fixed;left:50%;top:50%;width:190px;height:190px;margin:-95px 0 0 -95px;pointer-events:none}
+#aPill{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);font-weight:600;font-size:16px;white-space:nowrap;text-shadow:0 1px 3px #000;font-variant-numeric:tabular-nums}
+#skills{position:fixed;bottom:42px;left:50%;transform:translateX(-50%);gap:8px}
+#skills button{min-width:74px;border-radius:22px;background:rgba(0,0,0,.42);border-color:rgba(255,255,255,.35)}#skills button.on{background:#fff;color:#0b1320}
+body.hudA #ring,body.hudA #aPill{display:block}body.hudA #skills{display:flex}
+body.hudA #map,body.hudA .bot,body.hudA #bHome,body.hudA #bTrack,body.hudA #bOrb,body.hudA #gps,body.hudA #ctl{display:none}
+body.hudA .strip{background:linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,0));text-shadow:0 1px 3px #000}body.hudA #st{font-size:17px}
+body.hudA #bbar{top:0;height:3px;background:rgba(255,255,255,.15)}
+body.hudA #warn{top:52px;background:rgba(0,0,0,.6)!important;border:1px solid currentColor}body.hudA #warn.y{color:var(--warn)}body.hudA #warn.r{color:#ff8a80}
+body.hudA #tbox{border:2px solid #fff;border-radius:12px;box-shadow:0 0 0 1px rgba(0,0,0,.4)}body.hudA #tbox span{background:#fff;color:#0b1320}
+body.hudA #gim .tr{background:rgba(255,255,255,.25);width:2px;left:14px}body.hudA #gim .k{width:12px;height:12px;left:9px;margin-top:-6px;border-radius:50%}
+body.hudA #shut{width:50px;height:50px}body.hudA #shut i{width:36px;height:36px}
+@media(max-width:760px){.hideS{display:none}#map{width:96px;height:96px}#att{width:80px;height:80px}.tele b{font-size:16px}#warn{max-width:calc(100vw - 40px);top:48px}}
+@media(max-height:430px){.stick{width:108px;height:108px}.shot{top:62px}#gim{height:120px}}
+</style></head><body>
+<canvas id="c"></canvas>
+<div class="strip">
+  <button class="ib" id="bMenu" aria-label="Menu" title="Menu"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <button class="ib" id="bTk" aria-label="Take off" title="Take off"><svg class="i" viewBox="0 0 24 24" id="tkI"><path d="M12 18V6M7 11l5-5 5 5M5 21h14"/></svg></button>
+  <button class="ib" id="bHome" aria-label="Return to home" title="Return to home"><svg class="i" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 10v10h12V10"/><path d="M10 20v-6h4v6"/></svg></button>
+  <button class="ib" id="bTrack" aria-label="Track a subject" title="Track a subject"><svg class="i" viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><circle cx="12" cy="12" r="3"/></svg></button>
+  <button class="ib" id="bOrb" aria-label="Orbit" title="Orbit"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M17 3v3h3"/></svg></button>
+  <button class="ib" id="bTrain" aria-label="Training scenarios" title="Training scenarios"><svg class="i" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg></button>
+  <button class="ib" id="bView" aria-label="Change view" title="View: chase"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3"/></svg></button>
+  <span id="st">Motors off</span>
+  <span class="sp"></span>
+  <span class="chip" id="rec"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="currentColor"/></svg><span id="recT">00:00</span></span>
+  <button class="chip" id="mdc" title="Flight mode">N</button>
+  <span class="chip ok" id="oa" title="Obstacle avoidance"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg><span id="oaT">On</span></span>
+  <span class="chip hideS" id="gps"><svg class="i" viewBox="0 0 24 24"><path d="M5 19a10 10 0 0 1 0-14M9 15a4 4 0 0 1 0-6"/><circle cx="12" cy="12" r="1.5"/><path d="M15 9l5-5"/></svg><span id="sat">18</span></span>
+  <span class="chip hideS" id="sig"><span class="bars"><i style="height:4px"></i><i style="height:7px"></i><i style="height:10px"></i><i style="height:14px"></i></span></span>
+  <span class="chip off hideS" id="ctl" title="Controller"><svg class="i" viewBox="0 0 24 24"><path d="M7 9h10a4 4 0 0 1 4 4v1a3 3 0 0 1-5.5 1.7L14 14h-4l-1.5 1.7A3 3 0 0 1 3 14v-1a4 4 0 0 1 4-4z"/><path d="M8 11v3M6.5 12.5h3"/></svg></span>
+  <span class="chip" id="bat"><svg class="i" viewBox="0 0 28 24"><rect x="2" y="7" width="21" height="11" rx="2"/><path d="M25 10v5"/><rect id="batF" x="4" y="9" width="17" height="7" fill="currentColor" stroke="none"/></svg><span id="batT">100%</span><span class="hideS" id="batM" style="color:var(--mute);font-weight:500">25:00</span></span>
+</div>
+<div id="bbar"><i id="bbF"></i><i id="bbR" class="mk"></i><i id="bbL" class="mk"></i></div>
+<div id="warn"></div>
+<div id="obj"><b id="oT"></b><div id="oS"></div><div id="oP"></div><div id="oH"></div><div id="oN">Based on NIST test methods. Not affiliated with NIST.</div><div class="orow"><span id="oTime">0:00</span><span><button id="oNext">Next target</button> <button id="oEnd">End</button></span></div></div>
+<div id="toast"></div>
+<div id="tbox"><span id="tname">Tracking</span></div>
+<canvas id="map" title="Map"></canvas>
+<div id="gim" aria-label="Gimbal tilt, drag to change"><div class="tr"></div><div class="z"></div><div class="k" id="gk"><span id="gv">-15°</span></div></div>
+<div class="shot"><button id="pv">Photo</button><button id="shut" aria-label="Shutter"><i></i></button><div class="zm" id="zm"><button id="zIn" aria-label="Zoom in">+</button><span id="zV">1.0x</span><button id="zOut" aria-label="Zoom out">−</button></div></div>
+<div class="bot"><canvas id="att"></canvas>
+  <div class="tele"><div>H<b id="tH">0 ft</b></div><div>D<b id="tD">0 ft</b></div><div>H.S<b id="tS">0 mph</b></div><div>V.S<b id="tV">0.0 mph</b></div></div></div>
+<div class="stick" id="sL" data-k="L"><div class="nub"></div></div>
+<div class="stick" id="sR" data-k="R"><div class="nub"></div></div>
+<div id="xh" aria-hidden="true"><i class="h l"></i><i class="h r"></i><i class="v t"></i><i class="v b"></i><i class="d"></i></div>
+<div id="flash"></div>
+<canvas id="ring" aria-hidden="true"></canvas>
+<div id="aPill"></div>
+<div id="skills"><button data-sk="track">Track</button><button data-sk="orbit">Orbit</button><button data-sk="rth">Return</button><button data-sk="land">Land</button></div>
+
+<div class="modal" id="mTrain"><div class="card"><h2>Training scenarios</h2>
+  <p>Each scenario has a briefing, a walkthrough, live coaching and a debrief. Your best scores are saved in this browser.</p><div class="tlist" id="tList"></div>
+  <p class="disc">Practice only. Not flight training or an official evaluation.</p><div class="acts"><button data-close>Close</button></div></div></div>
+<div class="modal" id="mBrief"><div class="card"><div id="brBody"></div><div class="acts"><button id="brBack">Back</button><button class="pri" id="brGo">Start</button></div></div></div>
+<div class="modal" id="mDeb"><div class="card"><div id="debBody"></div><div class="acts"><button id="debFree">Free flight</button><button id="debList">Other scenarios</button><button id="debRetry">Try again</button><button class="pri" id="debNext">Next scenario</button></div></div></div>
+<div class="modal" id="mMenu"><div class="card">
+  <h2>Menu</h2>
+  <h3>View</h3><div class="seg" id="segV"><button data-v="0">Chase</button><button data-v="1">Camera</button><button data-v="2">From the pad</button></div>
+  <h3>Screen layout</h3><div class="seg" id="segH"><button data-h="0">Camera drone</button><button data-h="1">Autonomous</button></div>
+  <h3>Flight mode</h3><div class="seg" id="segM"><button data-m="0">Cine</button><button data-m="1">Normal</button><button data-m="2">Sport</button></div>
+  <div class="acts" style="justify-content:flex-start;margin-top:18px"><button id="mTrainB" class="pri">Training scenarios</button><button id="mSetB">Settings</button><button id="mHelpB">Controls help</button><button id="mReset">Reset drone</button></div>
+  <div class="acts"><button class="pri" data-close>Close</button></div>
+</div></div>
+
+<div class="modal" id="mAck"><div class="card">
+  <h2>Before you fly the simulator</h2>
+  <p>This simulator is a practice tool. It does not exactly match how a real drone, the wind, GPS or batteries behave, and simulator time is not logged flight experience or FAA training.</p>
+  <p>The heads-up displays are original designs inspired by common drone apps. ClearedFor107 is not affiliated with DJI, Skydio, the FAA or NIST.</p>
+  <p>When you fly a real drone, you are the remote pilot in command and responsible for flying legally and safely.</p>
+  <label class="ck"><input type="checkbox" id="ackBox"> I understand and agree to the Terms of Service and Disclaimers.</label>
+  <div class="err" id="ackErr"></div>
+  <div class="acts"><button class="pri" id="ackGo">Start flying</button></div>
+</div></div>
+
+<div class="modal" id="mHelp"><div class="card">
+  <h2>Controls</h2>
+  <p>On a phone or tablet, drag the gimbal gauge on the right edge to tilt the camera (Settings has stick and gimbal sensitivity), and use the menu button (top left) for views, flight modes and settings.</p>
+  <p>Mode 2 sticks, like a camera-drone controller. Let go of the right stick and the drone stops and holds its position.</p>
+  <table>
+    <tr><th>Action</th><th>Keyboard</th><th>Gamepad</th></tr>
+    <tr><td>Climb / descend</td><td>W / S</td><td>Left stick up / down</td></tr>
+    <tr><td>Turn (yaw)</td><td>A / D</td><td>Left stick left / right</td></tr>
+    <tr><td>Forward / back</td><td>Up / Down arrows</td><td>Right stick up / down</td></tr>
+    <tr><td>Slide left / right</td><td>Left / Right arrows</td><td>Right stick left / right</td></tr>
+    <tr><td>Take off / land</td><td>Space</td><td>A</td></tr>
+    <tr><td>Return to home</td><td>H</td><td>B</td></tr>
+    <tr><td>Track a subject</td><td>T</td><td>LT</td></tr>
+    <tr><td>Orbit the point ahead</td><td>O</td><td>D-pad right</td></tr>
+    <tr><td>Switch screen layout</td><td>U</td><td>Menu</td></tr>
+    <tr><td>Gimbal down / up</td><td>Q / E</td><td>LB / RB</td></tr>
+    <tr><td>Take photo / start video</td><td>P</td><td>RT</td></tr>
+    <tr><td>Zoom in / out (camera view)</td><td>Z / X or mouse wheel</td><td>Right / left stick click</td></tr>
+    <tr><td>Change view</td><td>C</td><td>Y</td></tr>
+    <tr><td>Flight mode</td><td>M</td><td>X</td></tr>
+    <tr><td>Reset</td><td>R</td><td>Start</td></tr>
+  </table>
+  <h3>Training</h3>
+  <p>Tap the flag button in the top bar (or Menu, Training scenarios) to pick a scenario. Each one opens with a briefing and walkthrough, coaches you during the flight, and ends with a score and debrief.</p>
+  <h3>Return to home</h3>
+  <p>The drone climbs to at least 100 ft if it is more than 65 ft away, flies straight home, and lands on the pad. It also starts on its own when the battery reaches the level needed to climb, fly home against the current wind and land with about 10% left. The yellow mark on the battery bar shows that level, and the red mark shows when the drone will land wherever it is. Press Return home again to cancel.</p>
+  <h3>Tracking</h3>
+  <p>Fly within 500 ft of the car on the road or the hiker near the pad, then press Track. The drone follows from behind and keeps the camera on the subject. While tracking, the right stick up and down changes the distance, the right stick left and right circles the subject, and the left stick changes the height. Switch to the camera view to see it.</p>
+  <h3>Orbit</h3>
+  <p>Circles a point 50 ft in front of the drone with the camera on it. Right stick up and down changes the radius, left and right changes speed and direction, and the left stick changes height.</p>
+  <h3>Screen layouts</h3>
+  <p>Camera drone has full telemetry, a map and an attitude display. Autonomous is a cleaner screen with an obstacle ring around the center, a projected flight path, and skill buttons. Both are original designs.</p>
+  <h3>Obstacle avoidance</h3>
+  <p>On by default in Cine and Normal mode. The drone brakes before trees, buildings and the tower, and climbs over them during Return to home. It is off in Sport mode, like most real drones.</p>
+  <h3>Stopping the motors</h3>
+  <p>On the ground, hold the left stick (or S) all the way down for one second.</p>
+  <h3>Using an RC transmitter</h3>
+  <p>Plug it in by USB in joystick mode, then open Settings and match each stick to its axis. Keep the throttle stick centered to hover.</p>
+  <div class="acts"><button class="pri" data-close>Close</button></div>
+</div></div>
+
+<div class="modal" id="mSet"><div class="card">
+  <h2>Settings</h2>
+  <h3>Controller sticks</h3>
+  <p>Move each stick and watch which axis number changes, then pick it here.</p>
+  <div id="mapRows"></div>
+  <div id="axes">No controller detected. Press any button on it.</div>
+  <div class="acts"><button id="mapDef">Reset to gamepad default</button></div>
+  <h3>Sensitivity</h3>
+  <div class="row"><span>Sticks</span><input type="range" id="sensS" min="20" max="100" step="5"><b id="sensSV"></b></div>
+  <div class="row"><span>Gimbal</span><input type="range" id="sensG" min="10" max="100" step="5"><b id="sensGV"></b></div>
+  <h3>Safety</h3>
+  <label class="ck"><input type="checkbox" id="oaOn"> Obstacle avoidance (Cine and Normal modes)</label>
+    <label class="ck"><input type="checkbox" id="hintsOn"> Alignment hints in NIST-based courses</label>
+  <h3>Wind</h3>
+  <div class="row"><span>Speed</span><input type="range" id="wind" min="0" max="25" step="1"><b id="windV">0 mph</b></div>
+  <h3>Touch</h3>
+  <label class="ck"><input type="checkbox" id="touchOn"> Show on-screen sticks</label>
+  <div class="acts"><button class="pri" data-close>Done</button></div>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Sky.js"></script>
+<script>
+{
+const D=Math.PI/180,FT=3.28084,MPH=2.23694,$=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem('cf107sim.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('cf107sim.'+k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- world ---------- */
+const R=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=.9;
+const scene=new THREE.Scene();scene.fog=new THREE.Fog(0xc3d6e4,260,1700);
+const cam=new THREE.PerspectiveCamera(70,1,0.05,6000);cam.rotation.order='YXZ';
+const sunDir=new THREE.Vector3().setFromSphericalCoords(1,(90-40)*D,145*D);
+if(THREE.Sky){const sky=new THREE.Sky();sky.scale.setScalar(5000);const u=sky.material.uniforms;u.turbidity.value=5;u.rayleigh.value=1.4;u.mieCoefficient.value=.004;u.mieDirectionalG.value=.8;u.sunPosition.value.copy(sunDir);scene.add(sky)}
+else scene.background=new THREE.Color(0x9cc7e8);
+scene.add(new THREE.HemisphereLight(0xcfe4ff,0x55663a,.6));
+const sun=new THREE.DirectionalLight(0xfff0da,2.3);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;
+Object.assign(sun.shadow.camera,{left:-45,right:45,top:45,bottom:-45,near:1,far:500});scene.add(sun,sun.target);
+const lin=c=>new THREE.Color(c).convertSRGBToLinear();
+const mat=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:lin(c),roughness:.92,metalness:0},o||{})),lam=c=>mat(c,{roughness:.6,metalness:.15});
+const tex=(w,h,draw,rep)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=R.capabilities.getMaxAnisotropy();if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep[0],rep[1])}return t};
+let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const hash=(x,z)=>{const s=Math.sin(x*127.1+z*311.7)*43758.5453;return s-Math.floor(s)};
+const vn=(x,z)=>{const ix=Math.floor(x),iz=Math.floor(z),fx=x-ix,fz=z-iz,u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz),a=hash(ix,iz),b=hash(ix+1,iz),c=hash(ix,iz+1),d=hash(ix+1,iz+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v};
+const fbm=(x,z)=>vn(x,z)*.5+vn(x*2.03+5,z*2.03)*.25+vn(x*4.1,z*4.1+3)*.125;
+const gh=(x,z)=>{const d=Math.hypot(x,z),m=Math.min(1,Math.max(0,(d-170)/320));return m*m*(3-2*m)*fbm(x/200,z/200)*70+(fbm(x/45,z/45)-.44)*1.4*Math.min(1,d/70)};
+const onGround=()=>S.p.y<gh(S.p.x,S.p.z)+.06;
+
+/* terrain with color patches and fine grass detail */
+{const g=new THREE.PlaneGeometry(4000,4000,320,320);g.rotateX(-Math.PI/2);const P=g.attributes.position,C=new Float32Array(P.count*3),c=new THREE.Color();
+ for(let i=0;i<P.count;i++){const x=P.getX(i),z=P.getZ(i),y=gh(x,z);P.setY(i,y);const n=fbm(x/70,z/70),dry=Math.max(0,fbm(x/30+9,z/30)-.45)*2,hi=Math.min(1,Math.max(0,y/50));
+  c.setRGB(.30+.10*n+.22*dry+.05*hi,.43+.10*n+.08*dry-.03*hi,.17+.03*n+.10*dry).convertSRGBToLinear();C.set([c.r,c.g,c.b],i*3)}
+ g.setAttribute('color',new THREE.BufferAttribute(C,3));g.computeVertexNormals();
+ const det=tex(256,256,(x,w,h)=>{x.fillStyle='#e6e6e6';x.fillRect(0,0,w,h);for(let i=0;i<9000;i++){const v=150+Math.random()*105|0;x.fillStyle=`rgb(${v},${v},${v})`;x.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*2,1)}},[500,500]);
+ const ground=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,map:det,roughness:1}));ground.receiveShadow=true;scene.add(ground)}
+
+/* road follows the ground */
+{const g=new THREE.PlaneGeometry(2400,9,600,1);g.rotateX(-Math.PI/2);g.translate(0,0,-160);const P=g.attributes.position;
+ for(let i=0;i<P.count;i++)P.setY(i,gh(P.getX(i),P.getZ(i))+.08);g.computeVertexNormals();
+ const r=new THREE.Mesh(g,mat(0xffffff,{map:tex(128,64,(x)=>{x.fillStyle='#45484d';x.fillRect(0,0,128,64);for(let i=0;i<500;i++){x.fillStyle=`rgba(0,0,0,${Math.random()*.25})`;x.fillRect(Math.random()*128,Math.random()*64,2,2)}x.fillStyle='#e2c85a';x.fillRect(0,30,64,3);x.fillStyle='#ddd';x.fillRect(0,3,128,2);x.fillRect(0,59,128,2)},[300,1]),roughness:.85}));
+ r.receiveShadow=true;scene.add(r)}
+
+const pad=new THREE.Mesh(new THREE.CircleGeometry(1,48),mat(0xffffff,{map:tex(256,256,(g)=>{g.fillStyle='#2d3440';g.beginPath();g.arc(128,128,127,0,7);g.fill();
+  g.strokeStyle='#ffcc33';g.lineWidth=8;g.beginPath();g.arc(128,128,108,0,7);g.stroke();g.fillStyle='#fff';g.font='bold 150px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('H',128,138)}),transparent:true,roughness:.7}));
+pad.rotation.x=-Math.PI/2;pad.position.y=gh(0,0)+.04;pad.receiveShadow=true;scene.add(pad);
+
+/* trees: pines and leafy trees with color variety */
+const obs=[];
+{const T=[];for(let i=0;i<900;i++){const x=(rnd()-.5)*1700,z=(rnd()-.5)*1700,d=Math.hypot(x,z);
+   if(d<40||(x>-35&&x<40&&z>-70&&z<15)||Math.abs(z+160)<12||(d<160&&rnd()<.55)||fbm(x/120,z/120)<.38)continue;
+   T.push({x,z,y:gh(x,z)-.2,h:7+rnd()*15,k:rnd()<.5?0:1})}
+ const pines=T.filter(o=>!o.k),leafy=T.filter(o=>o.k),m=new THREE.Matrix4(),q=new THREE.Quaternion(),p=new THREE.Vector3(),s=new THREE.Vector3(),c=new THREE.Color(),E=new THREE.Euler();
+ const inst=(geo,material,n)=>{const im=new THREE.InstancedMesh(geo,material,Math.max(1,n));im.castShadow=true;im.receiveShadow=true;scene.add(im);return im};
+ const trunkG=new THREE.CylinderGeometry(.14,.24,1,7).translate(0,.5,0),coneG=new THREE.ConeGeometry(1,1,9,2).translate(0,.5,0);
+ const blobG=new THREE.IcosahedronGeometry(1,2);{const P=blobG.attributes.position,v=new THREE.Vector3();for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i);const k=1+(hash(Math.round(v.x*9),Math.round(v.y*9+v.z*7))-.5)*.28;P.setXYZ(i,v.x*k,v.y*k,v.z*k)}blobG.computeVertexNormals()}
+ const bark=mat(0x5b4434),pt=inst(trunkG,bark,pines.length),lt=inst(trunkG,bark,leafy.length),L=[0,1,2].map(()=>inst(coneG,mat(0xffffff),pines.length)),lb=inst(blobG,mat(0xffffff),leafy.length);
+ pines.forEach((o,i)=>{const r=o.h*.2;q.setFromEuler(E.set(0,rnd()*6,0));m.compose(p.set(o.x,o.y,o.z),q,s.set(1,o.h*.35,1));pt.setMatrixAt(i,m);
+   c.setHSL(.29+rnd()*.05,.35+rnd()*.15,.17+rnd()*.07);
+   L.forEach((im,j)=>{m.compose(p.set(o.x,o.y+o.h*(.2+j*.23),o.z),q,s.set(r*(1-j*.25),o.h*(.45-j*.07),r*(1-j*.25)));im.setMatrixAt(i,m);im.setColorAt(i,c)});
+   obs.push({x:o.x,z:o.z,b:o.y,cb:o.y+o.h*.2,top:o.y+o.h*1.05,r,k:0})});
+ leafy.forEach((o,i)=>{const r=o.h*.33,cy=o.y+o.h*.62;q.setFromEuler(E.set(0,rnd()*6,0));m.compose(p.set(o.x,o.y,o.z),q,s.set(1.3,o.h*.5,1.3));lt.setMatrixAt(i,m);
+   c.setHSL(.2+rnd()*.08,.4+rnd()*.15,.22+rnd()*.08);m.compose(p.set(o.x,cy,o.z),q,s.set(r,o.h*.4,r*(.85+rnd()*.3)));lb.setMatrixAt(i,m);lb.setColorAt(i,c);
+   obs.push({x:o.x,z:o.z,b:o.y,cb:cy-o.h*.4,top:cy+o.h*.4,r:r*.92,k:1})});
+ [...L,lb].forEach(im=>{if(im.instanceColor)im.instanceColor.needsUpdate=true})}
+
+/* buildings: windows, pitched roofs on small ones, flat roofs on large */
+{const walls=['#cfc6b6','#b7bcc2','#d9d1c2','#a3958a','#c2b59f'];
+ const winTex=(wall,w,h)=>tex(128,128,(x)=>{x.fillStyle=wall;x.fillRect(0,0,128,128);for(let i=0;i<300;i++){x.fillStyle=`rgba(0,0,0,${Math.random()*.06})`;x.fillRect(Math.random()*128,Math.random()*128,3,3)}
+   x.fillStyle='#3d4d5c';x.fillRect(40,34,48,52);x.fillStyle='#6f8597';x.fillRect(44,38,40,20);x.fillStyle='rgba(255,255,255,.25)';x.fillRect(40,86,48,4)},[Math.max(1,Math.round(w/4)),Math.max(1,Math.round(h/3.5))]);
+ for(let i=0;i<22;i++){const a=rnd()*Math.PI*2,d=85+rnd()*300,x=Math.cos(a)*d,z=Math.sin(a)*d;if(Math.abs(z+160)<24)continue;
+  const big=rnd()<.4,w=big?14+rnd()*20:8+rnd()*6,l=big?14+rnd()*24:10+rnd()*6,h=big?8+rnd()*rnd()*45:3.2+rnd()*3,by=Math.min(gh(x-w/2,z-l/2),gh(x+w/2,z+l/2),gh(x-w/2,z+l/2),gh(x+w/2,z-l/2))-.5,wall=walls[i%5];
+  const tx=winTex(wall,w,h),b=new THREE.Mesh(new THREE.BoxGeometry(w,h,l),[0,0,1,1,0,0].map(k=>k?mat(big?0x5c6168:0x6b5a4e):mat(0xffffff,{map:tx})));
+  b.position.set(x,by+h/2,z);b.castShadow=b.receiveShadow=true;scene.add(b);let top=by+h;
+  if(!big){const rh=2.2+rnd()*1.5,rf=new THREE.Mesh(new THREE.ConeGeometry(1,1,4),mat(rnd()<.5?0x5a3b33:0x3f454d));rf.rotation.y=Math.PI/4;rf.scale.set(w*.78,rh,l*.78);rf.position.set(x,top+rh/2,z);rf.castShadow=true;scene.add(rf);top+=rh}
+  obs.push({t:'b',x0:x-w/2,x1:x+w/2,z0:z-l/2,z1:z+l/2,b:by,top})}
+ const ty=gh(140,60),tw=new THREE.Mesh(new THREE.CylinderGeometry(.5,1.4,100,4),mat(0xb8bcc2,{metalness:.6,roughness:.4}));tw.position.set(140,ty+50,60);tw.castShadow=true;scene.add(tw);
+ const bc=new THREE.Mesh(new THREE.SphereGeometry(.6,8,8),new THREE.MeshBasicMaterial({color:0xff2a2a}));bc.position.set(140,ty+100.5,60);scene.add(bc);
+ obs.push({t:'b',x0:138.8,x1:141.2,z0:58.8,z1:61.2,b:ty,top:ty+101})}
+
+/* ---------- drone ---------- */
+const drone=new THREE.Group(),body=new THREE.Group();drone.add(body);scene.add(drone);
+const dk=lam(0x2b2f36),lt=lam(0x8a929c),props=[];
+const part=(geo,mat,x,y,z)=>{const o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);o.castShadow=true;body.add(o);return o};
+part(new THREE.BoxGeometry(.13,.07,.26),lt,0,0,0);part(new THREE.BoxGeometry(.1,.04,.12),dk,0,.05,.03);
+part(new THREE.SphereGeometry(.03,12,10),dk,0,-.045,-.13);
+[[.06,.09],[-.06,.09],[.06,-.06],[-.06,-.06]].forEach(([x,z])=>part(new THREE.CylinderGeometry(.007,.01,.08,6),dk,x,-.07,z));
+[[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([sx,sz])=>{const mx=sx*.17,mz=sz*.14,len=Math.hypot(mx,mz);
+  part(new THREE.BoxGeometry(len,.018,.024),dk,mx/2,0,mz/2).rotation.y=-Math.atan2(mz,mx);
+  part(new THREE.CylinderGeometry(.022,.022,.04,10),dk,mx,.02,mz);
+  props.push(part(new THREE.BoxGeometry(.2,.004,.022),lam(0x15171a),mx,.044,mz));
+  const led=new THREE.Mesh(new THREE.SphereGeometry(.012,6,6),new THREE.MeshBasicMaterial({color:sz<0?0xff3b30:0x33ff66}));led.position.set(mx,-.012,mz);body.add(led)});
+
+/* ---------- subjects to track ---------- */
+const subjects=[];
+{const car=new THREE.Group(),add=(g,m,x,y,z)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;car.add(o);return o};
+ add(new THREE.BoxGeometry(4.4,.9,1.9),lam(0xb3262b),0,.75,0);add(new THREE.BoxGeometry(2.3,.7,1.75),lam(0x20252b),-.2,1.5,0);
+ [[1.4,.9],[1.4,-.9],[-1.4,.9],[-1.4,-.9]].forEach(([x,z])=>{add(new THREE.CylinderGeometry(.38,.38,.28,14),mat(0x111111),x,.38,z).rotation.x=Math.PI/2});
+ scene.add(car);
+ subjects.push({name:'car',g:car,h:1.6,pos:new THREE.Vector3(),vel:new THREE.Vector3(),upd(t){const L=1100,sp=12,u=(t*sp+300)%(2*L),f=u<L,x=f?-550+u:550-(u-L),z=f?-162:-158;
+   this.pos.set(x,gh(x,z)+.08,z);this.vel.set(f?sp:-sp,0,0);this.g.position.copy(this.pos);this.g.rotation.y=f?0:Math.PI}});
+ const hk=new THREE.Group(),ha=(g,m,y)=>{const o=new THREE.Mesh(g,m);o.position.y=y;o.castShadow=true;hk.add(o)};
+ ha(new THREE.CylinderGeometry(.16,.13,.85,8),mat(0x2f3b4d),.43);ha(new THREE.CylinderGeometry(.22,.18,.65,8),mat(0xf07a1a),1.18);ha(new THREE.SphereGeometry(.13,10,8),mat(0xd9a77c),1.63);ha(new THREE.BoxGeometry(.3,.4,.18),mat(0x2b5a3a),1.2);
+ hk.children[3].position.z=-.2;scene.add(hk);
+ subjects.push({name:'hiker',g:hk,h:1.75,pos:new THREE.Vector3(),vel:new THREE.Vector3(),upd(t){const a=t*1.4/24,x=5+28*Math.cos(a),z=-30+18*Math.sin(a);
+   this.pos.set(x,gh(x,z),z);this.vel.set(-28*Math.sin(a)*1.4/24,0,18*Math.cos(a)*1.4/24);this.g.position.copy(this.pos);this.g.rotation.y=Math.atan2(this.vel.x,this.vel.z)}})}
+
+/* ---------- state ---------- */
+const MODES=[{n:'Cine',h:3,v:1.5,y:35,a:2.5},{n:'Normal',h:10,v:4,y:90,a:6},{n:'Sport',h:19,v:5,y:160,a:10}];
+const S={p:new THREE.Vector3(),v:new THREE.Vector3(),yaw:0,armed:false,auto:'',bat:100,gim:-15,mode:1,crash:false,tp:0,tr:0,down:0,capMsg:false,low:false,smart:false,atti:false,need:10,landNeed:4,oc:null,oR:15,oS:3,oA:0,obs:Infinity,brk:false,track:null,tD:15,tH:10,tA:0,tHd:0};
+let oaSet=store.get('oa',true),near=[];
+const wind={mph:store.get('wind',0),dir:rnd()*Math.PI*2};
+let view=0,t=0,tt,zoom=1;
+const VIEWS=['chase','camera','pilot'],FOV=[70,78,50];
+const toast=(m,k)=>{const e=$('toast');e.textContent=m;e.className='show '+(k||'');clearTimeout(tt);tt=setTimeout(()=>e.className='',2800)};
+
+/* ---------- input ---------- */
+const keys={},ks={thr:0,yaw:0,pitch:0,roll:0},touch={L:{x:0,y:0},R:{x:0,y:0}};
+const DEF={thr:{a:1,i:true},yaw:{a:0,i:false},pitch:{a:3,i:true},roll:{a:2,i:false}};
+let hintsOn=store.get('hints',true),gTouch=0,sens={s:store.get('sensS',100),g:store.get('sensG',30)},map=store.get('map',DEF),prevB=[],lastPad='';
+const NAMES={thr:'Climb',yaw:'Yaw',pitch:'Pitch',roll:'Roll'};
+const dz=v=>{const a=Math.abs(v);if(a<.06)return 0;const n=Math.min(1,(a-.06)/.94);return Math.sign(v)*(.35*n+.65*n*n*n)};
+const getPad=()=>{const l=navigator.getGamepads?navigator.getGamepads():[];for(const g of l)if(g)return g;return null};
+function readInput(dt){
+  const k={thr:(keys.KeyW?1:0)-(keys.KeyS?1:0),yaw:(keys.KeyD?1:0)-(keys.KeyA?1:0),pitch:(keys.ArrowUp?1:0)-(keys.ArrowDown?1:0),roll:(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0)};
+  for(const c in ks)ks[c]+=(k[c]-ks[c])*Math.min(1,dt*5);
+  const o={thr:ks.thr-touch.L.y,yaw:ks.yaw+touch.L.x,pitch:ks.pitch-touch.R.y,roll:ks.roll+touch.R.x};
+  const g=getPad();
+  if(g){for(const c in map){const v=g.axes[map[c].a]||0;o[c]+=dz(map[c].i?-v:v)}
+    const b=g.buttons.map(x=>x.pressed),edge=i=>b[i]&&!prevB[i];
+    if(edge(0))takeoffLand();if(edge(11))setZoom(zoom+.5);if(edge(10))setZoom(zoom-.5);if(edge(7))shoot();if(edge(1))rth();if(edge(6)||edge(14))track();if(edge(15))orbit();if(edge(3))nextView();if(edge(2))nextMode();if(edge(9)||edge(8))reset();
+    if(b[4]||b[13])S.gim=Math.max(-90,S.gim-sens.g*dt);if(b[5]||b[12])S.gim=Math.min(20,S.gim+sens.g*dt);
+    prevB=b;
+    if(lastPad!==g.id){lastPad=g.id;$('ctl').classList.remove('off');toast('Controller connected')}
+    if($('mSet').classList.contains('on'))showAxes(g)}
+  if(gTouch)S.gim=Math.max(-90,Math.min(20,S.gim+gTouch*60*dt));
+  if(keys.KeyQ)S.gim=Math.max(-90,S.gim-sens.g*dt);if(keys.KeyE)S.gim=Math.min(20,S.gim+sens.g*dt);
+  for(const c in o)o[c]=Math.max(-1,Math.min(1,o[c]))*sens.s/100;
+  return o}
+addEventListener('gamepaddisconnected',()=>{lastPad='';$('ctl').classList.add('off');toast('Controller disconnected','warn')});
+addEventListener('keydown',e=>{if(document.querySelector('.modal.on')){if(e.code==='Escape')closeAll();return}
+  keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.repeat)return;
+  if(e.code==='Space')takeoffLand();if(e.code==='KeyC')nextView();if(e.code==='KeyM')nextMode();if(e.code==='KeyR')reset();if(e.code==='KeyH')rth();if(e.code==='KeyT')track();if(e.code==='KeyO')orbit();if(e.code==='KeyU')setHud(!hudA);if(e.code==='Slash')open('mHelp');if(e.code==='KeyP')shoot();if(e.code==='KeyZ')setZoom(zoom+.5);if(e.code==='KeyX')setZoom(zoom-.5)});
+addEventListener('keyup',e=>{keys[e.code]=false});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
+document.querySelectorAll('.stick').forEach(el=>{const k=el.dataset.k,nub=el.querySelector('.nub');let id=null;
+  const upd=e=>{const r=el.getBoundingClientRect(),rad=r.width/2;let x=(e.clientX-r.left-rad)/rad,y=(e.clientY-r.top-rad)/rad;const m=Math.hypot(x,y);if(m>1){x/=m;y/=m}
+    touch[k].x=x;touch[k].y=y;nub.style.transform=`translate(${x*rad*.62}px,${y*rad*.62}px)`};
+  el.addEventListener('pointerdown',e=>{id=e.pointerId;el.setPointerCapture(id);upd(e)});
+  el.addEventListener('pointermove',e=>{if(e.pointerId===id)upd(e)});
+  const end=e=>{if(e.pointerId!==id)return;id=null;touch[k].x=touch[k].y=0;nub.style.transform=''};
+  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end)});
+
+
+/* ---------- actions ---------- */
+function takeoffLand(){
+  if(S.crash){toast('Press Reset to try again','bad');return}
+  if(!S.armed){if(S.bat<10){toast('Battery too low to take off','bad');return}S.armed=true;S.auto='takeoff';S.smart=false;S.low=false;toast('Taking off');return}
+  if(onGround()&&!S.auto){S.armed=false;toast('Motors stopped');return}
+  S.auto=S.auto==='land'?'':'land';toast(S.auto?'Landing':'Landing canceled')}
+function rth(){if(S.auto!=='rth'&&!autoOK())return;if(S.crash||!S.armed||onGround()){toast('Take off first');return}
+  if(S.auto==='rth'){S.auto='';toast('Return to home canceled');return}S.auto='rth';toast('Returning home')}
+function track(){if(S.auto!=='track'&&!autoOK())return;if(S.auto==='track'){S.auto='';S.track=null;toast('Tracking stopped');return}
+  if(S.crash||!S.armed||onGround()){toast('Take off first');return}
+  let best=null,bd=152;for(const sb of subjects){const d=Math.hypot(sb.pos.x-S.p.x,sb.pos.z-S.p.z);if(d<bd){bd=d;best=sb}}
+  if(!best){toast('No subject within 500 ft','warn');return}
+  Object.assign(S,{auto:'track',track:best,tD:Math.max(8,Math.min(30,bd)),tH:Math.max(5,Math.min(40,S.p.y-best.pos.y)),tA:0,tHd:S.yaw+Math.PI});toast('Tracking the '+best.name)}
+const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),turnTo=(y,rate,dt)=>{S.yaw+=Math.max(-rate*dt,Math.min(rate*dt,wrap(y-S.yaw)))};
+const oaOn=()=>oaSet&&(S.mode!==2||S.auto==='rth'||S.auto==='track'||S.auto==='orbit');
+const probe=new THREE.Vector3();
+function clearDist(dx,dz,max){for(let d=.5;d<=max;d+=.5){probe.set(S.p.x+dx*d,S.p.y,S.p.z+dz*d);if(hit(probe,near))return d}return Infinity}
+function scanNear(){near=obs.filter(o=>{const x=o.t==='b'?(o.x0+o.x1)/2:o.x,z=o.t==='b'?(o.z0+o.z1)/2:o.z;return Math.abs(x-S.p.x)<75&&Math.abs(z-S.p.z)<75})}
+/* battery needed to climb to RTH height, fly home against the wind, descend and land with 10% left */
+function rthNeed(wx,wz){const KB=100/(25*60),hx=-S.p.x,hz=-S.p.z,d=Math.hypot(hx,hz),ry=d>20?Math.max(S.p.y,30.5):S.p.y,climb=Math.max(0,ry-S.p.y)/4;
+  let cruise=0,af=1;if(d>1){cruise=d/10+3;af=1+Math.hypot(hx/d*10-wx,hz/d*10-wz)/25}
+  const desc=Math.max(0,ry-gh(0,0)-3)/2+3/.7+2;return KB*1.15*(climb*1.3+cruise*af+desc)+10}
+function landNeed(){const KB=100/(25*60),h=Math.max(0,S.p.y-gh(S.p.x,S.p.z));return KB*1.2*(Math.max(0,h-3)/2+3/.7+2)+4}
+function orbit(){if(S.auto!=='orbit'&&!autoOK())return;if(S.auto==='orbit'){S.auto='';toast('Orbit stopped');return}
+  if(S.crash||!S.armed||onGround()){toast('Take off first');return}
+  const fx=-Math.sin(S.yaw),fz=-Math.cos(S.yaw);S.oc={x:S.p.x+fx*15,z:S.p.z+fz*15};S.oR=15;S.oS=3;S.oA=Math.atan2(S.p.x-S.oc.x,S.p.z-S.oc.z);S.auto='orbit';S.track=null;toast('Orbiting the point ahead')}
+function nextView(){view=(view+1)%3;document.body.classList.toggle('camv',view===1);cam.fov=FOV[view]/(view===1?zoom:1);cam.updateProjectionMatrix();$('bView').title='View: '+VIEWS[view];toast(['Chase view','Camera view','View from the pad'][view])}
+function nextMode(){S.mode=(S.mode+1)%3;toast(MODES[S.mode].n+' mode'+(S.mode===2&&oaSet?'. Obstacle avoidance off':''),S.mode===2?'warn':'')}
+function reset(){S.p.set(0,0,0);S.v.set(0,0,0);Object.assign(S,{smart:false,yaw:0,armed:false,auto:'',track:null,obs:Infinity,bat:100,crash:false,tp:0,tr:0,capMsg:false,low:false});chase.set(0,1,3);toast('Reset on the pad')}
+function crash(){S.crash=true;S.armed=false;S.auto='';S.track=null;S.v.multiplyScalar(.2);toast('Crash! Press Reset (R or Start)','bad')}
+function hit(p,list){for(const o of list||obs){if(o.t==='b'){if(p.x>o.x0-.15&&p.x<o.x1+.15&&p.z>o.z0-.15&&p.z<o.z1+.15&&p.y>o.b&&p.y<o.top+.08)return true;continue}
+  const d=Math.hypot(p.x-o.x,p.z-o.z);if(d>o.r+1||p.y>o.top||p.y<o.b)continue;const rr=p.y<o.cb?.3:o.k?o.r:o.r*(1-(p.y-o.cb)/(o.top-o.cb));if(d<rr+.15)return true}return false}
+
+/* ---------- flight model ---------- */
+function step(dt,i){
+  const md=MODES[S.mode];
+  const fl=gh(S.p.x,S.p.z);
+  if(S.crash){if(S.p.y>fl){S.v.y-=9.8*dt;S.p.addScaledVector(S.v,dt);if(S.p.y<=fl){S.p.y=fl;S.v.set(0,0,0)}}return}
+  if(!S.armed){S.v.set(0,0,0);S.tp*=.9;S.tr*=.9;return}
+  const fx=-Math.sin(S.yaw),fz=-Math.cos(S.yaw),rx=Math.cos(S.yaw),rz=-Math.sin(S.yaw),air=S.p.y>fl+.05;
+  let tvx=0,tvz=0,tvy=0;
+  if(S.auto==='takeoff'){tvy=1.5;if(S.p.y>=fl+1.2){S.auto='';toast('Hovering. You have control')}}
+  else if(S.auto==='land'){tvy=S.p.y>fl+3?-2:-.7;if(i.thr>.5){S.auto='';toast('Landing canceled')}}
+  else if(S.auto==='rth'){const hx=-S.p.x,hz=-S.p.z,hd=Math.hypot(hx,hz),want=hd>20?Math.max(S.p.y,30.5):S.p.y;
+    if(hd<1){S.auto='land';toast('Home. Landing')}
+    else if(S.p.y<want-1){tvy=4}
+    else{turnTo(Math.atan2(-hx,-hz),90*D,dt);const sp=Math.min(10,hd*.6+.4);tvx=hx/hd*sp;tvz=hz/hd*sp;if(S.obs<10){tvy=3}}}
+  else if(S.auto==='track'){const sb=S.track,sv=sb.vel,ss=Math.hypot(sv.x,sv.z);if(ss>.3)S.tHd=Math.atan2(sv.x,sv.z);
+    S.tD=Math.max(6,Math.min(40,S.tD-i.pitch*6*dt));S.tH=Math.max(4,Math.min(60,S.tH+i.thr*3*dt));S.tA+=i.roll*.6*dt;
+    const a=S.tHd+Math.PI+S.tA,gx=sb.pos.x+Math.sin(a)*S.tD,gz=sb.pos.z+Math.cos(a)*S.tD,gy=Math.max(sb.pos.y,gh(gx,gz))+S.tH;
+    tvx=(gx-S.p.x)*1.2+sv.x;tvz=(gz-S.p.z)*1.2+sv.z;const hs2=Math.hypot(tvx,tvz);if(hs2>16){tvx*=16/hs2;tvz*=16/hs2}
+    tvy=Math.max(-3,Math.min(4,(gy-S.p.y)*1.5));if(S.obs<8)tvy=3;
+    const dx=sb.pos.x-S.p.x,dz=sb.pos.z-S.p.z,dh=Math.hypot(dx,dz);turnTo(Math.atan2(-dx,-dz),140*D,dt);
+    S.gim=Math.max(-90,Math.min(20,Math.atan2(sb.pos.y+sb.h*.5-S.p.y,dh)/D));
+    if(dh>130){S.auto='';S.track=null;toast('Subject lost. Hovering','warn')}}
+  else if(S.auto==='orbit'){S.oR=Math.max(5,Math.min(60,S.oR-i.pitch*5*dt));S.oS=Math.max(-8,Math.min(8,S.oS+i.roll*4*dt));S.oA+=S.oS/S.oR*dt;
+    const gx=S.oc.x+Math.sin(S.oA)*S.oR,gz=S.oc.z+Math.cos(S.oA)*S.oR;tvx=(gx-S.p.x)*1.5+Math.cos(S.oA)*S.oS;tvz=(gz-S.p.z)*1.5-Math.sin(S.oA)*S.oS;
+    tvy=i.thr*2;if(S.obs<6)tvy=2;const dx=S.oc.x-S.p.x,dz=S.oc.z-S.p.z;turnTo(Math.atan2(-dx,-dz),120*D,dt);
+    S.gim=Math.max(-90,Math.min(20,Math.atan2(gh(S.oc.x,S.oc.z)-S.p.y,Math.hypot(dx,dz))/D))}
+  else{tvy=i.thr*(i.thr>0?md.v:Math.min(md.v,3));S.yaw-=i.yaw*md.y*D*dt;
+    if(air){tvx=(fx*i.pitch+rx*i.roll)*md.h;tvz=(fz*i.pitch+rz*i.roll)*md.h}}
+  /* obstacle avoidance: look ahead along the commanded path and brake in time */
+  S.obs=Infinity;const acc=S.auto==='track'?8:S.auto==='rth'?6:md.a;
+  if(oaOn()&&air){const sp=Math.hypot(tvx,tvz),vs=Math.hypot(S.v.x,S.v.z),dir=sp>.1?[tvx/sp,tvz/sp]:vs>.3?[S.v.x/vs,S.v.z/vs]:null;
+    if(dir){const d=clearDist(dir[0],dir[1],30);S.obs=d;const allow=Math.sqrt(2*acc*.8*Math.max(0,d-2.5));
+      if(sp>allow){tvx*=allow/sp;tvz*=allow/sp;if(!S.brk){S.brk=true;toast('Obstacle ahead. Braking','warn')}}else if(d>8)S.brk=false}
+    probe.set(S.p.x,S.p.y-1.5,S.p.z);if(tvy<0&&hit(probe,near))tvy=0}
+  const g=.75+.25*Math.sin(t*.7)+.18*Math.sin(t*2.3+1),ws=wind.mph/MPH*g,wd=wind.dir+.25*Math.sin(t*.13),wx=Math.sin(wd)*ws,wz=Math.cos(wd)*ws;
+  /* battery: drain grows with airspeed, so a headwind home costs more */
+  const KB=100/(25*60),as=Math.hypot(S.v.x-wx,S.v.z-wz);S.bat=Math.max(0,S.bat-dt*KB*(air?1+as/25:.3));
+  S.need=rthNeed(wx,wz);S.landNeed=landNeed();
+  if(S.bat<=20&&!S.low){S.low=true;toast('Low battery','warn')}
+  if(air&&S.bat<=S.need&&!S.smart&&S.auto!=='rth'&&S.auto!=='land'){S.smart=true;S.atti=false;S.auto='rth';S.track=null;toast('Smart return: battery needed to get home','warn')}
+  if(air&&S.bat<=S.landNeed&&S.auto!=='land'){S.auto='land';S.track=null;toast('Critical battery. Landing now','bad')}
+  if(S.atti&&air&&!S.auto){tvx+=wx;tvz+=wz}
+  /* velocity with acceleration limit = the momentum you feel */
+  const dvx=tvx-S.v.x,dvz=tvz-S.v.z,dm=Math.hypot(dvx,dvz),lim=acc*dt,f=dm>lim?lim/dm:1;
+  const ax=dvx*f/dt,az=dvz*f/dt;S.v.x+=dvx*f;S.v.z+=dvz*f;S.v.y+=(tvy-S.v.y)*Math.min(1,dt*4);
+  /* wind: GPS hold rejects most of it, gusts still nudge the drone */
+  const drift=air&&!S.atti?.03+.1*Math.max(0,Math.sin(t*1.7)):0;
+  S.p.x+=(S.v.x+wx*drift)*dt;S.p.z+=(S.v.z+wz*drift)*dt;S.p.y+=S.v.y*dt;
+  /* tilt the body like a real quad: accel plus drag against the moving air */
+  const axr=S.v.x-wx,azr=S.v.z-wz,c=.4,tp=Math.atan((ax*fx+az*fz+c*(axr*fx+azr*fz))/9.8),tr=Math.atan((ax*rx+az*rz+c*(axr*rx+azr*rz))/9.8);
+  const k=Math.min(1,dt*6);S.tp+=((air?tp:0)-S.tp)*k;S.tr+=((air?tr:0)-S.tr)*k;
+  /* limits and ground */
+  if(S.p.y>121.9){S.p.y=121.9;S.v.y=Math.min(0,S.v.y);if(!S.capMsg){S.capMsg=true;toast('Max altitude 400 ft','warn')}}else if(S.p.y<115)S.capMsg=false;
+  if(S.p.y<=fl){S.p.y=fl;S.v.set(0,Math.max(0,S.v.y),0);
+    if(S.auto==='land'){S.auto='';S.armed=false;toast('Landed. Motors stopped')}
+    else if(i.thr<-.7){S.down+=dt;if(S.down>1){S.armed=false;S.down=0;toast('Motors stopped')}}else S.down=0}
+  if(air&&hit(S.p,near))crash()}
+
+/* ---------- camera ---------- */
+const chase=new THREE.Vector3(0,1,3),aim=new THREE.Vector3();
+function updCam(dt){
+  drone.visible=view!==1;const p=S.p,fx=-Math.sin(S.yaw),fz=-Math.cos(S.yaw);
+  if(view===0){aim.set(p.x-fx*2.4,p.y+.8,p.z-fz*2.4);chase.lerp(aim,1-Math.exp(-dt*4));chase.y=Math.max(chase.y,gh(chase.x,chase.z)+.3);cam.position.copy(chase);cam.lookAt(p.x+fx*3,p.y+.25,p.z+fz*3)}
+  else if(view===1){const f=FOV[1]/zoom;if(cam.fov!==f){cam.fov=f;cam.updateProjectionMatrix()}cam.position.set(p.x+fx*.14,p.y+.07,p.z+fz*.14);cam.position.y=Math.max(cam.position.y,gh(cam.position.x,cam.position.z)+.05);cam.rotation.set(S.gim*D,S.yaw,0)}
+  else{cam.position.set(0,1.7,6);cam.lookAt(p.x,p.y+.05,p.z)}}
+
+/* ---------- HUD ---------- */
+const fmt=(n,u)=>Math.round(n)+' '+u;
+let hudA=store.get('hud',false);const setHud=v=>{hudA=v;store.set('hud',v);document.body.classList.toggle('hudA',v);toast(v?'Autonomous layout':'Camera drone layout')};document.body.classList.toggle('hudA',hudA);
+const rc=$('ring'),rx=rc.getContext('2d'),dirs=new Array(8).fill(Infinity);let ringF=0;
+const pathG=new THREE.BufferGeometry().setFromPoints(Array.from({length:24},()=>new THREE.Vector3()));
+const pathL=new THREE.Line(pathG,new THREE.LineDashedMaterial({color:0x5fd4ff,dashSize:.6,gapSize:.35,transparent:true,opacity:.9,depthTest:false}));pathL.renderOrder=5;pathL.frustumCulled=false;scene.add(pathL);
+function updPath(){const P=pathG.attributes.position;let x=S.p.x,y=S.p.y-.08,z=S.p.z;for(let i=0;i<24;i++){P.setXYZ(i,x,y,z);x+=S.v.x*.15;y+=S.v.y*.15;z+=S.v.z*.15;y=Math.max(y,gh(x,z)+.1)}
+  P.needsUpdate=true;pathL.computeLineDistances();pathL.visible=hudA&&S.armed&&Math.hypot(S.v.x,S.v.z,S.v.y)>.4}
+const refit=(c,x)=>{if(c.clientWidth&&c.width!==Math.round(c.clientWidth*Math.min(devicePixelRatio,2)))fitCanvas(c,x)};
+function drawRing(){refit(rc,rx);if(!rc.clientWidth)return;const w=rc.clientWidth,r=w/2;rx.clearRect(0,0,w,w);const fly=S.armed&&!onGround(),on=oaOn()&&fly;
+  if(++ringF%3===0&&on){const fx=-Math.sin(S.yaw),fz=-Math.cos(S.yaw),gx=Math.cos(S.yaw),gz=-Math.sin(S.yaw);for(let k=0;k<8;k++){const a=k*Math.PI/4,c=Math.cos(a),s2=Math.sin(a);dirs[k]=clearDist(fx*c+gx*s2,fz*c+gz*s2,20)}}
+  let best=Infinity,bk=0;
+  for(let k=0;k<8;k++){const d=on?dirs[k]:Infinity,a=-Math.PI/2+k*Math.PI/4;if(d<best){best=d;bk=k}
+    const lw=d<6?7:d<15?5:3;rx.beginPath();rx.arc(r,r,r-10,a-.33,a+.33);rx.lineWidth=lw+3;rx.strokeStyle='rgba(0,0,0,.3)';rx.stroke();rx.beginPath();rx.arc(r,r,r-10,a-.33,a+.33);rx.lineWidth=lw;rx.strokeStyle=!on?'rgba(255,255,255,.3)':d<6?'rgba(255,77,67,.95)':d<15?'rgba(255,197,49,.95)':'rgba(255,255,255,.6)';rx.stroke()}
+  if(on&&best<15){const a=-Math.PI/2+bk*Math.PI/4;rx.fillStyle='#fff';rx.font='600 13px Barlow,sans-serif';rx.textAlign='center';rx.textBaseline='middle';rx.shadowColor='#000';rx.shadowBlur=3;rx.fillText(Math.round(best*FT)+' ft',r+Math.cos(a)*(r-28),r+Math.sin(a)*(r-28));rx.shadowBlur=0}
+  rx.strokeStyle='rgba(255,255,255,.8)';rx.lineWidth=1.5;rx.beginPath();rx.moveTo(r-9,r);rx.lineTo(r-3,r);rx.moveTo(r+3,r);rx.lineTo(r+9,r);rx.moveTo(r,r-9);rx.lineTo(r,r-3);rx.moveTo(r,r+3);rx.lineTo(r,r+9);rx.stroke()}
+const mc=$('map'),mx=mc.getContext('2d'),ac=$('att'),ax=ac.getContext('2d');
+let photoMode=true,rec=false,recT=0,photos=0,lastW='',tkUp=null;
+function fitCanvas(c,x){const pr=Math.min(devicePixelRatio,2),w=c.clientWidth;c.width=w*pr;c.height=w*pr;x.setTransform(pr,0,0,pr,0,0)}
+function shoot(){if(photoMode){const f=$('flash');f.style.transition='none';f.style.opacity=.8;requestAnimationFrame(()=>{f.style.transition='opacity .25s';f.style.opacity=0});photos++;if(cur&&!cur.done&&cur.def.onShot){cur.def.onShot(cur);return}toast('Photo '+photos+' taken')}
+  else{rec=!rec;recT=0;$('shut').classList.toggle('rec',rec);toast(rec?'Recording':'Recording stopped')}}
+$('shut').onclick=shoot;
+const setZoom=z=>{zoom=Math.max(1,Math.min(4,Math.round(z*2)/2));$('zV').textContent=zoom.toFixed(1)+'x'};
+$('zIn').onclick=()=>setZoom(zoom+.5);$('zOut').onclick=()=>setZoom(zoom-.5);
+addEventListener('wheel',e=>{if(view===1&&!document.querySelector('.modal.on'))setZoom(zoom-Math.sign(e.deltaY)*.5)},{passive:true});
+$('pv').onclick=()=>{if(rec)shoot();photoMode=!photoMode;$('pv').textContent=photoMode?'Photo':'Video';$('shut').classList.toggle('vid',!photoMode)};
+{const g=$('gim');let id=null,ly=0;
+ g.addEventListener('pointerdown',e=>{id=e.pointerId;ly=e.clientY;g.setPointerCapture(id)});
+ g.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;const h=g.getBoundingClientRect().height;S.gim=Math.max(-90,Math.min(20,S.gim-(e.clientY-ly)/h*110*sens.g/50));ly=e.clientY});
+ ['pointerup','pointercancel'].forEach(ev=>g.addEventListener(ev,e=>{if(e.pointerId===id)id=null}))}
+function drawMap(){refit(mc,mx);if(!mc.clientWidth)return;
+  const w=mc.clientWidth,r=w/2,hd=Math.hypot(S.p.x,S.p.z),range=Math.max(60,Math.min(450,hd*1.25)),k=(r-6)/range,P=(x,z)=>[r+(x-S.p.x)*k,r+(z-S.p.z)*k];
+  mx.clearRect(0,0,w,w);mx.save();mx.beginPath();mx.arc(r,r,r-1,0,7);mx.fillStyle='rgba(32,48,34,.88)';mx.fill();mx.clip();
+  const ry=P(0,-160)[1];mx.fillStyle='#5b5f66';mx.fillRect(0,ry-4.5*k,w,Math.max(2,9*k));
+  for(const o of obs){if(o.t==='b'){const [a,b]=P(o.x0,o.z0);mx.fillStyle='#a2a8b0';mx.fillRect(a,b,Math.max(2,(o.x1-o.x0)*k),Math.max(2,(o.z1-o.z0)*k))}
+    else if(Math.abs(o.x-S.p.x)<range&&Math.abs(o.z-S.p.z)<range){const [a,b]=P(o.x,o.z);mx.fillStyle='#3d7a3c';mx.beginPath();mx.arc(a,b,Math.max(1.3,o.r*k),0,7);mx.fill()}}
+  subjects.forEach(sb=>{const [a,b]=P(sb.pos.x,sb.pos.z);mx.fillStyle=sb.name==='car'?'#ff5a4e':'#ff9a2e';mx.beginPath();mx.arc(a,b,S.track===sb?5:3.5,0,7);mx.fill();if(S.track===sb){mx.strokeStyle='#47e07c';mx.lineWidth=2;mx.stroke()}});
+  let [hx,hy]=P(0,0);const dd=Math.hypot(hx-r,hy-r);if(dd>r-9){hx=r+(hx-r)*(r-9)/dd;hy=r+(hy-r)*(r-9)/dd}
+  mx.fillStyle='#ffc531';mx.beginPath();mx.arc(hx,hy,7,0,7);mx.fill();mx.fillStyle='#2a1d00';mx.font='bold 10px Barlow,sans-serif';mx.textAlign='center';mx.textBaseline='middle';mx.fillText('H',hx,hy+.5);
+  mx.save();mx.translate(r,r);mx.rotate(-S.yaw);mx.beginPath();mx.moveTo(0,-9);mx.lineTo(6,7);mx.lineTo(0,3);mx.lineTo(-6,7);mx.closePath();mx.fillStyle='#fff';mx.fill();mx.strokeStyle='#000';mx.lineWidth=1;mx.stroke();mx.restore();
+  mx.fillStyle='#fff';mx.font='600 11px Barlow,sans-serif';mx.fillText('N',r,10);mx.fillStyle='rgba(255,255,255,.75)';mx.font='10px Barlow,sans-serif';mx.fillText(Math.round(range*FT)+' ft',r,w-11);
+  mx.restore();mx.beginPath();mx.arc(r,r,r-1,0,7);mx.strokeStyle='rgba(255,255,255,.35)';mx.lineWidth=1.5;mx.stroke()}
+function drawAtt(){refit(ac,ax);if(!ac.clientWidth)return;
+  const w=ac.clientWidth,r=w/2,ri=r*.52,hdg=((-S.yaw/D)%360+360)%360;ax.clearRect(0,0,w,w);
+  ax.beginPath();ax.arc(r,r,r-1,0,7);ax.fillStyle='rgba(0,0,0,.35)';ax.fill();
+  ax.save();ax.beginPath();ax.arc(r,r,ri,0,7);ax.clip();ax.translate(r,r);ax.rotate(-S.tr);const off=-S.tp*ri*1.4;
+  ax.fillStyle='#3f8fd4';ax.fillRect(-w,-w+off,2*w,w);ax.fillStyle='#7b5a36';ax.fillRect(-w,off,2*w,w);ax.strokeStyle='#fff';ax.lineWidth=1.5;ax.beginPath();ax.moveTo(-w,off);ax.lineTo(w,off);ax.stroke();ax.restore();
+  ax.strokeStyle='#ffc531';ax.lineWidth=2.5;ax.beginPath();ax.moveTo(r-ri*.6,r);ax.lineTo(r-ri*.2,r);ax.lineTo(r,r+ri*.15);ax.lineTo(r+ri*.2,r);ax.lineTo(r+ri*.6,r);ax.stroke();
+  ax.textAlign='center';ax.textBaseline='middle';
+  for(let b=0;b<360;b+=30){const a=(b-hdg)*D,x=r+Math.sin(a)*(r-9),y=r-Math.cos(a)*(r-9);
+    if(b%90===0){ax.fillStyle=b?'#fff':'#ff6a5e';ax.font='600 11px Barlow,sans-serif';ax.fillText('NESW'[b/90],x,y)}else{ax.fillStyle='rgba(255,255,255,.6)';ax.beginPath();ax.arc(x,y,1.5,0,7);ax.fill()}}
+  const hx=-S.p.x,hz=-S.p.z;if(Math.hypot(hx,hz)>2){const a=(Math.atan2(hx,-hz)/D-hdg)*D,x=r+Math.sin(a)*(r-9),y=r-Math.cos(a)*(r-9);ax.fillStyle='#ffc531';ax.beginPath();ax.arc(x,y,6.5,0,7);ax.fill();ax.fillStyle='#2a1d00';ax.font='bold 9px Barlow,sans-serif';ax.fillText('H',x,y+.5)}
+  ax.fillStyle='#fff';ax.beginPath();ax.moveTo(r,2);ax.lineTo(r-4,-3+2);ax.lineTo(r+4,-3+2);ax.fill();
+  ax.font='600 11px Barlow,sans-serif';ax.fillStyle='#fff';ax.fillText(Math.round(hdg)+'°',r,r+ri+8)}
+function hud(dt){
+  const st=$('st');let s,c='';
+  if(S.crash){s='Crashed';c='bad'}else if(!S.armed){s=onGround()?'Motors off':'Falling'}else if(S.auto==='takeoff')s='Taking off';else if(S.auto==='land')s='Landing';else if(S.auto==='rth'){s='Returning home';c='warn'}else if(S.auto==='track'){s='Tracking the '+S.track.name;c='ok'}else if(S.auto==='orbit'){s='Orbiting';c='ok'}else if(onGround()){s='Ready to fly ('+(S.atti?'ATTI':'GPS')+')';c='ok'}else{s='In flight ('+(S.atti?'ATTI':'GPS')+')';c='ok'}
+  if(st.textContent!==s)st.textContent=s;st.className=c;
+  $('mdc').textContent=MODES[S.mode].n[0];$('mdc').style.color=S.mode===2?'var(--warn)':'';$('mdc').title=MODES[S.mode].n+' mode';
+  const oa=$('oa'),on=oaOn();oa.className='chip '+(!on?'warn':S.obs<6?'bad':S.obs<15?'warn':'ok');$('oaT').textContent=!on?'Off':S.obs<15?Math.round(S.obs*FT)+' ft':'On';
+  const d=Math.hypot(S.p.x,S.p.z),bars=d<300?4:d<600?3:d<900?2:1;$('sig').querySelectorAll('i').forEach((e,n)=>e.classList.toggle('on',n<bars));
+  $('sat').textContent=16+Math.round(2*Math.sin(t*.05));
+  const b=Math.ceil(S.bat),bat=$('bat');bat.className='chip '+(S.bat<=8?'bad':S.bat<=20?'warn':'');$('batT').textContent=b+'%';$('batF').setAttribute('width',Math.max(1,17*S.bat/100));$('bbF').style.width=S.bat+'%';$('bbF').style.background=S.bat<=S.need?'var(--bad)':S.bat<=S.need+10?'var(--warn)':'var(--ok)';$('bbR').style.left=Math.min(100,S.need)+'%';$('bbL').style.left=Math.min(100,S.landNeed)+'%';$('bat').title='Return home needs about '+Math.ceil(S.need)+'%';
+  const sec=Math.max(0,S.bat/100*25*60*(1-wind.mph/80));$('batM').textContent=Math.floor(sec/60)+':'+String(Math.floor(sec%60)).padStart(2,'0');
+  $('tH').textContent=fmt(S.p.y*FT,'ft');$('tD').textContent=fmt(d*FT,'ft');$('tS').textContent=fmt(Math.hypot(S.v.x,S.v.z)*MPH,'mph');$('tV').textContent=(S.v.y*MPH).toFixed(1)+' mph';
+  $('gk').style.top=((20-S.gim)/110*100)+'%';$('gv').textContent=Math.round(S.gim)+'°';
+  const up=!S.armed||onGround()&&!S.auto;if(up!==tkUp){tkUp=up;$('tkI').innerHTML=up?'<path d="M12 18V6M7 11l5-5 5 5M5 21h14"/>':'<path d="M12 4v12M7 11l5 5 5-5M5 21h14"/>';$('bTk').title=$('bTk').ariaLabel=up?'Take off':'Land'}
+  $('bTk').classList.toggle('on',S.auto==='land'||S.auto==='takeoff');$('bHome').classList.toggle('on',S.auto==='rth');$('bTrack').classList.toggle('on',S.auto==='track');
+  if(rec){recT+=dt;$('recT').textContent=String(Math.floor(recT/60)).padStart(2,'0')+':'+String(Math.floor(recT%60)).padStart(2,'0')}$('rec').classList.toggle('on',rec);
+  let w='',wc='';const fly=S.armed&&!onGround();
+  if(S.crash){w='Crashed. Open the menu and reset';wc='r'}
+  else if(S.bat<=8&&S.armed){w='Critical battery. Landing now';wc='r'}
+  else if(on&&S.obs<6&&fly){w='Obstacle '+Math.round(S.obs*FT)+' ft. Braking';wc='r'}
+  else if(S.smart&&fly&&S.auto!=='rth'&&S.auto!=='land'&&S.bat<=S.need+1){w='Battery at return level. Return home now';wc='r'}
+  else if(S.auto==='rth'){w=(S.smart?'Smart return. ':'Returning home. ')+fmt(d*FT,'ft')+' to go';wc='y'}
+  else if(S.low&&S.armed){w='Low battery. Return home soon';wc='y'}
+  else if(on&&S.obs<15&&fly){w='Obstacle ahead, '+Math.round(S.obs*FT)+' ft';wc='y'}
+  else if(S.p.y>=121.5){w='Max altitude 400 ft';wc='y'}
+  else if(fly&&wind.mph>=18){w='Strong wind. Fly with care';wc='y'}
+  else if(fly&&!on){w=oaSet?'Sport mode: obstacle avoidance off':'Obstacle avoidance off';wc='y'}
+  if(w+wc!==lastW){lastW=w+wc;$('warn').textContent=w;$('warn').className=wc}
+  document.querySelectorAll('#segV button').forEach(x=>x.classList.toggle('on',+x.dataset.v===view));document.querySelectorAll('#segH button').forEach(x=>x.classList.toggle('on',(x.dataset.h==='1')===hudA));document.querySelectorAll('#segM button').forEach(x=>x.classList.toggle('on',+x.dataset.m===S.mode));
+  const tb=$('tbox');if(S.auto==='track'&&view===1){const sb=S.track,v=sb.pos.clone();v.y+=sb.h/2;v.project(cam);const car=sb.name==='car';
+    const dd=cam.position.distanceTo(sb.pos),px=Math.max(26,Math.min(240,(car?4.5:1.9)*innerHeight/(2*Math.tan(cam.fov*D/2)*dd)));
+    if(v.z<1){tb.style.display='block';tb.style.width=px*(car?1.4:.6)+'px';tb.style.height=px*(car?.6:1)+'px';tb.style.left=((v.x+1)/2*innerWidth-px*(car?.7:.3))+'px';tb.style.top=((1-v.y)/2*innerHeight-px*(car?.3:.5))+'px';$('tname').textContent='Tracking '+sb.name}else tb.style.display='none'}
+  else tb.style.display='none';
+  updPath();
+  if(hudA){drawRing();const agl=Math.max(0,S.p.y-gh(S.p.x,S.p.z));$('aPill').textContent=fmt(agl*FT,'ft')+' AGL  ·  '+fmt(Math.hypot(S.v.x,S.v.z)*MPH,'mph')+'  ·  '+fmt(d*FT,'ft')+' from home';
+    document.querySelectorAll('#skills button').forEach(b=>b.classList.toggle('on',b.dataset.sk===S.auto||(b.dataset.sk==='land'&&S.auto==='land')));
+    $('skills').querySelector('[data-sk=land]').textContent=!S.armed||onGround()&&!S.auto?'Take off':'Land'}
+  else{drawMap();drawAtt()}$('bOrb').classList.toggle('on',S.auto==='orbit')}
+
+/* ---------- panels ---------- */
+const open=id=>{closeAll();$(id).classList.add('on')},closeAll=()=>document.querySelectorAll('.modal').forEach(m=>{if(m.id!=='mAck'||store.get('ack',0))m.classList.remove('on')});
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closeAll));
+$('bMenu').onclick=()=>open('mMenu');$('bTk').onclick=takeoffLand;$('bView').onclick=nextView;$('mdc').onclick=nextMode;$('bHome').onclick=rth;$('bTrack').onclick=track;
+$('mSetB').onclick=()=>{buildMap();open('mSet')};$('mHelpB').onclick=()=>open('mHelp');$('mReset').onclick=()=>{reset();closeAll()};
+document.querySelectorAll('#segV button').forEach(b=>b.onclick=()=>{while(view!==+b.dataset.v)nextView()});
+document.querySelectorAll('#segH button').forEach(b=>b.onclick=()=>setHud(b.dataset.h==='1'));
+$('bOrb').onclick=orbit;document.querySelectorAll('#skills button').forEach(b=>b.onclick=()=>({track,orbit,rth,land:takeoffLand})[b.dataset.sk]());
+document.querySelectorAll('#segM button').forEach(b=>b.onclick=()=>{while(S.mode!==+b.dataset.m)nextMode()});
+function buildMap(){$('mapRows').innerHTML=Object.keys(NAMES).map(c=>`<div class="row"><span>${NAMES[c]}</span><select data-c="${c}">${[0,1,2,3,4,5,6,7].map(a=>`<option value="${a}" ${map[c].a===a?'selected':''}>Axis ${a}</option>`).join('')}</select>
+  <label class="ck" style="margin:0"><input type="checkbox" data-i="${c}" ${map[c].i?'checked':''}>Invert</label><div class="meter"><i id="m_${c}"></i></div></div>`).join('');
+  $('mapRows').querySelectorAll('select').forEach(s=>s.onchange=()=>{map[s.dataset.c].a=+s.value;store.set('map',map)});
+  $('mapRows').querySelectorAll('[data-i]').forEach(x=>x.onchange=()=>{map[x.dataset.i].i=x.checked;store.set('map',map)})}
+function showAxes(g){$('axes').textContent=g.id.slice(0,40)+': '+g.axes.map((v,i)=>`${i}: ${v.toFixed(2)}`).join('  ');
+  for(const c in map){const e=$('m_'+c);if(!e)continue;const v=g.axes[map[c].a]||0;e.style.left=(50+(map[c].i?-v:v)*48)+'%'}}
+$('mapDef').onclick=()=>{map=JSON.parse(JSON.stringify(DEF));store.set('map',map);buildMap()};
+$('oaOn').checked=oaSet;$('oaOn').onchange=e=>{oaSet=e.target.checked;store.set('oa',oaSet);toast('Obstacle avoidance '+(oaSet?'on':'off'),oaSet?'':'warn')};
+const sensUI=()=>{$('sensS').value=sens.s;$('sensSV').textContent=sens.s+'%';$('sensG').value=sens.g;$('sensGV').textContent=sens.g+'%'};sensUI();
+$('sensS').oninput=e=>{sens.s=+e.target.value;store.set('sensS',sens.s);sensUI()};$('sensG').oninput=e=>{sens.g=+e.target.value;store.set('sensG',sens.g);sensUI()};
+$('hintsOn').checked=hintsOn;$('hintsOn').onchange=e=>{hintsOn=e.target.checked;store.set('hints',hintsOn)};
+$('wind').value=wind.mph;$('windV').textContent=wind.mph+' mph';
+$('wind').oninput=e=>{wind.mph=+e.target.value;$('windV').textContent=wind.mph+' mph';store.set('wind',wind.mph)};
+const coarse=matchMedia('(pointer:coarse)').matches,tOn=store.get('touch',coarse);
+const setTouch=v=>{document.querySelectorAll('.stick').forEach(s=>s.classList.toggle('on',v));$('touchOn').checked=v;store.set('touch',v)};
+setTouch(tOn);$('touchOn').onchange=e=>setTouch(e.target.checked);
+if(!store.get('ack',0))$('mAck').classList.add('on');
+$('ackGo').onclick=()=>{if(!$('ackBox').checked){$('ackErr').textContent='Check the box to agree before flying.';return}store.set('ack',1);$('mAck').classList.remove('on')};
+$('ackBox').onchange=()=>{$('ackErr').textContent=''};
+
+/* ---------- training scenarios ---------- */
+const zg=new THREE.Group();scene.add(zg);
+const basic=(c,o)=>new THREE.MeshBasicMaterial(Object.assign({color:c},o||{}));
+const ft=m=>Math.round(m*FT)+' ft',mph=ms=>(ms*MPH).toFixed(1)+' mph',mmss=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+function clearZone(){if(typeof zObs!=='undefined'){zObs.forEach(o=>{const i=obs.indexOf(o);if(i>=0)obs.splice(i,1)});zObs=[]}zg.children.slice().forEach(o=>{zg.remove(o);o.traverse(x=>{if(x.geometry)x.geometry.dispose()})})}
+function mkGate(x,y,z,h){const m=new THREE.Mesh(new THREE.TorusGeometry(2,.13,8,40),basic(0x9aa3ad));m.position.set(x,y,z);m.rotation.y=h;zg.add(m);return{m,h,pos:new THREE.Vector3(x,y,z),n:new THREE.Vector3(Math.sin(h),0,Math.cos(h)),r:2}}
+function mkPole(x,z){const y=gh(x,z),g=new THREE.Group();for(let i=0;i<8;i++){const s=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,1.5,10),mat(i%2?0xffffff:0xff5a1f));s.position.y=y+.75+i*1.5;s.castShadow=true;g.add(s)}g.position.set(x,0,z);zg.add(g)}
+function mkCyl(x,z,r,y,h,col,op){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,40,1,true),basic(col,{transparent:true,opacity:op||.2,side:THREE.DoubleSide,depthWrite:false}));m.position.set(x,y,z);zg.add(m);return m}
+function mkRing(x,z,r1,r2,col){const m=new THREE.Mesh(new THREE.RingGeometry(r1,r2,64),basic(col,{transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set(x,gh(x,z)+.07,z);zg.add(m);return m}
+function mkBox(x,y,z,s){const e=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(s,s,s)),new THREE.LineBasicMaterial({color:0xffc531}));e.position.set(x,y,z);zg.add(e);
+  const f=new THREE.Mesh(new THREE.BoxGeometry(s,s,s),basic(0xffc531,{transparent:true,opacity:.1,depthWrite:false}));f.position.set(x,y,z);zg.add(f);return{e,f,x,y,z,s}}
+let cur=null,saved={wind:0,atti:false};
+const agl=()=>S.p.y-gh(S.p.x,S.p.z),say=t=>{if($('oS').textContent!==t)$('oS').textContent=t},prog=t=>{$('oP').textContent=t};
+const nextStep=m=>{cur.step++;if(m)toast(m)},yawFor=h=>Math.atan2(-Math.sin(h),-Math.cos(h)),headErr=(tx,tz)=>Math.abs(wrap(Math.atan2(-(tx-S.p.x),-(tz-S.p.z))-S.yaw))/D;
+function autoOK(){if(S.atti){toast('Needs GPS. ATTI mode is on','warn');return false}if(cur&&!cur.done&&cur.def.manual){toast('Fly this one by hand','warn');return false}return true}
+function setView(v){view=(v+2)%3;nextView()}
+function placeDrone(x,y,z,yaw){S.p.set(x,y,z);S.yaw=yaw;S.armed=y>gh(x,z)+.1;S.auto='';const fx=-Math.sin(yaw),fz=-Math.cos(yaw);chase.set(x-fx*2.4,y+.8,z-fz*2.4)}
+function setGates(list){cur.gates=list;cur.gi=0;cur.miss=0;list[0].m.material.color.set(0xffb020)}
+function gatesRun(){const c=cur,g=c.gates[c.gi];if(!g)return true;const s0=c.prev.clone().sub(g.pos).dot(g.n),s1=S.p.clone().sub(g.pos).dot(g.n);
+  if(s0<0&&s1>=0){const x=c.prev.clone().lerp(S.p,s0/(s0-s1)),dd=x.distanceTo(g.pos);
+    if(dd<g.r){g.m.material.color.set(0x47e07c);c.gi++;if(c.onGate)c.onGate(g);const ng=c.gates[c.gi];if(ng)ng.m.material.color.set(0xffb020);toast(c.gi<c.gates.length?'Gate '+c.gi+' of '+c.gates.length:'All gates done. Land on the H')}
+    else if(dd<g.r*3){c.miss++;toast('Missed the gate. Go around and try again','warn')}}
+  return c.gi>=c.gates.length}
+function altTrack(c,dt,lo,hi){if(!onGround()){const a=agl();c.altT=(c.altT||0)+dt;c.altDev=(c.altDev||0)+Math.abs(a-(lo+hi)/2)*dt;if(a<lo||a>hi)c.altBad=(c.altBad||0)+dt}}
+function finish(pass,score,rows,tips,why){const c=cur;c.done=true;score=pass?Math.max(0,Math.min(100,Math.round(score))):0;
+  const key='best.'+c.def.id,best=store.get(key,0);if(score>best)store.set(key,score);const stars=score>=90?3:score>=75?2:score>=50?1:0;
+  $('debBody').innerHTML=`${c.def.nist?'<div class="nistb">'+NB+'</div>':''}<h2>${pass?'Scenario complete':'Scenario not passed'}</h2><p class="big">${pass?score+' / 100':'No score'}${pass?`<span class="stars">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</span>`:''}</p>${why?`<p>${why}</p>`:''}
+  <table>${rows.map(r=>`<tr><td>${r[0]}</td><td style="text-align:right">${r[1]}</td></tr>`).join('')}<tr><td>Your best score</td><td style="text-align:right">${Math.max(best,score)}</td></tr></table>
+  <h3>Debrief</h3><ul>${tips.map(t=>`<li>${t}</li>`).join('')}</ul><p class="disc">Practice only. Not flight training or an official evaluation.</p>`;
+  const ni=SCEN.indexOf(c.def)+1,nx=SCEN[ni];$('debNext').style.display=pass&&score>=80&&nx?'':'none';$('debRetry').className=pass&&score>=80&&nx?'':'pri';
+  if(nx)$('debNext').textContent='Next: '+nx.title;
+  setTimeout(()=>open('mDeb'),400)}
+const landRows=(c)=>[['Time',mmss(c.t)],['Landing distance from the H',ft(c.touch.off)],['Descent speed at touchdown',mph(c.touch.vs)]];
+
+const SCEN=[
+{id:'hover',title:'Take off, hover and land',level:'Beginner',mins:2,limit:150,manual:true,
+ summary:'Your first flight: lift off, hold a steady hover over the pad, and set it down gently.',
+ learn:'How the left stick controls height, and how the drone holds its spot by itself in GPS mode.',
+ why:'Every flight starts and ends here. Most real-world damage happens in the first and last 10 feet, close to people and the ground.',
+ steps:['Press Take off (the up-arrow button, Space, or A on a controller). The drone climbs to about 4 ft and hovers.','Push the left stick up gently to climb to 15 ft. Watch H in the telemetry.','Use small right-stick taps to stay over the H. Hold for 5 seconds inside the green zone.','Pull the left stick down to descend. Slow down below 5 ft and land on the H.'],
+ scoring:['How far you drift while hovering','How close to the center of the H you land','A gentle touchdown (under 3 mph down)','Finishing within about a minute'],
+ setup(c){mkRing(0,0,0,2,0x47e07c);mkCyl(0,0,2,gh(0,0)+4.5,2,0x47e07c,.15);c.hold=0;c.dev=0;c.devT=0},
+ tick(c,dt){const a=agl(),hd=Math.hypot(S.p.x,S.p.z);
+  if(c.step===0){say('Press Take off');prog('Height '+ft(a));if(a>.8)nextStep('Now climb to 15 ft')}
+  else if(c.step===1){const inz=hd<2&&a>3.5&&a<5.5;c.hold=inz?c.hold+dt:0;c.dev+=hd*dt;c.devT+=dt;
+    say(inz?'Hold it there... '+Math.ceil(5-c.hold)+' s':a<3.5?'Climb to 15 ft (left stick up)':a>5.5?'Too high. Ease down to 15 ft':'Move back over the H (right stick)');prog('Height '+ft(a)+' · '+ft(hd)+' off center');if(c.hold>=5)nextStep('Good hover. Now land on the H')}
+  else{say('Descend slowly and land on the H');prog('Height '+ft(a)+' · '+ft(hd)+' off center');
+    if(c.touch){const{off,vs}=c.touch,avg=c.dev/Math.max(1,c.devT),pass=off<1.5,tips=[];
+      tips.push(avg<.6?'Your hover was tight. Good stick control.':'You drifted while hovering. Use small, quick taps on the right stick instead of long pushes.');
+      tips.push(off<.5?'Your landing was right on the H.':'Line up over the H at about 5 ft, stop, then descend straight down.');
+      if(vs>1.3)tips.push('Touchdown was firm ('+mph(vs)+' down). Slow your descent below 5 ft.');
+      finish(pass,100-avg*10-off*12-(vs>1.3?15:0)-Math.max(0,c.t-60)*.4,[...landRows(c),['Average drift while hovering',ft(avg)]],tips,pass?'':'You landed off the pad.')}}}},
+{id:'square',title:'Fly a square',level:'Beginner',mins:3,limit:240,manual:true,
+ summary:'Fly through four gates around a square, turning so the nose always points the way you are going.',
+ learn:'Using the right stick to move and the left stick to turn, like driving the drone around a corner.',
+ why:'Inspection and mapping flights are built from straight legs and clean turns. Planned, smooth turns keep the camera steady and the drone where you expect it.',
+ steps:['Take off and climb to about 20 ft.','Fly forward to the orange gate. The next gate is always orange and turns green when you pass it.','After each gate, turn with the left stick until the next gate is straight ahead, then fly forward.','Keep the nose pointed the way you are flying as you go through each gate.','After the fourth gate, land on the H.'],
+ scoring:['Gates missed','Nose pointed the way you are flying at each gate','Holding about 20 ft','Landing on the H','Time'],
+ setup(c){const y=x=>gh(x[0],x[1])+6;setGates([[0,-25,Math.PI],[15,-40,Math.PI/2],[30,-25,0],[15,-10,-Math.PI/2]].map(g=>mkGate(g[0],y(g),g[1],g[2])));c.noseBad=0;
+  c.onGate=g=>{if(Math.abs(wrap(yawFor(g.h)-S.yaw))/D>35){c.noseBad++;toast('Nose was not pointed the way you were flying','warn')}}},
+ tick(c,dt){const a=agl();altTrack(c,dt,4.5,7.6);
+  if(c.step===0){say('Take off and climb to 20 ft');prog('Height '+ft(a));if(a>.8)nextStep()}
+  else if(c.step===1){say('Fly through gate '+(c.gi+1)+' (the orange one)');prog('Gate '+(c.gi+1)+' of 4 · height '+ft(a));if(gatesRun())nextStep()}
+  else{say('Land on the H');prog(ft(Math.hypot(S.p.x,S.p.z))+' from the H');
+    if(c.touch){const avg=c.altDev/Math.max(1,c.altT),pass=c.touch.off<2;
+      finish(pass,100-c.miss*6-c.noseBad*6-avg*5-Math.max(0,c.t-90)*.3-c.touch.off*5,[...landRows(c),['Gates missed',c.miss],['Gates with the nose off course',c.noseBad],['Average height error',ft(avg)]],
+      [c.noseBad?'Finish each turn before you reach the gate so the nose is lined up.':'Your turns were clean.',avg>1?'Your height wandered. Let go of the left stick once you reach 20 ft; the drone holds height by itself.':'You held your height well.','Next, try the orientation square, where the nose stays north the whole time.'],pass?'':'You landed off the pad.')}}}},
+{id:'north',title:'Orientation square: nose north',level:'Intermediate',mins:3,limit:270,manual:true,
+ summary:'Fly the same square without turning. The nose stays pointed north, so you fly sideways and backwards.',
+ learn:'Flying by the drone\'s orientation instead of your own. The right stick means something different when the drone is not facing away from you.',
+ why:'On real jobs you often keep the camera on a subject while moving sideways or backing up. Pilots who lose orientation are the ones who back into trees.',
+ steps:['Take off and climb to about 20 ft. Do not turn with the left stick for the rest of the flight.','Gate 1 is straight ahead: fly forward.','Gate 2 is to the right: push the right stick right to slide sideways.','Gate 3 is behind you: pull the right stick back to fly backwards. Check the map or the chase view to see what is behind the drone.','Gate 4 is to the left: slide left, then land on the H.','If the nose drifts more than 30° off north, a warning appears. Turn back gently.'],
+ scoring:['Gates missed','Time with the nose more than 30° off north','Holding about 20 ft','Landing on the H','Time'],
+ setup(c){const y=x=>gh(x[0],x[1])+6;setGates([[0,-25,Math.PI],[15,-40,Math.PI/2],[30,-25,0],[15,-10,-Math.PI/2]].map(g=>mkGate(g[0],y(g),g[1],g[2])));c.offT=0},
+ tick(c,dt){const a=agl(),e=Math.abs(wrap(S.yaw))/D;altTrack(c,dt,4.5,7.6);if(!onGround()&&e>30)c.offT+=dt;
+  if(c.step===0){say('Take off and climb to 20 ft');prog('Height '+ft(a));if(a>.8)nextStep()}
+  else if(c.step===1){say(e>30?'Nose is '+Math.round(e)+'° off north. Turn back':'Fly through gate '+(c.gi+1)+' without turning');prog('Gate '+(c.gi+1)+' of 4 · nose '+Math.round(e)+'° off north');if(gatesRun())nextStep()}
+  else{say('Land on the H');prog(ft(Math.hypot(S.p.x,S.p.z))+' from the H');
+    if(c.touch){const avg=c.altDev/Math.max(1,c.altT),pass=c.touch.off<2;
+      finish(pass,100-c.miss*6-c.offT*2-avg*5-Math.max(0,c.t-120)*.3-c.touch.off*5,[...landRows(c),['Gates missed',c.miss],['Time with the nose off north',Math.round(c.offT)+' s']],
+      [c.offT>5?'The nose wandered. Keep your thumb off the left stick sideways, and use only up and down for height.':'You kept the nose north. Good orientation control.','Flying backwards is where most orientation crashes happen. Always know what is behind the drone before you pull back.'],pass?'':'You landed off the pad.')}}}},
+{id:'nosein',title:'Nose-in return',level:'Intermediate',mins:3,limit:200,manual:true,
+ summary:'The drone starts 200 ft out, facing you. Fly it back through three gates and land, keeping the nose pointed at you.',
+ learn:'Reversed controls: when the drone faces you, pushing the right stick right moves it to your left.',
+ why:'Coming back to land often puts the drone nose-in. Mixing up left and right close to people and obstacles is a classic way to crash.',
+ steps:['You start in the air, 200 ft out, with the drone facing you. The view switches to the pad so you see it the way a pilot on the ground would.','Push the right stick forward to fly toward yourself.','To move the drone to your left, push the right stick right. Left and right are reversed.','Fly through the three gates in order, keeping the nose pointed at you.','Land on the H.'],
+ scoring:['Gates missed','Time with the nose more than 35° away from you','Landing on the H','Time'],
+ setup(c){placeDrone(0,gh(0,-60)+6,-60,Math.PI);setView(2);setGates([[0,-45],[-6,-30],[5,-15]].map(g=>mkGate(g[0],gh(g[0],g[1])+6,g[1],0)));c.offT=0;c.step=1},
+ tick(c,dt){const e=headErr(0,0);if(!onGround()&&Math.hypot(S.p.x,S.p.z)>4&&e>35)c.offT+=dt;
+  if(c.step===1){say(e>35?'Turn the nose back toward you':'Fly through gate '+(c.gi+1)+' (nose toward you)');prog('Gate '+(c.gi+1)+' of 3 · '+ft(Math.hypot(S.p.x,S.p.z))+' out');if(gatesRun())nextStep()}
+  else{say('Land on the H');prog(ft(Math.hypot(S.p.x,S.p.z))+' from the H');
+    if(c.touch){const pass=c.touch.off<2;finish(pass,100-c.miss*7-c.offT*2-Math.max(0,c.t-70)*.3-c.touch.off*5,[...landRows(c),['Gates missed',c.miss],['Time with the nose turned away',Math.round(c.offT)+' s']],
+      ['Trick: imagine the sticks control the drone from its point of view, not yours.','If you get confused, stop (let go of the sticks), turn the drone until it faces away from you, and continue.'],pass?'':'You landed off the pad.')}}}},
+{id:'poi',title:'Orbit a point of interest',level:'Intermediate',mins:3,limit:200,manual:true,
+ summary:'Circle the striped pole once, 25 to 40 ft away, while keeping the camera pointed at it.',
+ learn:'Combining turning and sliding: the left stick turns the nose while the right stick slides the drone around the subject.',
+ why:'Orbits are the most requested real estate and inspection shot. Flying one by hand teaches the control you need when an automatic orbit is not available or obstacles are too close.',
+ steps:['You start hovering 40 ft from the pole, facing it.','Push the right stick left to slide sideways. The pole drifts toward the edge of the screen.','At the same time, push the left stick right to turn the nose back to the pole. Find the mix that keeps the pole centered.','Stay over the green ring on the ground (25 to 40 ft from the pole).','Complete one full circle. Either direction counts.'],
+ scoring:['Time outside the green ring','Time with the nose more than 25° off the pole','Time'],
+ setup(c){mkPole(0,-35);mkRing(0,-35,8,12,0x47e07c);placeDrone(0,gh(0,-23)+6,-23,0);setView(1);c.lastA=Math.atan2(S.p.x,S.p.z+35);c.ang=0;c.bandT=0;c.headT=0},
+ tick(c,dt){const d=Math.hypot(S.p.x,S.p.z+35),a=Math.atan2(S.p.x,S.p.z+35),inb=d>=8&&d<=12,he=headErr(0,-35);c.ang+=wrap(a-c.lastA);c.lastA=a;if(!inb)c.bandT+=dt;if(he>25)c.headT+=dt;
+  say(!inb?(d<8?'Too close. Back away a little':'Too far. Move in closer'):he>25?'Turn the nose back to the pole (left stick)':'Good. Keep sliding around');
+  prog(Math.round(Math.min(1,Math.abs(c.ang)/(2*Math.PI))*100)+'% of the circle · '+ft(d)+' from the pole');
+  if(Math.abs(c.ang)>=2*Math.PI)finish(true,100-c.bandT*3-c.headT*3-Math.max(0,c.t-75)*.3,[['Time',mmss(c.t)],['Time outside the ring',Math.round(c.bandT)+' s'],['Time with the nose off the pole',Math.round(c.headT)+' s']],
+   [c.headT>5?'The pole kept leaving the center. Make small, steady yaw corrections rather than big ones.':'You kept the camera on the subject. Nice.',c.bandT>5?'Your distance changed. Use small forward or back taps on the right stick to stay on the ring.':'You held a steady radius.','Try the automatic Orbit skill afterwards and compare how smooth it looks.'])}},
+{id:'fig8',title:'Figure 8',level:'Advanced',mins:4,limit:240,manual:true,
+ summary:'Fly a figure 8 around two poles through nine beacons while holding 15 to 30 ft.',
+ learn:'Smooth, continuous turns in both directions while keeping a steady height.',
+ why:'The figure 8 is a standard proficiency maneuver because it mixes left and right turns and shows up weak habits in one direction.',
+ steps:['Take off and climb to about 20 ft. Stay between 15 and 30 ft the whole time.','Fly to the orange beacon between the two poles.','Follow the beacons: clockwise around the right pole, back through the middle, then counterclockwise around the left pole.','Keep moving. Smooth curves are faster than stopping and turning at each beacon.','Finish back at the middle beacon.'],
+ scoring:['Time outside 15 to 30 ft','Time'],
+ setup(c){mkPole(10,-30);mkPole(-10,-30);c.bs=[[0,-30],[10,-42],[22,-30],[10,-18],[0,-30],[-10,-42],[-22,-30],[-10,-18],[0,-30]].map(p=>{const m=mkCyl(p[0],p[1],3.2,gh(p[0],p[1])+7,14,0xffb020,.25);m.visible=false;return{x:p[0],z:p[1],m}});c.bi=0;c.bs[0].m.visible=true},
+ tick(c,dt){const a=agl();altTrack(c,dt,4.5,9.2);
+  if(c.step===0){say('Take off and climb to 20 ft');prog('Height '+ft(a));if(a>.8)nextStep()}
+  else{const b=c.bs[c.bi];say(a<4.5?'Too low. Climb to 20 ft':a>9.2?'Too high. Come down to 20 ft':'Fly to beacon '+(c.bi+1));prog('Beacon '+(c.bi+1)+' of 9 · height '+ft(a));
+    if(Math.hypot(S.p.x-b.x,S.p.z-b.z)<3.2){b.m.visible=false;c.bi++;const n=c.bs[c.bi];if(n){n.m.visible=true;toast('Beacon '+c.bi+' of 9')}
+      else finish(true,100-(c.altBad||0)*2-Math.max(0,c.t-70)*.4,[['Time',mmss(c.t)],['Time outside 15 to 30 ft',Math.round(c.altBad||0)+' s']],
+        [(c.altBad||0)>3?'Your height drifted during turns. Let go of the left stick while you turn.':'You held your height well through the turns.',c.t>90?'Link the beacons into one smooth curve. Look one beacon ahead.':'Good pace. Try it in the camera view for an extra challenge.'])}}}},
+{id:'lowbat',title:'Low battery: get it home',level:'Advanced',mins:4,limit:300,manual:false,wind:14,
+ summary:'You are 780 ft out with a headwind home and barely enough battery. Land on the pad before the battery forces a landing.',
+ learn:'Planning a return with the battery you have: a direct route, no unnecessary climbing, and when to use Return to Home.',
+ why:'Battery and wind planning are Part 107 knowledge-test topics and a leading cause of lost drones. A headwind on the way home is what catches pilots out.',
+ steps:['You start in the air, 780 ft from home, with a 14 mph wind blowing away from home.','Look at the battery bar. The yellow mark shows what a return needs. You have only a little more than that.','Turn toward home (the H on the map and compass) and fly straight back. Avoid climbing.','You can press Return home, but it climbs to 100 ft first when you are far away, which costs battery.','Land on the H before the battery drops to the red mark. At the red mark the drone lands wherever it is.'],
+ scoring:['Landing on the H','Battery left at landing'],
+ setup(c){const x=-200,z=-130;wind.dir=Math.atan2(x,z);placeDrone(x,gh(x,z)+35,z,Math.atan2(-(0-x),-(0-z)));const ws=wind.mph/MPH*.9;S.bat=rthNeed(Math.sin(wind.dir)*ws,Math.cos(wind.dir)*ws)+7;S.smart=true;S.low=true;c.wasAir=true;c.step=1},
+ tick(c,dt){const d=Math.hypot(S.p.x,S.p.z);say(S.auto==='land'&&S.bat<=S.landNeed?'Forced landing. Battery critical':'Fly home and land on the H');prog('Battery '+Math.ceil(S.bat)+'% · return needs about '+Math.ceil(S.need)+'% · '+ft(d)+' to go');
+  if(c.touch){const pass=c.touch.off<2.5;if(pass)finish(true,70+(S.bat-8)*3-c.touch.off*4,[['Time',mmss(c.t)],['Battery left',Math.ceil(S.bat)+'%'],['Landing distance from the H',ft(c.touch.off)]],
+     ['You made it home with '+Math.ceil(S.bat)+'% left.','Flying straight home at a steady speed uses less battery than zigzagging or climbing.','Return to Home climbs to 100 ft first when you are far away. With a low battery and a clear path, flying home yourself can save that climb.']);
+   else finish(false,0,[['Time',mmss(c.t)],['Landed this far from the H',ft(c.touch.off)],['Battery left',Math.ceil(S.bat)+'%']],
+     ['Head straight home as soon as the battery gets close to the yellow mark.','If the drone drifted out easily, expect a headwind coming back. Plan for it before you fly out.','In real flying, land somewhere safe nearby rather than risk a forced landing over people or water.'],'You did not make it back to the pad.')}}}
+];
+/* ---------- NIST-based courses ---------- */
+const NB='Based on publicly available NIST sUAS standard test methods. ClearedFor107 is not affiliated with, endorsed by or certified by the National Institute of Standards and Technology (NIST). Results are for practice only and are not an official NIST evaluation or credential.';
+let zObs=[];
+const ringTex=tex(128,128,(x)=>{x.fillStyle='#f4f4f4';x.fillRect(0,0,128,128);x.strokeStyle='#1fa64a';x.lineWidth=14;x.beginPath();x.arc(64,64,40,0,7);x.stroke();});
+function labelSprite(t){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex(64,32,(x)=>{x.fillStyle='rgba(0,0,0,.6)';x.fillRect(0,0,64,32);x.fillStyle='#fff';x.font='bold 20px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,32,17)}),depthTest:true}));s.scale.set(.17,.085,1);return s}
+function mkBucket(p,ax,id){const g=new THREE.Group();const w=new THREE.Mesh(new THREE.CylinderGeometry(.14,.12,.28,28,1,true),mat(0xf2f2f2,{side:THREE.DoubleSide}));w.castShadow=true;
+  const b=new THREE.Mesh(new THREE.CircleGeometry(.12,28),mat(0xffffff,{map:ringTex}));b.rotation.x=-Math.PI/2;b.position.y=-.138;g.add(w,b);
+  g.position.copy(p);g.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),ax);zg.add(g)}
+function mkTape(){const L=15.24,y=x=>gh(0,x)+.035;const st=new THREE.Mesh(new THREE.PlaneGeometry(.035,L),basic(0xffd23a));st.rotation.x=-Math.PI/2;st.position.set(0,y(-L/2),-L/2);zg.add(st);
+  for(let f=5;f<=50;f+=5){const z=-f*.3048,big=f%10===0,t=new THREE.Mesh(new THREE.PlaneGeometry(big?.5:.28,.035),basic(0xffffff));t.rotation.x=-Math.PI/2;t.position.set(0,y(z)+.002,z);zg.add(t);
+    if(big){const lb=new THREE.Mesh(new THREE.PlaneGeometry(.56,.24),basic(0xffffff,{map:tex(128,56,(x)=>{x.fillStyle='rgba(0,0,0,.55)';x.fillRect(0,0,128,56);x.fillStyle='#fff';x.font='bold 34px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(f+' ft',64,30)}),transparent:true}));
+      lb.rotation.x=-Math.PI/2;lb.position.set(.62,y(z)+.003,z);zg.add(lb)}}}
+const markTxt=(x,z)=>{const m=Math.max(0,Math.round(-z*FT)),sd=Math.round(Math.abs(x)*FT);return(sd<1?'over the string':sd+' ft '+(x<0?'left':'right')+' of the string')+' at the '+m+' ft mark'};
+function mkStands(){mkTape();const out=[];for(let k=0;k<3;k++){const z=-3.048*(k+1),gy=gh(0,z),hub=new THREE.Vector3(0,gy+1.2,z);
+  const post=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,1.2,10),mat(0x6d737b,{metalness:.5,roughness:.5}));post.position.set(0,gy+.6,z);post.castShadow=true;zg.add(post);
+  const foot=new THREE.Mesh(new THREE.BoxGeometry(.6,.05,.6),mat(0x4a4f56));foot.position.set(0,gy+.03,z);zg.add(foot);
+  const metal=mat(0x6d737b,{metalness:.5,roughness:.5}),rod=(a,b)=>{const d=b.clone().sub(a),m=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,d.length(),8),metal);m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());m.castShadow=true;zg.add(m)};
+  const B={};[['A',[0,0,1]],['B',[-1,0,0]],['C',[0,0,-1]],['D',[1,0,0]]].forEach(([L,h])=>{const dh=new THREE.Vector3(...h),id=(k+1)+L,ax=dh.clone().add(new THREE.Vector3(0,1,0)).normalize();
+    const p=hub.clone().addScaledVector(dh,.52).add(new THREE.Vector3(0,.04,0));rod(hub,hub.clone().addScaledVector(dh,.42));
+    mkBucket(p,ax,id);const sp=labelSprite(id);sp.position.copy(hub).addScaledVector(dh,.6).add(new THREE.Vector3(0,-.2,0));zg.add(sp);B[L]={id,pos:p.clone().addScaledVector(ax,-.13),axis:ax,best:0}});
+  const cap=new THREE.Mesh(new THREE.SphereGeometry(.06,10,8),metal);cap.position.copy(hub);zg.add(cap);
+  const o={t:'b',x0:-.75,x1:.75,z0:z-.75,z1:z+.75,b:gy-1,top:hub.y+.35};obs.push(o);zObs.push(o);out.push(B)}
+  const plat=new THREE.Mesh(new THREE.RingGeometry(.58,.62,48),basic(0xffffff));plat.rotation.x=-Math.PI/2;plat.position.y=gh(0,0)+.05;zg.add(plat);return out}
+function evalShot(b){if(view!==1)return{pts:0,why:'Switch to the camera view (Menu, View) to take inspection photos'};
+  if(zoom>1)return{pts:0,why:'Level 1 photos are taken without zoom. Zoom back to 1.0x'};
+  const v=b.pos.clone().project(cam),to=cam.position.clone().sub(b.pos),dist=to.length();to.normalize();
+  if(v.z>1||Math.abs(v.x)>.4||Math.abs(v.y)>.4)return{pts:0,why:'Bucket '+b.id+' is not near the center of the photo'};
+  if(dist>7)return{pts:0,why:'Too far away. Get within about 20 ft'};
+  const ang=Math.acos(Math.max(-1,Math.min(1,to.dot(b.axis))))/D;
+  return ang<9?{pts:5,why:'Full ring'}:ang<20?{pts:1,why:'Partial ring. Line up more directly with the bucket'}:{pts:0,why:'Ring not visible. Look straight into the bucket'}}
+function nistShot(c){const T=c.tasks[c.ti];if(!T||T.k!=='shot'){toast('No photo needed right now');return}
+  const r=evalShot(T.b);if(r.pts>T.b.best)T.b.best=r.pts;toast(T.b.id+': '+r.why+' · '+r.pts+' pt',r.pts===5?'':'warn');if(r.pts===5)nistNext(c)}
+function alignHint(b){const d=3.2,P=b.pos.clone().addScaledVector(b.axis,d),e=P.clone().sub(S.p),fx=-Math.sin(S.yaw),fz=-Math.cos(S.yaw),rx=Math.cos(S.yaw),rz=-Math.sin(S.yaw);
+  const hl=Math.hypot(b.axis.x,b.axis.z),tyaw=hl>.01?Math.atan2(b.axis.x,b.axis.z):S.yaw,yErr=wrap(tyaw-S.yaw)/D,tg=-Math.asin(Math.min(1,b.axis.y))/D,gErr=tg-S.gim;
+  const fwd=e.x*fx+e.z*fz,side=e.x*rx+e.z*rz,up=e.y,tH=P.y-gh(P.x,P.z),todo=[];
+  if(Math.abs(yErr)>6)todo.push([Math.abs(yErr)/10,'Turn '+(yErr>0?'left ':'right ')+Math.round(Math.abs(yErr))+'° (left stick)']);
+  if(Math.abs(gErr)>4)todo.push([Math.abs(gErr)/8,'Tilt the camera '+(gErr<0?'down':'up')+' to '+Math.round(tg)+'° (now '+Math.round(S.gim)+'°)']);
+  if(Math.abs(up)>.3)todo.push([Math.abs(up)/.6,(up>0?'Climb ':'Descend ')+Math.round(Math.abs(up)*FT)+' ft']);
+  if(Math.abs(side)>.3)todo.push([Math.abs(side)/.6,'Slide '+(side>0?'right ':'left ')+Math.round(Math.abs(side)*FT)+' ft']);
+  if(Math.abs(fwd)>.4)todo.push([Math.abs(fwd)/.8,(fwd>0?'Move closer ':'Back up ')+Math.round(Math.abs(fwd)*FT)+' ft']);
+  todo.sort((a,b2)=>b2[0]-a[0]);
+  const target='<b>Target for '+b.id+':</b> '+markTxt(P.x,P.z)+', about '+Math.round(tH*FT)+' ft up, '+Math.round(d*Math.cos(Math.asin(Math.min(1,b.axis.y)))*FT)+' ft out from the bucket, camera at '+Math.round(tg)+'°.<br><i>45° bucket: be as far out as you are above it, and tilt the camera down 45°.</i>';
+  return{ok:!todo.length,html:target+'<br>You: '+markTxt(S.p.x,S.p.z)+', '+Math.round(agl()*FT)+' ft up.<br>'+(todo.length?'Next: '+todo.slice(0,2).map((t,i)=>i?t[1][0].toLowerCase()+t[1].slice(1):t[1]).join(', then '):'Lined up. Take the photo now.')}}
+function nistNext(c){c.ti++;c.hold=0;const T=c.tasks[c.ti];if(T&&T.k==='shot')setTimeout(()=>toast('Next: bucket '+T.b.id),1200);if(T&&T.k==='rot'){c.rot=0;c.rotBad=false;c.ly=S.yaw}if(T&&T.k==='climb'){c.up=false;c.maxH=0}}
+const tPts=T=>T.k==='shot'?T.b.best:(T.pts||0);
+function nistDone(c){const got=c.tasks.reduce((a,T)=>a+tPts(T),0),max=c.tasks.reduce((a,T)=>a+(T.max||0),0),pct=got/max*100,pass=pct>=70;
+  const miss=c.tasks.filter(T=>T.k==='shot'&&T.b.best<5).map(T=>T.b.id);
+  const tips=[miss.length?'Buckets without a full ring: '+miss.join(', ')+'. Put the drone on the line the bucket points along, then fine-tune with small gimbal moves.':'Every bucket earned a full ring. Excellent camera alignment.',
+    c.t>420?'You used most of the 10 minutes. Plan the next position before you move, and fly straight to it.':'Good pace for a 10-minute limit.','Practice the same course in the other screen layout to see which one helps you line up better.'];
+  finish(pass,pct,[['Points',got+' of '+max],['Time',mmss(c.t)+' of 10:00'],...c.tasks.filter(T=>T.max).map(T=>[T.label||(T.b?'Photo '+T.b.id:''),tPts(T)+' / '+T.max])],tips,pass?'':'You need 70% of the points to pass this practice course.')}
+function nistRun(c,dt){const T=c.tasks[c.ti];if(!T)return;const a=agl();if(T.k!=='shot')$('oH').style.display='none';$('oNext').style.display=T.k==='shot'?'':'none';
+  if(T.k==='hover'){const h=Math.hypot(S.p.x-T.x,S.p.z-T.z),ok=h<.8&&a>T.lo&&a<T.hi;say(T.say);prog(ok?'In position. Hold it...':'You: '+markTxt(S.p.x,S.p.z)+' · height '+ft(a));c.hold=ok?c.hold+dt:0;if(c.hold>1.5)nistNext(c)}
+  else if(T.k==='shot'){say(T.say);prog('Bucket '+T.b.id+' · press the shutter when lined up'+(T.b.best?' · best so far '+T.b.best+' pt':''));
+    const oh=$('oH');if(hintsOn&&!onGround()){const h=alignHint(T.b);oh.innerHTML=h.html;oh.className=h.ok?'ok':'';oh.style.display='block'}else oh.style.display='none'}
+  else if(T.k==='rot'){const h=Math.hypot(S.p.x-T.x,S.p.z-T.z),ok=h<1&&a>2.2&&a<4.3,dy=Math.abs(wrap(S.yaw-c.ly));c.ly=S.yaw;if(ok)c.rot+=dy;else if(c.rot>.3)c.rotBad=true;
+    say(ok?T.say:'Fly over stand 1 at 10 ft');prog(Math.round(Math.min(1,c.rot/(2*Math.PI))*100)+'% of a full turn');if(c.rot>=2*Math.PI){T.pts=c.rotBad?1:5;toast('Rotation: '+T.pts+' points');nistNext(c)}}
+  else if(T.k==='climb'){const h=Math.hypot(S.p.x-T.x,S.p.z-T.z);c.maxH=Math.max(c.maxH,h);
+    if(!c.up){say('Climb straight up to 20 ft over stand 1');if(a>=5.8)c.up=true}else{say('Descend straight down to 10 ft');if(a<=3.4){T.pts=c.maxH<1?5:1;toast('Climb and descend: '+T.pts+' points');nistNext(c)}}
+    prog('Height '+ft(a)+' · drift '+ft(h))}
+  else if(T.k==='land'){say(T.say);prog(ft(Math.hypot(S.p.x,S.p.z))+' from the center');if(c.touch){const off=c.touch.off;T.pts=off<.6?T.max:off<1.2&&T.max>1?1:0;nistDone(c)}}}
+SCEN.push(
+{id:'nistpos',nist:true,title:'Position course',level:'NIST-based',mins:8,limit:600,manual:true,
+ summary:'Hover, rotate, climb and photograph the inside of buckets on three stands, then land accurately. Based on the NIST Level 1 Position test.',
+ learn:'Precise position holding and camera alignment: putting the drone exactly where the camera can see straight into a target.',
+ why:'Public safety teams and employers use the NIST test methods to measure remote pilot proficiency. The skills match real inspections: holding a spot, rotating in place, and lining the camera up with a specific feature.',
+ steps:['A measuring string runs down the center of the lane from the pad, marked every 5 ft and labeled every 10 ft. The three stands sit on the 10, 20 and 30 ft marks. Each stand has four buckets tilted 45° up: A faces the pad, B faces left, C faces away and D faces right. Each bucket has a green ring inside.','The view switches to the camera. A photo scores 5 points if the whole green ring is visible, 1 point for part of it, and 0 if it is not visible.','Take off and hover 10 ft up over the string at the 3 ft mark, facing the stands.','Tilt the camera down about 45° and photograph bucket 1A.','Fly over stand 1.','Hold your position and turn a full circle with the left stick.','Climb straight up to 20 ft, then come back down to 10 ft without drifting.','Fly forward to 10 ft in front of stand 2 and photograph 2A, then do the same for 3A.','Fly past stand 3, turn around, tilt down about 45°, and photograph 3C.','Fly back and land inside the white circle on the pad.','Use Next target in the panel to move on if you cannot get a full ring.','The geometry: every bucket points 45° up, so the spot that sees straight in is on a 45° line. Be as far out from the bucket as you are above it, and tilt the camera down 45°. At about 7 ft out, that is about 7 ft above the bucket, or roughly 12 ft above the ground.','Zoom is not allowed in this course, so keep it at 1.0x. Fly closer instead.','The yellow hint box shows the target height, distance and camera angle for each bucket, and what to adjust next. It turns green when you are lined up. You can turn hints off in Settings.'],
+ scoring:['Photos of 1A, 2A, 3A and 3C: 5 points for a full ring, 1 for a partial ring','Full rotation over stand 1: 5 points (1 if you drift away)','Climb and descend: 5 points if you stay within 3 ft (1 otherwise)','Landing inside the white circle: 2 points','Pass with 70% of the points within 10 minutes'],
+ setup(c){const St=mkStands();setView(1);S.gim=-40;c.tasks=[
+  {k:'hover',x:0,z:-.914,lo:2.4,hi:4,say:'Take off and hover 10 ft up over the string at the 3 ft mark'},
+  {k:'shot',b:St[0].A,max:5,say:'Face stand 1, tilt down about 45° and photograph 1A'},
+  {k:'rot',x:0,z:-3.048,max:5,label:'Rotate in place',say:'Hold position and turn a full 360° (left stick)'},
+  {k:'climb',x:0,z:-3.048,max:5,label:'Climb and descend'},
+  {k:'shot',b:St[1].A,max:5,say:'Fly forward to just in front of stand 2 and photograph 2A'},
+  {k:'shot',b:St[2].A,max:5,say:'Fly forward to just in front of stand 3 and photograph 3A'},
+  {k:'shot',b:St[2].C,max:5,say:'Fly past stand 3, turn around, tilt down about 45° and photograph 3C'},
+  {k:'land',max:2,label:'Accurate landing',say:'Fly back and land inside the white circle'}];c.ti=0;c.hold=0},
+ tick(c,dt){nistRun(c,dt)},onShot:nistShot,skip(c){nistNext(c)}},
+{id:'nisttrav',nist:true,title:'Traverse course',level:'NIST-based',mins:10,limit:600,manual:true,
+ summary:'Fly sideways along the stands, around the end and back, photographing the angled buckets. Based on the NIST Level 1 Traverse test.',
+ learn:'Flying sideways with the camera on a target, then orbiting around the end of the lane while keeping your alignment.',
+ why:'Inspections of walls, towers and bridges are flown sideways with the camera pointed at the structure. This course trains the same sideways control and orientation.',
+ steps:['The same lane: the measuring string down the center, with stands on the 10, 20 and 30 ft marks. This time you photograph the angled buckets: B (left side), C (back end) and D (right side).','Take off and hover 10 ft left of the string at the 10 ft mark, about 10 ft up.','Turn so the nose faces the stands (east), and tilt the camera down about 45°.','Photograph 1B, then slide left along the lane (right stick) to photograph 2B and 3B. Keep the nose pointed at the stands.','Fly around the far end of stand 3, face back toward the pad, and photograph 3C.','Continue around to the right side, face the stands (west) and photograph 3D, 2D and 1D.','Land inside the white circle on the pad.','The geometry: every bucket points 45° up, so be as far out from the bucket as you are above it and tilt the camera down 45°. About 7 ft out and 12 ft above the ground works for every bucket.','The yellow hint box shows the target height, distance and camera angle for each bucket, and what to adjust next. It turns green when you are lined up.'],
+ scoring:['Seven photos (1B, 2B, 3B, 3C, 3D, 2D, 1D): 5 points for a full ring, 1 for a partial ring','Landing inside the white circle: 1 point','Pass with 70% of the points within 10 minutes'],
+ setup(c){const St=mkStands();setView(1);S.gim=-35;c.tasks=[
+  {k:'hover',x:-3.048,z:-3.048,lo:2.4,hi:4.4,say:'Take off and hover 10 ft left of the string at the 10 ft mark, about 10 ft up'},
+  {k:'shot',b:St[0].B,max:5,say:'Face the stands, tilt down about 45° and photograph 1B'},
+  {k:'shot',b:St[1].B,max:5,say:'Slide left to stand 2 and photograph 2B'},
+  {k:'shot',b:St[2].B,max:5,say:'Slide left to stand 3 and photograph 3B'},
+  {k:'shot',b:St[2].C,max:5,say:'Fly around the far end of stand 3, face the pad and photograph 3C'},
+  {k:'shot',b:St[2].D,max:5,say:'Go around to the right side, face the stands and photograph 3D'},
+  {k:'shot',b:St[1].D,max:5,say:'Slide to stand 2 and photograph 2D'},
+  {k:'shot',b:St[0].D,max:5,say:'Slide to stand 1 and photograph 1D'},
+  {k:'land',max:1,label:'Accurate landing',say:'Land inside the white circle on the pad'}];c.ti=0;c.hold=0},
+ tick(c,dt){nistRun(c,dt)},onShot:nistShot,skip(c){nistNext(c)}});
+
+function endScen(quiet){if(!cur)return;wind.mph=saved.wind;S.atti=false;cur=null;clearZone();document.body.classList.remove('scen','nist');$('oH').style.display='none';$('oNext').style.display='none';if(!quiet)toast('Back to free flight')}
+function startScen(def){if(cur)endScen(true);saved={wind:wind.mph,atti:S.atti};closeAll();reset();S.mode=1;wind.mph=def.wind||0;if(def.windDir!=null)wind.dir=def.windDir;S.atti=false;
+  cur={def,t:0,step:0,prev:S.p.clone(),wasAir:false,vy:0,touch:null};def.setup(cur);cur.prev.copy(S.p);$('oT').textContent=def.title;document.body.classList.add('scen');document.body.classList.toggle('nist',!!def.nist);toast(def.title)}
+function scenTick(dt){const c=cur;if(!c||c.done)return;c.t+=dt;
+  if(!onGround()){c.wasAir=true;c.vy=S.v.y;c.touch=null}else if(c.wasAir){c.wasAir=false;c.touch={off:Math.hypot(S.p.x,S.p.z),vs:Math.max(0,-c.vy)}}
+  if(S.crash){finish(false,0,[['Time',mmss(c.t)]],['Crashes usually come from flying faster than you can react. Try Cine mode (Menu) and slow, small stick movements.','Watch the obstacle warnings, and use the chase view to see around the drone.'],'The drone crashed.');return}
+  if(c.t>c.def.limit){finish(false,0,[['Time limit',mmss(c.def.limit)]],['Break the task into pieces and practice each part in free flight first.'],'Time ran out.');return}
+  c.def.tick(c,dt);c.prev.copy(S.p);$('oTime').textContent=mmss(c.t)}
+function showList(){const item=(d,i)=>{const b=store.get('best.'+d.id,0);return`<div class="titem"><div><span class="lvl">${d.level} · about ${d.mins} min${b?' · best '+b:''}</span><br><b>${d.title}</b><br><small>${d.summary}</small></div><button data-i="${i}">Brief</button></div>`};
+  $('tList').innerHTML='<div class="tsec">Flight skills</div>'+SCEN.map((d,i)=>d.nist?'':item(d,i)).join('')+'<div class="tsec">NIST-based courses</div><div class="nistb">'+NB+'</div>'+SCEN.map((d,i)=>d.nist?item(d,i):'').join('');
+  $('tList').querySelectorAll('button').forEach(b=>b.onclick=()=>brief(SCEN[+b.dataset.i]));open('mTrain')}
+function brief(d){$('brBody').innerHTML=`${d.nist?'<div class="nistb">'+NB+'</div>':''}<h2>${d.title}</h2><p class="lvl">${d.level} · about ${d.mins} min${d.wind?' · wind '+d.wind+' mph':''}</p><p>${d.summary}</p>
+  <h3>What you will learn</h3><p>${d.learn}</p><h3>Why it matters</h3><p>${d.why}</p><h3>Walkthrough</h3><ol>${d.steps.map(s=>`<li>${s}</li>`).join('')}</ol>
+  <h3>How it is scored</h3><ul>${d.scoring.map(s=>`<li>${s}</li>`).join('')}</ul>${d.manual?'<p>Automatic skills (Track, Orbit, Return home) are turned off for this scenario.</p>':''}<p class="disc">Practice only. Not flight training or an official evaluation.</p>`;
+  $('brGo').onclick=()=>startScen(d);open('mBrief')}
+$('bTrain').onclick=showList;$('mTrainB').onclick=showList;$('brBack').onclick=showList;$('oEnd').onclick=()=>endScen();$('oNext').onclick=()=>{if(cur&&cur.def.skip)cur.def.skip(cur)};
+$('debRetry').onclick=()=>startScen(cur.def);$('debNext').onclick=()=>{const nx=SCEN[SCEN.indexOf(cur.def)+1];endScen(true);reset();brief(nx)};$('debList').onclick=()=>{endScen(true);reset();showList()};$('debFree').onclick=()=>{endScen();reset();closeAll()};
+
+/* ---------- loop ---------- */
+let rotHint=false;function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();fitCanvas(mc,mx);fitCanvas(ac,ax);fitCanvas(rc,rx);if(h>w&&coarse&&!rotHint){rotHint=true;setTimeout(()=>toast('Turn your phone sideways for the best view'),600)}}
+addEventListener('resize',size);size();
+let last=performance.now();
+function frame(now){const dt=Math.min(.05,(now-last)/1000)||.016;last=now;if(!document.querySelector('.modal.on'))t+=dt;
+  const i=readInput(dt),run=!document.querySelector('.modal.on');if(run){subjects.forEach(sb=>sb.upd(t));scanNear();step(dt,i);scenTick(dt)}
+  drone.position.copy(S.p);drone.position.y+=.115;drone.rotation.y=S.yaw;body.rotation.x=-S.tp;body.rotation.z=-S.tr;
+  const spin=S.armed?60:0;props.forEach((p,n)=>p.rotation.y+=spin*dt*(n%3?1:-1));
+  sun.position.copy(S.p).addScaledVector(sunDir,200);sun.target.position.copy(S.p);
+  updCam(dt);try{hud(dt)}catch(e){console.error(e)}R.render(scene,cam);requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+}
+</script>
+</body></html>
