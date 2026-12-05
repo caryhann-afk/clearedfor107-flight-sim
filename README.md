@@ -6,9 +6,8 @@ A browser-based 3D camera-drone flight simulator: GPS-stabilized flight, two scr
 
 ## How to try it
 
-1. Click `index.html` above, then click the **Download raw file** button (the down-arrow icon on the right).
-2. Open the downloaded `index.html` in Chrome or Edge on a computer. It needs an internet connection the first time it loads.
-3. Read and accept the notice, then press **Space** (or the take-off button) to fly. Press **?** for all the controls.
+1. Open the test link you were sent (hosted on Cloudflare Pages) in Chrome or Edge.
+2. Read and accept the notice, then press **Space** (or the take-off button) to fly. Press **?** for all the controls.
 
 Works with a keyboard, an Xbox-style controller, or a USB RC transmitter in joystick mode (map the sticks in Menu → Settings). On a phone or tablet, turn it sideways and use the on-screen sticks.
 
