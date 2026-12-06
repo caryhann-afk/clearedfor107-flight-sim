@@ -3,6 +3,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <meta name="robots" content="noindex, nofollow">
 <title>ClearedFor107 Flight Sim</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0e2040">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: practical ground-station screen, calm until something needs attention
@@ -146,7 +151,7 @@ body.hudA #shut{width:50px;height:50px}body.hudA #shut i{width:36px;height:36px}
   <h3>View</h3><div class="seg" id="segV"><button data-v="0">Chase</button><button data-v="1">Camera</button><button data-v="2">From the pad</button></div>
   <h3>Screen layout</h3><div class="seg" id="segH"><button data-h="0">Camera drone</button><button data-h="1">Autonomous</button></div>
   <h3>Flight mode</h3><div class="seg" id="segM"><button data-m="0">Cine</button><button data-m="1">Normal</button><button data-m="2">Sport</button></div>
-  <div class="acts" style="justify-content:flex-start;margin-top:18px"><button id="mTrainB" class="pri">Training scenarios</button><button id="mSetB">Settings</button><button id="mHelpB">Controls help</button><button id="mReset">Reset drone</button></div>
+  <div class="acts" style="justify-content:flex-start;margin-top:18px"><button id="mTrainB" class="pri">Training scenarios</button><button id="mSetB">Settings</button><button id="mHelpB">Controls help</button><button id="mReset">Reset drone</button><button id="mInstall" style="display:none">Install app</button></div>
   <div class="acts"><button class="pri" data-close>Close</button></div>
 </div></div>
 
@@ -838,6 +843,13 @@ function brief(d){$('brBody').innerHTML=`${d.nist?'<div class="nistb">'+NB+'</di
   $('brGo').onclick=()=>startScen(d);open('mBrief')}
 $('bTrain').onclick=showList;$('mTrainB').onclick=showList;$('brBack').onclick=showList;$('oEnd').onclick=()=>endScen();$('oNext').onclick=()=>{if(cur&&cur.def.skip)cur.def.skip(cur)};
 $('debRetry').onclick=()=>startScen(cur.def);$('debNext').onclick=()=>{const nx=SCEN[SCEN.indexOf(cur.def)+1];endScen(true);reset();brief(nx)};$('debList').onclick=()=>{endScen(true);reset();showList()};$('debFree').onclick=()=>{endScen();reset();closeAll()};
+
+/* ---------- installable app ---------- */
+let installEvt=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;$('mInstall').style.display=''});
+$('mInstall').onclick=async()=>{if(!installEvt)return;installEvt.prompt();const ch=await installEvt.userChoice;installEvt=null;$('mInstall').style.display='none';if(ch.outcome==='accepted')toast('Installed. Open it from your desktop or Start menu')};
+addEventListener('appinstalled',()=>{$('mInstall').style.display='none'});
+try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude\.ai|claudeusercontent/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 
 /* ---------- loop ---------- */
 let rotHint=false;function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();fitCanvas(mc,mx);fitCanvas(ac,ax);fitCanvas(rc,rx);if(h>w&&coarse&&!rotHint){rotHint=true;setTimeout(()=>toast('Turn your phone sideways for the best view'),600)}}

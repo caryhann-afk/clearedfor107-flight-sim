@@ -1,0 +1,17 @@
+{
+  "name": "ClearedFor107 Flight Sim",
+  "short_name": "CF107 Sim",
+  "description": "3D camera-drone flight simulator with training scenarios and NIST-based practice courses.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#0b1433",
+  "theme_color": "#0e2040",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
