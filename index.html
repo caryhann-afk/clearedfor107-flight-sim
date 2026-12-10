@@ -35,9 +35,10 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke
 .bars{display:flex;align-items:flex-end;gap:2px;height:14px}.bars i{width:3px;background:currentColor;opacity:.3}.bars i.on{opacity:1}
 #bbar{position:fixed;top:42px;left:0;right:0;height:4px;background:rgba(0,0,0,.4);z-index:2}#bbF{position:absolute;left:0;top:0;bottom:0;width:100%}#bbar .mk{position:absolute;top:-3px;width:3px;height:10px;margin-left:-1px;border-radius:1px}#bbR{background:var(--warn)}#bbL{background:var(--bad)}
 #rec{color:var(--bad);display:none}#rec.on{display:flex}
-#warn{position:fixed;top:50px;left:50%;transform:translateX(-50%);padding:6px 16px;border-radius:8px;font-weight:600;display:none;white-space:nowrap;z-index:2;max-width:calc(100vw - 280px);overflow:hidden;text-overflow:ellipsis}
+#tape{position:fixed;top:50px;left:50%;transform:translateX(-50%);width:clamp(200px,calc(100vw - 600px),460px);height:36px;pointer-events:none;z-index:2}
+#warn{position:fixed;top:92px;left:50%;transform:translateX(-50%);padding:6px 16px;border-radius:8px;font-weight:600;display:none;white-space:nowrap;z-index:2;max-width:calc(100vw - 280px);overflow:hidden;text-overflow:ellipsis}
 #warn.y{display:block;background:rgba(255,197,49,.94);color:#2a1d00}#warn.r{display:block;background:rgba(255,77,67,.94);color:#fff}
-#toast{position:fixed;left:50%;top:92px;transform:translateX(-50%);background:var(--glass);border:1px solid var(--line);border-radius:10px;padding:7px 16px;font-weight:600;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
+#toast{position:fixed;left:50%;top:132px;transform:translateX(-50%);background:var(--glass);border:1px solid var(--line);border-radius:10px;padding:7px 16px;font-weight:600;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
 #toast.show{opacity:1}#toast.warn{color:var(--warn)}#toast.bad{color:var(--bad)}
 #map{position:fixed;left:max(10px,env(safe-area-inset-left));top:50px;width:118px;height:118px;border-radius:50%;cursor:pointer}
 .bot{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:var(--glass);border:1px solid var(--line);border-radius:60px 16px 16px 60px;padding:4px 14px 4px 4px}
@@ -47,6 +48,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke
 #gim{position:fixed;right:max(14px,env(safe-area-inset-right));top:58px;width:30px;height:150px;cursor:ns-resize;touch-action:none}
 #gim .tr{position:absolute;left:13px;top:0;bottom:0;width:4px;border-radius:2px;background:rgba(255,255,255,.35)}
 #gim .z{position:absolute;left:6px;width:18px;height:2px;background:rgba(255,255,255,.7);top:18.2%}
+.fine{position:fixed;right:max(8px,env(safe-area-inset-right));top:216px;display:flex;flex-direction:column;gap:6px;z-index:1}.fine button{width:40px;min-height:36px;height:36px;padding:0;font-size:14px;border-radius:10px}
 #gim .k{position:absolute;left:3px;width:24px;height:10px;margin-top:-5px;border-radius:5px;background:#fff}
 #gv{position:absolute;right:34px;top:-2px;font-size:13px;font-weight:600;white-space:nowrap;text-shadow:0 1px 2px #000}
 .shot{position:fixed;right:max(84px,calc(env(safe-area-inset-right) + 70px));top:72px;display:flex;flex-direction:column;align-items:center;gap:8px}
@@ -63,13 +65,14 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke
 .stick.on{display:block}#sL{left:max(14px,env(safe-area-inset-left))}#sR{right:max(14px,env(safe-area-inset-right))}
 .nub{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:rgba(255,255,255,.55)}
 .modal{position:fixed;inset:0;background:rgba(3,8,16,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
-.modal.on{display:flex}
+.modal.on{display:flex}.modal,.modal .card{touch-action:pan-y}.modal input[type=range]{touch-action:none;height:40px}
+.stp{display:flex;align-items:center;gap:6px}.stp button{width:44px;min-height:40px;padding:0;font-size:20px}.stp b{min-width:48px;text-align:center}
 .card{background:#111a28;border:1px solid var(--line);border-radius:14px;max-width:560px;width:100%;max-height:88vh;overflow:auto;padding:20px 22px;user-select:text;-webkit-user-select:text}
 .card h2{margin:0 0 10px;font-size:24px;font-weight:600}.card h3{margin:18px 0 6px;font-size:16px;font-weight:600}
 .card p{margin:0 0 10px;color:#d6dde6}
 .seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{flex:1}.seg button.on{background:var(--acc);color:#04203a;border-color:var(--acc)}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-weight:500}
-.row{display:grid;grid-template-columns:70px 1fr auto;gap:8px;align-items:center;margin:6px 0}
+.row{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:8px;align-items:center;margin:6px 0}
 select,input[type=range]{width:100%;font:16px Barlow,sans-serif;background:#0b1320;color:var(--ink);border:1px solid var(--line);border-radius:8px;min-height:36px}
 .meter{grid-column:1/-1;height:6px;background:#0b1320;border-radius:3px;position:relative;overflow:hidden}
 .meter i{position:absolute;top:0;bottom:0;left:50%;width:3px;background:var(--acc)}
@@ -79,7 +82,8 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
 .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
 #axes{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
 #obj{position:fixed;left:max(10px,env(safe-area-inset-left));top:52px;width:240px;background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:none;z-index:2}
-body.scen #obj{display:block}body.scen #map{display:none}
+body.scen #obj{display:block}#map.inbar{position:static;width:96px;height:96px}body.scen .bot #att{display:none}
+body.hudA.scen #map{display:block;top:auto;bottom:14px;left:max(12px,env(safe-area-inset-left));width:96px;height:96px}body.hudA.scen.sticks #map{left:max(146px,calc(env(safe-area-inset-left) + 134px))}
 #oH{display:none;font-size:13px;line-height:1.35;margin-top:5px;padding:5px 7px;border-radius:8px;background:rgba(255,197,49,.14);color:#ffe3a3}#oH.ok{background:rgba(71,224,124,.16);color:#bff5cf}#oH b{font-weight:600}#oH i{font-style:normal;opacity:.85;font-size:12px}
 #oN{display:none;font-size:11.5px;color:var(--warn);margin-top:4px}body.nist #oN{display:block}#oNext{display:none;min-height:30px;height:30px;padding:0 10px;font-size:13px}
 .nistb{border:1px solid var(--warn);color:#ffe3a3;border-radius:10px;padding:8px 12px;font-size:13.5px;margin:6px 0 12px}.tsec{font-size:14px;color:var(--mute);margin:14px 0 6px;font-weight:600}
@@ -97,12 +101,12 @@ body.hudA #ring,body.hudA #aPill{display:block}body.hudA #skills{display:flex}
 body.hudA #map,body.hudA .bot,body.hudA #bHome,body.hudA #bTrack,body.hudA #bOrb,body.hudA #gps,body.hudA #ctl{display:none}
 body.hudA .strip{background:linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,0));text-shadow:0 1px 3px #000}body.hudA #st{font-size:17px}
 body.hudA #bbar{top:0;height:3px;background:rgba(255,255,255,.15)}
-body.hudA #warn{top:52px;background:rgba(0,0,0,.6)!important;border:1px solid currentColor}body.hudA #warn.y{color:var(--warn)}body.hudA #warn.r{color:#ff8a80}
+body.hudA #warn{top:92px;background:rgba(0,0,0,.6)!important;border:1px solid currentColor}body.hudA #warn.y{color:var(--warn)}body.hudA #warn.r{color:#ff8a80}
 body.hudA #tbox{border:2px solid #fff;border-radius:12px;box-shadow:0 0 0 1px rgba(0,0,0,.4)}body.hudA #tbox span{background:#fff;color:#0b1320}
 body.hudA #gim .tr{background:rgba(255,255,255,.25);width:2px;left:14px}body.hudA #gim .k{width:12px;height:12px;left:9px;margin-top:-6px;border-radius:50%}
 body.hudA #shut{width:50px;height:50px}body.hudA #shut i{width:36px;height:36px}
-@media(max-width:760px){.hideS{display:none}#map{width:96px;height:96px}#att{width:80px;height:80px}.tele b{font-size:16px}#warn{max-width:calc(100vw - 40px);top:48px}}
-@media(max-height:430px){.stick{width:108px;height:108px}.shot{top:62px}#gim{height:120px}}
+@media(max-width:760px){.hideS{display:none}#map{width:96px;height:96px}#att{width:80px;height:80px}.tele b{font-size:16px}#warn{max-width:calc(100vw - 40px);top:90px}}
+@media(max-height:430px){.fine{top:186px;flex-direction:row}.fine button{width:36px;height:32px;min-height:32px}.stick{width:108px;height:108px}.shot{top:62px}#gim{height:120px}}
 </style></head><body>
 <canvas id="c"></canvas>
 <div class="strip">
@@ -124,11 +128,13 @@ body.hudA #shut{width:50px;height:50px}body.hudA #shut i{width:36px;height:36px}
   <span class="chip" id="bat"><svg class="i" viewBox="0 0 28 24"><rect x="2" y="7" width="21" height="11" rx="2"/><path d="M25 10v5"/><rect id="batF" x="4" y="9" width="17" height="7" fill="currentColor" stroke="none"/></svg><span id="batT">100%</span><span class="hideS" id="batM" style="color:var(--mute);font-weight:500">25:00</span></span>
 </div>
 <div id="bbar"><i id="bbF"></i><i id="bbR" class="mk"></i><i id="bbL" class="mk"></i></div>
+<canvas id="tape" aria-label="Heading tape"></canvas>
 <div id="warn"></div>
 <div id="obj"><b id="oT"></b><div id="oS"></div><div id="oP"></div><div id="oH"></div><div id="oN">Based on NIST test methods. Not affiliated with NIST.</div><div class="orow"><span id="oTime">0:00</span><span><button id="oNext">Next target</button> <button id="oEnd">End</button></span></div></div>
 <div id="toast"></div>
 <div id="tbox"><span id="tname">Tracking</span></div>
 <canvas id="map" title="Map"></canvas>
+<div class="fine"><button id="gfU" aria-label="Tilt camera up 1 degree">▲</button><button id="gfD" aria-label="Tilt camera down 1 degree">▼</button></div>
 <div id="gim" aria-label="Gimbal tilt, drag to change"><div class="tr"></div><div class="z"></div><div class="k" id="gk"><span id="gv">-15°</span></div></div>
 <div class="shot"><button id="pv">Photo</button><button id="shut" aria-label="Shutter"><i></i></button><div class="zm" id="zm"><button id="zIn" aria-label="Zoom in">+</button><span id="zV">1.0x</span><button id="zOut" aria-label="Zoom out">−</button></div></div>
 <div class="bot"><canvas id="att"></canvas>
@@ -181,6 +187,7 @@ body.hudA #shut{width:50px;height:50px}body.hudA #shut i{width:36px;height:36px}
     <tr><td>Orbit the point ahead</td><td>O</td><td>D-pad right</td></tr>
     <tr><td>Switch screen layout</td><td>U</td><td>Menu</td></tr>
     <tr><td>Gimbal down / up</td><td>Q / E</td><td>LB / RB</td></tr>
+    <tr><td>Gimbal 1° steps</td><td>[ / ]</td><td>D-pad down / up</td></tr>
     <tr><td>Take photo / start video</td><td>P</td><td>RT</td></tr>
     <tr><td>Zoom in / out (camera view)</td><td>Z / X or mouse wheel</td><td>Right / left stick click</td></tr>
     <tr><td>Change view</td><td>C</td><td>Y</td></tr>
@@ -214,8 +221,9 @@ body.hudA #shut{width:50px;height:50px}body.hudA #shut i{width:36px;height:36px}
   <div id="axes">No controller detected. Press any button on it.</div>
   <div class="acts"><button id="mapDef">Reset to gamepad default</button></div>
   <h3>Sensitivity</h3>
-  <div class="row"><span>Sticks</span><input type="range" id="sensS" min="20" max="100" step="5"><b id="sensSV"></b></div>
-  <div class="row"><span>Gimbal</span><input type="range" id="sensG" min="10" max="100" step="5"><b id="sensGV"></b></div>
+  <div class="row"><span>Sticks</span><input type="range" id="sensS" min="20" max="100" step="5"><span class="stp"><button data-sv="s" data-d="-5" aria-label="Lower stick sensitivity">−</button><b id="sensSV"></b><button data-sv="s" data-d="5" aria-label="Raise stick sensitivity">+</button></span></div>
+  <div class="row"><span>Gimbal</span><input type="range" id="sensG" min="5" max="100" step="5"><span class="stp"><button data-sv="g" data-d="-5" aria-label="Lower gimbal sensitivity">−</button><b id="sensGV"></b><button data-sv="g" data-d="5" aria-label="Raise gimbal sensitivity">+</button></span></div>
+  <p style="font-size:13px;color:var(--mute);margin:2px 0 8px">Gimbal 100% tilts 60° per second; 15% (the default) is 9° per second. The ▲ ▼ buttons under the tilt gauge, the [ and ] keys, and the controller D-pad move the camera 1° at a time.</p>
   <h3>Safety</h3>
   <label class="ck"><input type="checkbox" id="oaOn"> Obstacle avoidance (Cine and Normal modes)</label>
     <label class="ck"><input type="checkbox" id="hintsOn"> Alignment hints in NIST-based courses</label>
@@ -338,14 +346,14 @@ const MODES=[{n:'Cine',h:3,v:1.5,y:35,a:2.5},{n:'Normal',h:10,v:4,y:90,a:6},{n:'
 const S={p:new THREE.Vector3(),v:new THREE.Vector3(),yaw:0,armed:false,auto:'',bat:100,gim:-15,mode:1,crash:false,tp:0,tr:0,down:0,capMsg:false,low:false,smart:false,atti:false,need:10,landNeed:4,oc:null,oR:15,oS:3,oA:0,obs:Infinity,brk:false,track:null,tD:15,tH:10,tA:0,tHd:0};
 let oaSet=store.get('oa',true),near=[];
 const wind={mph:store.get('wind',0),dir:rnd()*Math.PI*2};
-let view=0,t=0,tt,zoom=1;
+let view=0,t=0,tt,zoom=1,pilotZ=6;
 const VIEWS=['chase','camera','pilot'],FOV=[70,78,50];
 const toast=(m,k)=>{const e=$('toast');e.textContent=m;e.className='show '+(k||'');clearTimeout(tt);tt=setTimeout(()=>e.className='',2800)};
 
 /* ---------- input ---------- */
 const keys={},ks={thr:0,yaw:0,pitch:0,roll:0},touch={L:{x:0,y:0},R:{x:0,y:0}};
 const DEF={thr:{a:1,i:true},yaw:{a:0,i:false},pitch:{a:3,i:true},roll:{a:2,i:false}};
-let hintsOn=store.get('hints',true),gTouch=0,sens={s:store.get('sensS',100),g:store.get('sensG',30)},map=store.get('map',DEF),prevB=[],lastPad='';
+let hintsOn=store.get('hints',true),gTouch=0,sens={s:store.get('sensS',100),g:store.get('sensG2',15)},map=store.get('map',DEF),prevB=[],lastPad='';
 const NAMES={thr:'Climb',yaw:'Yaw',pitch:'Pitch',roll:'Roll'};
 const dz=v=>{const a=Math.abs(v);if(a<.06)return 0;const n=Math.min(1,(a-.06)/.94);return Math.sign(v)*(.35*n+.65*n*n*n)};
 const getPad=()=>{const l=navigator.getGamepads?navigator.getGamepads():[];for(const g of l)if(g)return g;return null};
@@ -357,18 +365,18 @@ function readInput(dt){
   if(g){for(const c in map){const v=g.axes[map[c].a]||0;o[c]+=dz(map[c].i?-v:v)}
     const b=g.buttons.map(x=>x.pressed),edge=i=>b[i]&&!prevB[i];
     if(edge(0))takeoffLand();if(edge(11))setZoom(zoom+.5);if(edge(10))setZoom(zoom-.5);if(edge(7))shoot();if(edge(1))rth();if(edge(6)||edge(14))track();if(edge(15))orbit();if(edge(3))nextView();if(edge(2))nextMode();if(edge(9)||edge(8))reset();
-    if(b[4]||b[13])S.gim=Math.max(-90,S.gim-sens.g*dt);if(b[5]||b[12])S.gim=Math.min(20,S.gim+sens.g*dt);
+    if(b[4])S.gim=Math.max(-90,S.gim-sens.g*.6*dt);if(b[5])S.gim=Math.min(20,S.gim+sens.g*.6*dt);if(edge(13))nudgeGim(-1);if(edge(12))nudgeGim(1);
     prevB=b;
     if(lastPad!==g.id){lastPad=g.id;$('ctl').classList.remove('off');toast('Controller connected')}
     if($('mSet').classList.contains('on'))showAxes(g)}
   if(gTouch)S.gim=Math.max(-90,Math.min(20,S.gim+gTouch*60*dt));
-  if(keys.KeyQ)S.gim=Math.max(-90,S.gim-sens.g*dt);if(keys.KeyE)S.gim=Math.min(20,S.gim+sens.g*dt);
+  if(keys.KeyQ)S.gim=Math.max(-90,S.gim-sens.g*.6*dt);if(keys.KeyE)S.gim=Math.min(20,S.gim+sens.g*.6*dt);
   for(const c in o)o[c]=Math.max(-1,Math.min(1,o[c]))*sens.s/100;
   return o}
 addEventListener('gamepaddisconnected',()=>{lastPad='';$('ctl').classList.add('off');toast('Controller disconnected','warn')});
 addEventListener('keydown',e=>{if(document.querySelector('.modal.on')){if(e.code==='Escape')closeAll();return}
   keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.repeat)return;
-  if(e.code==='Space')takeoffLand();if(e.code==='KeyC')nextView();if(e.code==='KeyM')nextMode();if(e.code==='KeyR')reset();if(e.code==='KeyH')rth();if(e.code==='KeyT')track();if(e.code==='KeyO')orbit();if(e.code==='KeyU')setHud(!hudA);if(e.code==='Slash')open('mHelp');if(e.code==='KeyP')shoot();if(e.code==='KeyZ')setZoom(zoom+.5);if(e.code==='KeyX')setZoom(zoom-.5)});
+  if(e.code==='Space')takeoffLand();if(e.code==='KeyC')nextView();if(e.code==='KeyM')nextMode();if(e.code==='KeyR')reset();if(e.code==='KeyH')rth();if(e.code==='KeyT')track();if(e.code==='KeyO')orbit();if(e.code==='KeyU')setHud(!hudA);if(e.code==='Slash')open('mHelp');if(e.code==='KeyP')shoot();if(e.code==='BracketLeft')nudgeGim(-1);if(e.code==='BracketRight')nudgeGim(1);if(e.code==='KeyZ')setZoom(zoom+.5);if(e.code==='KeyX')setZoom(zoom-.5)});
 addEventListener('keyup',e=>{keys[e.code]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 document.querySelectorAll('.stick').forEach(el=>{const k=el.dataset.k,nub=el.querySelector('.nub');let id=null;
@@ -477,11 +485,11 @@ function updCam(dt){
   drone.visible=view!==1;const p=S.p,fx=-Math.sin(S.yaw),fz=-Math.cos(S.yaw);
   if(view===0){aim.set(p.x-fx*2.4,p.y+.8,p.z-fz*2.4);chase.lerp(aim,1-Math.exp(-dt*4));chase.y=Math.max(chase.y,gh(chase.x,chase.z)+.3);cam.position.copy(chase);cam.lookAt(p.x+fx*3,p.y+.25,p.z+fz*3)}
   else if(view===1){const f=FOV[1]/zoom;if(cam.fov!==f){cam.fov=f;cam.updateProjectionMatrix()}cam.position.set(p.x+fx*.14,p.y+.07,p.z+fz*.14);cam.position.y=Math.max(cam.position.y,gh(cam.position.x,cam.position.z)+.05);cam.rotation.set(S.gim*D,S.yaw,0)}
-  else{cam.position.set(0,1.7,6);cam.lookAt(p.x,p.y+.05,p.z)}}
+  else{cam.position.set(0,1.7,pilotZ);cam.lookAt(p.x,p.y+.05,p.z)}}
 
 /* ---------- HUD ---------- */
 const fmt=(n,u)=>Math.round(n)+' '+u;
-let hudA=store.get('hud',false);const setHud=v=>{hudA=v;store.set('hud',v);document.body.classList.toggle('hudA',v);toast(v?'Autonomous layout':'Camera drone layout')};document.body.classList.toggle('hudA',hudA);
+let hudA=store.get('hud',false);const setHud=v=>{hudA=v;store.set('hud',v);document.body.classList.toggle('hudA',v);placeMap();toast(v?'Autonomous layout':'Camera drone layout')};document.body.classList.toggle('hudA',hudA);
 const rc=$('ring'),rx=rc.getContext('2d'),dirs=new Array(8).fill(Infinity);let ringF=0;
 const pathG=new THREE.BufferGeometry().setFromPoints(Array.from({length:24},()=>new THREE.Vector3()));
 const pathL=new THREE.Line(pathG,new THREE.LineDashedMaterial({color:0x5fd4ff,dashSize:.6,gapSize:.35,transparent:true,opacity:.9,depthTest:false}));pathL.renderOrder=5;pathL.frustumCulled=false;scene.add(pathL);
@@ -501,26 +509,62 @@ function fitCanvas(c,x){const pr=Math.min(devicePixelRatio,2),w=c.clientWidth;c.
 function shoot(){if(photoMode){const f=$('flash');f.style.transition='none';f.style.opacity=.8;requestAnimationFrame(()=>{f.style.transition='opacity .25s';f.style.opacity=0});photos++;if(cur&&!cur.done&&cur.def.onShot){cur.def.onShot(cur);return}toast('Photo '+photos+' taken')}
   else{rec=!rec;recT=0;$('shut').classList.toggle('rec',rec);toast(rec?'Recording':'Recording stopped')}}
 $('shut').onclick=shoot;
+function nudgeGim(d){S.gim=Math.max(-90,Math.min(20,Math.round(S.gim)+d))}
+[['gfU',1],['gfD',-1]].forEach(([id,d])=>{const b=$(id);let tm=null,rp=null;const stop=()=>{clearTimeout(tm);clearInterval(rp);tm=rp=null};
+  b.addEventListener('pointerdown',e=>{e.preventDefault();nudgeGim(d);stop();tm=setTimeout(()=>{rp=setInterval(()=>nudgeGim(d),140)},420)});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,stop))});
 const setZoom=z=>{zoom=Math.max(1,Math.min(4,Math.round(z*2)/2));$('zV').textContent=zoom.toFixed(1)+'x'};
 $('zIn').onclick=()=>setZoom(zoom+.5);$('zOut').onclick=()=>setZoom(zoom-.5);
 addEventListener('wheel',e=>{if(view===1&&!document.querySelector('.modal.on'))setZoom(zoom-Math.sign(e.deltaY)*.5)},{passive:true});
 $('pv').onclick=()=>{if(rec)shoot();photoMode=!photoMode;$('pv').textContent=photoMode?'Photo':'Video';$('shut').classList.toggle('vid',!photoMode)};
 {const g=$('gim');let id=null,ly=0;
  g.addEventListener('pointerdown',e=>{id=e.pointerId;ly=e.clientY;g.setPointerCapture(id)});
- g.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;const h=g.getBoundingClientRect().height;S.gim=Math.max(-90,Math.min(20,S.gim-(e.clientY-ly)/h*110*sens.g/50));ly=e.clientY});
+ g.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;const h=g.getBoundingClientRect().height;S.gim=Math.max(-90,Math.min(20,S.gim-(e.clientY-ly)/h*110*sens.g/30));ly=e.clientY});
  ['pointerup','pointercancel'].forEach(ev=>g.addEventListener(ev,e=>{if(e.pointerId===id)id=null}))}
+function placeMap(){const inbar=!!cur&&!hudA;if(inbar&&mc.parentElement!==document.querySelector('.bot'))document.querySelector('.bot').prepend(mc);else if(!inbar&&mc.parentElement!==document.body)document.body.appendChild(mc);mc.classList.toggle('inbar',inbar)}
+/* waypoints for the current scenario: [{x,z,label,state}] */
+function scenWps(){const c=cur;if(!c||c.done)return[];const out=[];
+  if(c.def.nist){if(!hintsOn)return[];c.tasks.forEach((T,i)=>out.push(T.k==='shot'?{x:T.P.x,z:T.P.z,label:String(i+1),state:i<c.ti?'done':i===c.ti?'next':'todo'}:{x:0,z:0,label:'L',state:i===c.ti?'next':'todo'}));return out}
+  if(c.gates)c.gates.forEach((g,i)=>out.push({x:g.pos.x,z:g.pos.z,label:String(i+1),state:i<c.gi?'done':i===c.gi?'next':'todo'}));
+  if(c.bs)c.bs.forEach((b,i)=>out.push({x:b.x,z:b.z,label:String(i+1),state:i<c.bi?'done':i===c.bi?'next':'todo'}));
+  if(c.box)out.push({x:c.box.x,z:c.box.z,label:'Box',state:'next'});
+  const landing=c.def.id==='hover'||c.def.id==='lowbat'||((c.gates)&&c.gi>=c.gates.length);
+  if(c.gates||landing)out.push({x:0,z:0,label:'H',state:landing&&!out.some(w=>w.state==='next')?'next':'todo'});
+  if(c.def.id==='hover'&&c.step<2)out[out.length-1].state='next';
+  return out}
+const nextWp=()=>scenWps().find(w=>w.state==='next')||null;
 function drawMap(){refit(mc,mx);if(!mc.clientWidth)return;
-  const w=mc.clientWidth,r=w/2,hd=Math.hypot(S.p.x,S.p.z),range=Math.max(60,Math.min(450,hd*1.25)),k=(r-6)/range,P=(x,z)=>[r+(x-S.p.x)*k,r+(z-S.p.z)*k];
+  const w=mc.clientWidth,r=w/2,hd=Math.hypot(S.p.x,S.p.z),wps=scenWps(),nw=wps.find(w=>w.state==='next'),range=cur&&!cur.done?Math.max(18,Math.min(450,Math.max(nw?Math.hypot(nw.x-S.p.x,nw.z-S.p.z)*1.35:0,...wps.filter(w=>w.state!=='done').map(w=>Math.hypot(w.x-S.p.x,w.z-S.p.z)*1.08)))):Math.max(60,Math.min(450,hd*1.25)),k=(r-6)/range,P=(x,z)=>[r+(x-S.p.x)*k,r+(z-S.p.z)*k];
   mx.clearRect(0,0,w,w);mx.save();mx.beginPath();mx.arc(r,r,r-1,0,7);mx.fillStyle='rgba(32,48,34,.88)';mx.fill();mx.clip();
   const ry=P(0,-160)[1];mx.fillStyle='#5b5f66';mx.fillRect(0,ry-4.5*k,w,Math.max(2,9*k));
   for(const o of obs){if(o.t==='b'){const [a,b]=P(o.x0,o.z0);mx.fillStyle='#a2a8b0';mx.fillRect(a,b,Math.max(2,(o.x1-o.x0)*k),Math.max(2,(o.z1-o.z0)*k))}
     else if(Math.abs(o.x-S.p.x)<range&&Math.abs(o.z-S.p.z)<range){const [a,b]=P(o.x,o.z);mx.fillStyle='#3d7a3c';mx.beginPath();mx.arc(a,b,Math.max(1.3,o.r*k),0,7);mx.fill()}}
   subjects.forEach(sb=>{const [a,b]=P(sb.pos.x,sb.pos.z);mx.fillStyle=sb.name==='car'?'#ff5a4e':'#ff9a2e';mx.beginPath();mx.arc(a,b,S.track===sb?5:3.5,0,7);mx.fill();if(S.track===sb){mx.strokeStyle='#47e07c';mx.lineWidth=2;mx.stroke()}});
+  zPoles.forEach(p=>{const [a,b]=P(p.x,p.z);mx.fillStyle='#ff6a2e';mx.beginPath();mx.arc(a,b,3,0,7);mx.fill();mx.strokeStyle='#fff';mx.lineWidth=1;mx.stroke()});
+  if(cur&&cur.def.id==='poi'){const [a,b]=P(0,-35);mx.strokeStyle='rgba(71,224,124,.6)';mx.lineWidth=Math.max(2,4*k);mx.beginPath();mx.arc(a,b,10*k,0,7);mx.stroke()}
+  if(wps.length){const todo=wps.filter(w=>w.state!=='done');mx.setLineDash([4,3]);mx.strokeStyle='rgba(255,255,255,.55)';mx.lineWidth=1.5;mx.beginPath();mx.moveTo(r,r);todo.forEach(w=>{const [a,b]=P(w.x,w.z);mx.lineTo(a,b)});mx.stroke();mx.setLineDash([]);
+    if(nw){const [a,b]=P(nw.x,nw.z);mx.strokeStyle='#ffb020';mx.lineWidth=2.5;mx.beginPath();mx.moveTo(r,r);mx.lineTo(a,b);mx.stroke()}
+    mx.font='600 9px Barlow,sans-serif';mx.textAlign='center';mx.textBaseline='middle';
+    wps.forEach(w=>{const [a,b]=P(w.x,w.z),nx=w.state==='next',rad=nx?7.5:w.state==='done'?4:5.5;mx.fillStyle=nx?'#ffb020':w.state==='done'?'#47e07c':'rgba(200,208,218,.85)';mx.beginPath();mx.arc(a,b,rad,0,7);mx.fill();
+      if(w.state!=='done'){mx.fillStyle='#0b1320';mx.fillText(w.label.length>2?w.label[0]:w.label,a,b+.5)}})}
   let [hx,hy]=P(0,0);const dd=Math.hypot(hx-r,hy-r);if(dd>r-9){hx=r+(hx-r)*(r-9)/dd;hy=r+(hy-r)*(r-9)/dd}
   mx.fillStyle='#ffc531';mx.beginPath();mx.arc(hx,hy,7,0,7);mx.fill();mx.fillStyle='#2a1d00';mx.font='bold 10px Barlow,sans-serif';mx.textAlign='center';mx.textBaseline='middle';mx.fillText('H',hx,hy+.5);
   mx.save();mx.translate(r,r);mx.rotate(-S.yaw);mx.beginPath();mx.moveTo(0,-9);mx.lineTo(6,7);mx.lineTo(0,3);mx.lineTo(-6,7);mx.closePath();mx.fillStyle='#fff';mx.fill();mx.strokeStyle='#000';mx.lineWidth=1;mx.stroke();mx.restore();
   mx.fillStyle='#fff';mx.font='600 11px Barlow,sans-serif';mx.fillText('N',r,10);mx.fillStyle='rgba(255,255,255,.75)';mx.font='10px Barlow,sans-serif';mx.fillText(Math.round(range*FT)+' ft',r,w-11);
   mx.restore();mx.beginPath();mx.arc(r,r,r-1,0,7);mx.strokeStyle='rgba(255,255,255,.35)';mx.lineWidth=1.5;mx.stroke()}
+const tc=$('tape'),tx=tc.getContext('2d');
+function drawTape(){refit2(tc,tx);const w=tc.clientWidth,h=tc.clientHeight;if(!w)return;const hdg=((-S.yaw/D)%360+360)%360,span=120,pd=w/span;tx.clearRect(0,0,w,h);
+  tx.fillStyle='rgba(5,9,15,.55)';tx.beginPath();tx.roundRect?tx.roundRect(0,0,w,h,8):tx.rect(0,0,w,h);tx.fill();tx.save();tx.beginPath();tx.rect(2,0,w-4,h);tx.clip();
+  tx.textAlign='center';tx.textBaseline='middle';
+  for(let d=Math.ceil((hdg-span/2)/5)*5;d<=hdg+span/2;d+=5){const x=w/2+(d-hdg)*pd,n=((d%360)+360)%360,big=n%30===0;tx.strokeStyle='rgba(255,255,255,'+(big?.9:.5)+')';tx.lineWidth=big?2:1;tx.beginPath();tx.moveTo(x,h);tx.lineTo(x,h-(big?11:n%15===0?8:5));tx.stroke();
+    if(big){const L={0:'N',90:'E',180:'S',270:'W'}[n];tx.fillStyle=n===0?'#ff6a5e':L?'#fff':'rgba(255,255,255,.75)';tx.font=(L?'600 14px':'500 11px')+' Barlow,sans-serif';tx.fillText(L||String(n),x,h-20)}}
+  const mark=(brg,col,txt)=>{let rel=((brg-hdg+540)%360)-180,edge=Math.abs(rel)>span/2-4;rel=Math.max(-span/2+4,Math.min(span/2-4,rel));const x=w/2+rel*pd;tx.fillStyle=col;
+    if(edge){tx.beginPath();const s=rel<0?-1:1;tx.moveTo(x+s*7,9);tx.lineTo(x-s*3,3);tx.lineTo(x-s*3,15);tx.closePath();tx.fill();tx.font='600 9px Barlow,sans-serif';tx.fillText(txt,x-s*10,9)}
+    else{tx.beginPath();tx.arc(x,9,6.5,0,7);tx.fill();tx.fillStyle='#0b1320';tx.font='700 9px Barlow,sans-serif';tx.fillText(txt,x,9.5)}};
+  const bear=(x,z)=>Math.atan2(x-S.p.x,-(z-S.p.z))/D;
+  if(Math.hypot(S.p.x,S.p.z)>2)mark(bear(0,0),'#ffc531','H');const nw=nextWp();if(nw&&nw.label!=='H')mark(bear(nw.x,nw.z),'#ffb020',nw.label.length>2?'•':nw.label);
+  tx.restore();tx.fillStyle='#fff';tx.beginPath();tx.moveTo(w/2,h-12);tx.lineTo(w/2-5,h-1);tx.lineTo(w/2+5,h-1);tx.closePath();tx.fill();
+  tx.fillStyle='rgba(5,9,15,.9)';tx.fillRect(w/2-20,0,40,16);tx.strokeStyle='rgba(255,255,255,.6)';tx.lineWidth=1;tx.strokeRect(w/2-20,0,40,16);tx.fillStyle='#fff';tx.font='600 12px Barlow,sans-serif';tx.fillText(String(Math.round(hdg)%360).padStart(3,'0')+'°',w/2,8.5)}
+function refit2(c,x){const pr=Math.min(devicePixelRatio,2),w=c.clientWidth,h=c.clientHeight;if(w&&(c.width!==Math.round(w*pr)||c.height!==Math.round(h*pr))){c.width=w*pr;c.height=h*pr;x.setTransform(pr,0,0,pr,0,0)}}
 function drawAtt(){refit(ac,ax);if(!ac.clientWidth)return;
   const w=ac.clientWidth,r=w/2,ri=r*.52,hdg=((-S.yaw/D)%360+360)%360;ax.clearRect(0,0,w,w);
   ax.beginPath();ax.arc(r,r,r-1,0,7);ax.fillStyle='rgba(0,0,0,.35)';ax.fill();
@@ -565,11 +609,11 @@ function hud(dt){
     const dd=cam.position.distanceTo(sb.pos),px=Math.max(26,Math.min(240,(car?4.5:1.9)*innerHeight/(2*Math.tan(cam.fov*D/2)*dd)));
     if(v.z<1){tb.style.display='block';tb.style.width=px*(car?1.4:.6)+'px';tb.style.height=px*(car?.6:1)+'px';tb.style.left=((v.x+1)/2*innerWidth-px*(car?.7:.3))+'px';tb.style.top=((1-v.y)/2*innerHeight-px*(car?.3:.5))+'px';$('tname').textContent='Tracking '+sb.name}else tb.style.display='none'}
   else tb.style.display='none';
-  updPath();
+  updPath();drawTape();
   if(hudA){drawRing();const agl=Math.max(0,S.p.y-gh(S.p.x,S.p.z));$('aPill').textContent=fmt(agl*FT,'ft')+' AGL  ·  '+fmt(Math.hypot(S.v.x,S.v.z)*MPH,'mph')+'  ·  '+fmt(d*FT,'ft')+' from home';
     document.querySelectorAll('#skills button').forEach(b=>b.classList.toggle('on',b.dataset.sk===S.auto||(b.dataset.sk==='land'&&S.auto==='land')));
     $('skills').querySelector('[data-sk=land]').textContent=!S.armed||onGround()&&!S.auto?'Take off':'Land'}
-  else{drawMap();drawAtt()}$('bOrb').classList.toggle('on',S.auto==='orbit')}
+  else{drawMap();drawAtt()}if(hudA&&cur)drawMap();$('bOrb').classList.toggle('on',S.auto==='orbit')}
 
 /* ---------- panels ---------- */
 const open=id=>{closeAll();$(id).classList.add('on')},closeAll=()=>document.querySelectorAll('.modal').forEach(m=>{if(m.id!=='mAck'||store.get('ack',0))m.classList.remove('on')});
@@ -589,12 +633,14 @@ function showAxes(g){$('axes').textContent=g.id.slice(0,40)+': '+g.axes.map((v,i
 $('mapDef').onclick=()=>{map=JSON.parse(JSON.stringify(DEF));store.set('map',map);buildMap()};
 $('oaOn').checked=oaSet;$('oaOn').onchange=e=>{oaSet=e.target.checked;store.set('oa',oaSet);toast('Obstacle avoidance '+(oaSet?'on':'off'),oaSet?'':'warn')};
 const sensUI=()=>{$('sensS').value=sens.s;$('sensSV').textContent=sens.s+'%';$('sensG').value=sens.g;$('sensGV').textContent=sens.g+'%'};sensUI();
-$('sensS').oninput=e=>{sens.s=+e.target.value;store.set('sensS',sens.s);sensUI()};$('sensG').oninput=e=>{sens.g=+e.target.value;store.set('sensG',sens.g);sensUI()};
+const setSens=(k,v)=>{v=Math.max(k==='s'?20:5,Math.min(100,Math.round(v/5)*5));sens[k]=v;store.set(k==='s'?'sensS':'sensG2',v);sensUI()};
+$('sensS').oninput=e=>setSens('s',+e.target.value);$('sensG').oninput=e=>setSens('g',+e.target.value);
+document.querySelectorAll('[data-sv]').forEach(b=>b.onclick=()=>setSens(b.dataset.sv,sens[b.dataset.sv]+(+b.dataset.d)));
 $('hintsOn').checked=hintsOn;$('hintsOn').onchange=e=>{hintsOn=e.target.checked;store.set('hints',hintsOn)};
 $('wind').value=wind.mph;$('windV').textContent=wind.mph+' mph';
 $('wind').oninput=e=>{wind.mph=+e.target.value;$('windV').textContent=wind.mph+' mph';store.set('wind',wind.mph)};
 const coarse=matchMedia('(pointer:coarse)').matches,tOn=store.get('touch',coarse);
-const setTouch=v=>{document.querySelectorAll('.stick').forEach(s=>s.classList.toggle('on',v));$('touchOn').checked=v;store.set('touch',v)};
+const setTouch=v=>{document.querySelectorAll('.stick').forEach(s=>s.classList.toggle('on',v));document.body.classList.toggle('sticks',v);$('touchOn').checked=v;store.set('touch',v)};
 setTouch(tOn);$('touchOn').onchange=e=>setTouch(e.target.checked);
 if(!store.get('ack',0))$('mAck').classList.add('on');
 $('ackGo').onclick=()=>{if(!$('ackBox').checked){$('ackErr').textContent='Check the box to agree before flying.';return}store.set('ack',1);$('mAck').classList.remove('on')};
@@ -604,9 +650,9 @@ $('ackBox').onchange=()=>{$('ackErr').textContent=''};
 const zg=new THREE.Group();scene.add(zg);
 const basic=(c,o)=>new THREE.MeshBasicMaterial(Object.assign({color:c},o||{}));
 const ft=m=>Math.round(m*FT)+' ft',mph=ms=>(ms*MPH).toFixed(1)+' mph',mmss=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
-function clearZone(){if(typeof zObs!=='undefined'){zObs.forEach(o=>{const i=obs.indexOf(o);if(i>=0)obs.splice(i,1)});zObs=[]}zg.children.slice().forEach(o=>{zg.remove(o);o.traverse(x=>{if(x.geometry)x.geometry.dispose()})})}
+function clearZone(){zPoles=[];if(typeof zObs!=='undefined'){zObs.forEach(o=>{const i=obs.indexOf(o);if(i>=0)obs.splice(i,1)});zObs=[]}zg.children.slice().forEach(o=>{zg.remove(o);o.traverse(x=>{if(x.geometry)x.geometry.dispose()})})}
 function mkGate(x,y,z,h){const m=new THREE.Mesh(new THREE.TorusGeometry(2,.13,8,40),basic(0x9aa3ad));m.position.set(x,y,z);m.rotation.y=h;zg.add(m);return{m,h,pos:new THREE.Vector3(x,y,z),n:new THREE.Vector3(Math.sin(h),0,Math.cos(h)),r:2}}
-function mkPole(x,z){const y=gh(x,z),g=new THREE.Group();for(let i=0;i<8;i++){const s=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,1.5,10),mat(i%2?0xffffff:0xff5a1f));s.position.y=y+.75+i*1.5;s.castShadow=true;g.add(s)}g.position.set(x,0,z);zg.add(g)}
+let zPoles=[];function mkPole(x,z){zPoles.push({x,z});const y=gh(x,z),g=new THREE.Group();for(let i=0;i<8;i++){const s=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,1.5,10),mat(i%2?0xffffff:0xff5a1f));s.position.y=y+.75+i*1.5;s.castShadow=true;g.add(s)}g.position.set(x,0,z);zg.add(g)}
 function mkCyl(x,z,r,y,h,col,op){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,40,1,true),basic(col,{transparent:true,opacity:op||.2,side:THREE.DoubleSide,depthWrite:false}));m.position.set(x,y,z);zg.add(m);return m}
 function mkRing(x,z,r1,r2,col){const m=new THREE.Mesh(new THREE.RingGeometry(r1,r2,64),basic(col,{transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set(x,gh(x,z)+.07,z);zg.add(m);return m}
 function mkBox(x,y,z,s){const e=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(s,s,s)),new THREE.LineBasicMaterial({color:0xffc531}));e.position.set(x,y,z);zg.add(e);
@@ -731,104 +777,143 @@ const SCEN=[
    else finish(false,0,[['Time',mmss(c.t)],['Landed this far from the H',ft(c.touch.off)],['Battery left',Math.ceil(S.bat)+'%']],
      ['Head straight home as soon as the battery gets close to the yellow mark.','If the drone drifted out easily, expect a headwind coming back. Plan for it before you fly out.','In real flying, land somewhere safe nearby rather than risk a forced landing over people or water.'],'You did not make it back to the pad.')}}}
 ];
-/* ---------- NIST-based courses ---------- */
+/* ---------- NIST-based courses (built to the NIST open test lane fabrication guide) ---------- */
 const NB='Based on publicly available NIST sUAS standard test methods. ClearedFor107 is not affiliated with, endorsed by or certified by the National Institute of Standards and Technology (NIST). Results are for practice only and are not an official NIST evaluation or credential.';
-let zObs=[];
-const ringTex=tex(128,128,(x)=>{x.fillStyle='#f4f4f4';x.fillRect(0,0,128,128);x.strokeStyle='#1fa64a';x.lineWidth=14;x.beginPath();x.arc(64,64,40,0,7);x.stroke();});
-function labelSprite(t){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex(64,32,(x)=>{x.fillStyle='rgba(0,0,0,.6)';x.fillRect(0,0,64,32);x.fillStyle='#fff';x.font='bold 20px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,32,17)}),depthTest:true}));s.scale.set(.17,.085,1);return s}
-function mkBucket(p,ax,id){const g=new THREE.Group();const w=new THREE.Mesh(new THREE.CylinderGeometry(.14,.12,.28,28,1,true),mat(0xf2f2f2,{side:THREE.DoubleSide}));w.castShadow=true;
-  const b=new THREE.Mesh(new THREE.CircleGeometry(.12,28),mat(0xffffff,{map:ringTex}));b.rotation.x=-Math.PI/2;b.position.y=-.138;g.add(w,b);
+let zObs=[];const SL=3.048;
+const stickerTex=(top,label)=>tex(256,256,(x)=>{x.fillStyle='#f6f6f6';x.fillRect(0,0,256,256);x.strokeStyle='#1fa64a';x.lineWidth=20;x.beginPath();x.arc(128,128,106,0,7);x.stroke();
+  x.strokeStyle='#222';x.lineWidth=4;[80,58].forEach(r=>{x.beginPath();x.arc(128,128,r,0,7);x.stroke()});x.fillStyle='#111';x.strokeStyle='#111';
+  if(top){x.font='bold 96px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(label,128,134)}
+  else[[128,128,17,0],[96,96,8,1.6],[160,96,8,3.1],[96,160,8,4.7],[160,160,8,.8]].forEach(([cx,cy,r,g])=>{x.lineWidth=r*.42;x.beginPath();x.arc(cx,cy,r,g+.4,g+2*Math.PI-.4);x.stroke()})});
+const landTex=()=>tex(256,256,(x)=>{x.fillStyle='#3a3f46';x.fillRect(0,0,256,256);x.strokeStyle='#fff';x.lineWidth=6;x.beginPath();x.arc(128,128,64,0,7);x.stroke();
+  x.fillStyle='#f6f6f6';x.beginPath();x.arc(128,128,30,0,7);x.fill();x.strokeStyle='#1fa64a';x.lineWidth=6;x.beginPath();x.arc(128,128,24,0,7);x.stroke();x.strokeStyle='#111';x.lineWidth=3;x.beginPath();x.arc(128,128,9,.4,2*Math.PI-.4);x.stroke()});
+function labelSprite(t){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex(64,32,(x)=>{x.fillStyle='rgba(0,0,0,.6)';x.fillRect(0,0,64,32);x.fillStyle='#fff';x.font='bold 20px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,32,17)})}));s.scale.set(.15,.075,1);return s}
+function mkBucket(p,ax,top,label){const g=new THREE.Group(),w=new THREE.Mesh(new THREE.CylinderGeometry(.135,.1,.25,28,1,true),mat(0xf2f2f2,{side:THREE.DoubleSide,roughness:.6}));w.position.y=.125;w.castShadow=true;
+  const b=new THREE.Mesh(new THREE.CircleGeometry(.1,32),mat(0xffffff,{map:stickerTex(top,label)}));b.rotation.x=-Math.PI/2;b.position.y=.002;g.add(w,b);
   g.position.copy(p);g.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),ax);zg.add(g)}
-function mkTape(){const L=15.24,y=x=>gh(0,x)+.035;const st=new THREE.Mesh(new THREE.PlaneGeometry(.035,L),basic(0xffd23a));st.rotation.x=-Math.PI/2;st.position.set(0,y(-L/2),-L/2);zg.add(st);
-  for(let f=5;f<=50;f+=5){const z=-f*.3048,big=f%10===0,t=new THREE.Mesh(new THREE.PlaneGeometry(big?.5:.28,.035),basic(0xffffff));t.rotation.x=-Math.PI/2;t.position.set(0,y(z)+.002,z);zg.add(t);
-    if(big){const lb=new THREE.Mesh(new THREE.PlaneGeometry(.56,.24),basic(0xffffff,{map:tex(128,56,(x)=>{x.fillStyle='rgba(0,0,0,.55)';x.fillRect(0,0,128,56);x.fillStyle='#fff';x.font='bold 34px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(f+' ft',64,30)}),transparent:true}));
-      lb.rotation.x=-Math.PI/2;lb.position.set(.62,y(z)+.003,z);zg.add(lb)}}}
+function mkTape(len){const L=len*.3048,y=z=>gh(0,z)+.02;const st=new THREE.Mesh(new THREE.PlaneGeometry(.03,L+SL),basic(0xffd23a));st.rotation.x=-Math.PI/2;st.position.set(0,y(0),-(L-SL)/2);zg.add(st);
+  for(let f=5;f<=len;f+=5){const z=-f*.3048,big=f%10===0,t=new THREE.Mesh(new THREE.PlaneGeometry(big?.4:.22,.03),basic(0xffffff));t.rotation.x=-Math.PI/2;t.position.set(0,y(z)+.002,z);zg.add(t);
+    if(big){const lb=new THREE.Mesh(new THREE.PlaneGeometry(.5,.22),basic(0xffffff,{map:tex(128,56,(x)=>{x.fillStyle='rgba(0,0,0,.55)';x.fillRect(0,0,128,56);x.fillStyle='#fff';x.font='bold 34px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(f+' ft',64,30)}),transparent:true}));
+      lb.rotation.x=-Math.PI/2;lb.position.set(.75,y(z)+.003,z);zg.add(lb)}}}
 const markTxt=(x,z)=>{const m=Math.max(0,Math.round(-z*FT)),sd=Math.round(Math.abs(x)*FT);return(sd<1?'over the string':sd+' ft '+(x<0?'left':'right')+' of the string')+' at the '+m+' ft mark'};
-function mkStands(){mkTape();const out=[];for(let k=0;k<3;k++){const z=-3.048*(k+1),gy=gh(0,z),hub=new THREE.Vector3(0,gy+1.2,z);
-  const post=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,1.2,10),mat(0x6d737b,{metalness:.5,roughness:.5}));post.position.set(0,gy+.6,z);post.castShadow=true;zg.add(post);
-  const foot=new THREE.Mesh(new THREE.BoxGeometry(.6,.05,.6),mat(0x4a4f56));foot.position.set(0,gy+.03,z);zg.add(foot);
-  const metal=mat(0x6d737b,{metalness:.5,roughness:.5}),rod=(a,b)=>{const d=b.clone().sub(a),m=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,d.length(),8),metal);m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());m.castShadow=true;zg.add(m)};
-  const B={};[['A',[0,0,1]],['B',[-1,0,0]],['C',[0,0,-1]],['D',[1,0,0]]].forEach(([L,h])=>{const dh=new THREE.Vector3(...h),id=(k+1)+L,ax=dh.clone().add(new THREE.Vector3(0,1,0)).normalize();
-    const p=hub.clone().addScaledVector(dh,.52).add(new THREE.Vector3(0,.04,0));rod(hub,hub.clone().addScaledVector(dh,.42));
-    mkBucket(p,ax,id);const sp=labelSprite(id);sp.position.copy(hub).addScaledVector(dh,.6).add(new THREE.Vector3(0,-.2,0));zg.add(sp);B[L]={id,pos:p.clone().addScaledVector(ax,-.13),axis:ax,best:0}});
-  const cap=new THREE.Mesh(new THREE.SphereGeometry(.06,10,8),metal);cap.position.copy(hub);zg.add(cap);
-  const o={t:'b',x0:-.75,x1:.75,z0:z-.75,z1:z+.75,b:gy-1,top:hub.y+.35};obs.push(o);zObs.push(o);out.push(B)}
-  const plat=new THREE.Mesh(new THREE.RingGeometry(.58,.62,48),basic(0xffffff));plat.rotation.x=-Math.PI/2;plat.position.y=gh(0,0)+.05;zg.add(plat);return out}
-function evalShot(b){if(view!==1)return{pts:0,why:'Switch to the camera view (Menu, View) to take inspection photos'};
-  if(zoom>1)return{pts:0,why:'Level 1 photos are taken without zoom. Zoom back to 1.0x'};
-  const v=b.pos.clone().project(cam),to=cam.position.clone().sub(b.pos),dist=to.length();to.normalize();
-  if(v.z>1||Math.abs(v.x)>.4||Math.abs(v.y)>.4)return{pts:0,why:'Bucket '+b.id+' is not near the center of the photo'};
-  if(dist>7)return{pts:0,why:'Too far away. Get within about 20 ft'};
-  const ang=Math.acos(Math.max(-1,Math.min(1,to.dot(b.axis))))/D;
-  return ang<9?{pts:5,why:'Full ring'}:ang<20?{pts:1,why:'Partial ring. Line up more directly with the bucket'}:{pts:0,why:'Ring not visible. Look straight into the bucket'}}
+/* lane: 48 in launch/land platform at 0 ft with a 12 in radius circle, omni stands every 10 ft, pilot flight line 10 ft behind */
+function mkLane(n){mkTape(n*10+20);const T={},up=new THREE.Vector3(0,1,0),gp=gh(0,0);
+  const plat=new THREE.Mesh(new THREE.BoxGeometry(1.22,.04,1.22),mat(0x3a3f46));plat.position.set(0,gp+.06,0);plat.receiveShadow=true;zg.add(plat);
+  const top=new THREE.Mesh(new THREE.PlaneGeometry(1.2,1.2),mat(0xffffff,{map:landTex()}));top.rotation.x=-Math.PI/2;top.position.set(0,gp+.081,0);zg.add(top);
+  T.L={id:'L',pos:new THREE.Vector3(0,gp+.082,0),axis:up.clone()};
+  const wood=mat(0x9a7a52),metal=mat(0x6d737b,{metalness:.5,roughness:.5});
+  for(let k=1;k<=n;k++){const z=-SL*k,gy=gh(0,z);
+    const post=new THREE.Mesh(new THREE.BoxGeometry(.1,.15,.1),wood);post.position.set(0,gy+.09,z);post.castShadow=true;zg.add(post);
+    [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([a,b])=>{const leg=new THREE.Mesh(new THREE.BoxGeometry(.05,.3,.1),wood),d=new THREE.Vector3(a,0,b).normalize();
+      leg.position.set(d.x*.12,gy+.08,z+d.z*.12);leg.quaternion.setFromUnitVectors(up,d.clone().add(new THREE.Vector3(0,-1,0)).normalize().negate());leg.castShadow=true;zg.add(leg)});
+    const tp=new THREE.Vector3(0,gy+.17,z);mkBucket(tp,up,true,String(k));T[String(k)]={id:String(k),pos:tp.clone(),axis:up.clone()};
+    [['A',[0,0,1]],['B',[-1,0,0]],['C',[0,0,-1]],['D',[1,0,0]]].forEach(([L,h])=>{const dh=new THREE.Vector3(...h),ax=dh.clone().add(up).normalize(),p=new THREE.Vector3(0,gy+.09,z).addScaledVector(dh,.17),id=k+L;
+      mkBucket(p,ax,false,id);const sp=labelSprite(id);sp.position.copy(p).addScaledVector(dh,.3).add(new THREE.Vector3(0,.04,0));zg.add(sp);T[id]={id,pos:p.clone(),axis:ax}});
+    const o={t:'b',x0:-.45,x1:.45,z0:z-.45,z1:z+.45,b:gy-1,top:gy+.48};obs.push(o);zObs.push(o)}
+  pilotZ=SL;return T}
+/* one photo can score several buckets: 5 points for the full ring, 1 for part of it */
+function evalT(b){const v=b.pos.clone().project(cam);if(v.z>1||Math.abs(v.x)>.92||Math.abs(v.y)>.92)return{pts:0,why:'not in the photo'};
+  const to=cam.position.clone().sub(b.pos),dist=to.length();to.normalize();if(dist>10)return{pts:0,why:'too far away'};
+  const ang=Math.acos(Math.max(-1,Math.min(1,to.dot(b.axis))))/D;return ang<8?{pts:5,why:'full ring'}:ang<18?{pts:1,why:'partial ring'}:{pts:0,why:'ring not visible'}}
+const tName=id=>id==='L'?'the landing target':/^\d$/.test(id)?'top bucket '+id:id;
 function nistShot(c){const T=c.tasks[c.ti];if(!T||T.k!=='shot'){toast('No photo needed right now');return}
-  const r=evalShot(T.b);if(r.pts>T.b.best)T.b.best=r.pts;toast(T.b.id+': '+r.why+' · '+r.pts+' pt',r.pts===5?'':'warn');if(r.pts===5)nistNext(c)}
-function alignHint(b){const d=3.2,P=b.pos.clone().addScaledVector(b.axis,d),e=P.clone().sub(S.p),fx=-Math.sin(S.yaw),fz=-Math.cos(S.yaw),rx=Math.cos(S.yaw),rz=-Math.sin(S.yaw);
-  const hl=Math.hypot(b.axis.x,b.axis.z),tyaw=hl>.01?Math.atan2(b.axis.x,b.axis.z):S.yaw,yErr=wrap(tyaw-S.yaw)/D,tg=-Math.asin(Math.min(1,b.axis.y))/D,gErr=tg-S.gim;
-  const fwd=e.x*fx+e.z*fz,side=e.x*rx+e.z*rz,up=e.y,tH=P.y-gh(P.x,P.z),todo=[];
-  if(Math.abs(yErr)>6)todo.push([Math.abs(yErr)/10,'Turn '+(yErr>0?'left ':'right ')+Math.round(Math.abs(yErr))+'° (left stick)']);
-  if(Math.abs(gErr)>4)todo.push([Math.abs(gErr)/8,'Tilt the camera '+(gErr<0?'down':'up')+' to '+Math.round(tg)+'° (now '+Math.round(S.gim)+'°)']);
-  if(Math.abs(up)>.3)todo.push([Math.abs(up)/.6,(up>0?'Climb ':'Descend ')+Math.round(Math.abs(up)*FT)+' ft']);
-  if(Math.abs(side)>.3)todo.push([Math.abs(side)/.6,'Slide '+(side>0?'right ':'left ')+Math.round(Math.abs(side)*FT)+' ft']);
-  if(Math.abs(fwd)>.4)todo.push([Math.abs(fwd)/.8,(fwd>0?'Move closer ':'Back up ')+Math.round(Math.abs(fwd)*FT)+' ft']);
-  todo.sort((a,b2)=>b2[0]-a[0]);
-  const target='<b>Target for '+b.id+':</b> '+markTxt(P.x,P.z)+', about '+Math.round(tH*FT)+' ft up, '+Math.round(d*Math.cos(Math.asin(Math.min(1,b.axis.y)))*FT)+' ft out from the bucket, camera at '+Math.round(tg)+'°.<br><i>45° bucket: be as far out as you are above it, and tilt the camera down 45°.</i>';
-  return{ok:!todo.length,html:target+'<br>You: '+markTxt(S.p.x,S.p.z)+', '+Math.round(agl()*FT)+' ft up.<br>'+(todo.length?'Next: '+todo.slice(0,2).map((t,i)=>i?t[1][0].toLowerCase()+t[1].slice(1):t[1]).join(', then '):'Lined up. Take the photo now.')}}
-function nistNext(c){c.ti++;c.hold=0;const T=c.tasks[c.ti];if(T&&T.k==='shot')setTimeout(()=>toast('Next: bucket '+T.b.id),1200);if(T&&T.k==='rot'){c.rot=0;c.rotBad=false;c.ly=S.yaw}if(T&&T.k==='climb'){c.up=false;c.maxH=0}}
-const tPts=T=>T.k==='shot'?T.b.best:(T.pts||0);
-function nistDone(c){const got=c.tasks.reduce((a,T)=>a+tPts(T),0),max=c.tasks.reduce((a,T)=>a+(T.max||0),0),pct=got/max*100,pass=pct>=70;
-  const miss=c.tasks.filter(T=>T.k==='shot'&&T.b.best<5).map(T=>T.b.id);
-  const tips=[miss.length?'Buckets without a full ring: '+miss.join(', ')+'. Put the drone on the line the bucket points along, then fine-tune with small gimbal moves.':'Every bucket earned a full ring. Excellent camera alignment.',
-    c.t>420?'You used most of the 10 minutes. Plan the next position before you move, and fly straight to it.':'Good pace for a 10-minute limit.','Practice the same course in the other screen layout to see which one helps you line up better.'];
-  finish(pass,pct,[['Points',got+' of '+max],['Time',mmss(c.t)+' of 10:00'],...c.tasks.filter(T=>T.max).map(T=>[T.label||(T.b?'Photo '+T.b.id:''),tPts(T)+' / '+T.max])],tips,pass?'':'You need 70% of the points to pass this practice course.')}
-function nistRun(c,dt){const T=c.tasks[c.ti];if(!T)return;const a=agl();if(T.k!=='shot')$('oH').style.display='none';$('oNext').style.display=T.k==='shot'?'':'none';
-  if(T.k==='hover'){const h=Math.hypot(S.p.x-T.x,S.p.z-T.z),ok=h<.8&&a>T.lo&&a<T.hi;say(T.say);prog(ok?'In position. Hold it...':'You: '+markTxt(S.p.x,S.p.z)+' · height '+ft(a));c.hold=ok?c.hold+dt:0;if(c.hold>1.5)nistNext(c)}
-  else if(T.k==='shot'){say(T.say);prog('Bucket '+T.b.id+' · press the shutter when lined up'+(T.b.best?' · best so far '+T.b.best+' pt':''));
-    const oh=$('oH');if(hintsOn&&!onGround()){const h=alignHint(T.b);oh.innerHTML=h.html;oh.className=h.ok?'ok':'';oh.style.display='block'}else oh.style.display='none'}
-  else if(T.k==='rot'){const h=Math.hypot(S.p.x-T.x,S.p.z-T.z),ok=h<1&&a>2.2&&a<4.3,dy=Math.abs(wrap(S.yaw-c.ly));c.ly=S.yaw;if(ok)c.rot+=dy;else if(c.rot>.3)c.rotBad=true;
-    say(ok?T.say:'Fly over stand 1 at 10 ft');prog(Math.round(Math.min(1,c.rot/(2*Math.PI))*100)+'% of a full turn');if(c.rot>=2*Math.PI){T.pts=c.rotBad?1:5;toast('Rotation: '+T.pts+' points');nistNext(c)}}
-  else if(T.k==='climb'){const h=Math.hypot(S.p.x-T.x,S.p.z-T.z);c.maxH=Math.max(c.maxH,h);
-    if(!c.up){say('Climb straight up to 20 ft over stand 1');if(a>=5.8)c.up=true}else{say('Descend straight down to 10 ft');if(a<=3.4){T.pts=c.maxH<1?5:1;toast('Climb and descend: '+T.pts+' points');nistNext(c)}}
-    prog('Height '+ft(a)+' · drift '+ft(h))}
-  else if(T.k==='land'){say(T.say);prog(ft(Math.hypot(S.p.x,S.p.z))+' from the center');if(c.touch){const off=c.touch.off;T.pts=off<.6?T.max:off<1.2&&T.max>1?1:0;nistDone(c)}}}
+  if(view!==1){toast('Switch to the camera view (Menu, View) to take inspection photos','warn');return}
+  if(zoom>1){toast('NIST photos are taken without zoom. Zoom back to 1.0x','warn');return}
+  if(T.pre&&!T.preDone){toast('Finish the '+T.preTxt+' first','warn');return}
+  const res=T.tg.map(id=>{const r=evalT(c.T[id]);T.best[id]=Math.max(T.best[id]||0,r.pts);return tName(id)+': '+r.why+' ('+r.pts+')'});
+  const all=T.tg.every(id=>T.best[id]===5);toast(res.join(' · '),all?'':'warn');if(all)setTimeout(()=>nistNext(c),700)}
+function nistNext(c){c.ti++;c.hold=0;const T=c.tasks[c.ti];if(!T)return;if(T.pre){c.rot=0;c.ly=S.yaw}if(T.k==='shot')setTimeout(()=>toast('Step '+(c.ti+1)+': '+T.tg.map(tName).join(' and ')),900)}
+const tPts=T=>T.k==='shot'?T.tg.reduce((a,id)=>a+(T.best[id]||0),0):(T.pts||0),tMax=T=>T.k==='shot'?T.tg.length*5:T.max;
+function nistDone(c){const got=c.tasks.reduce((a,T)=>a+tPts(T),0),max=c.tasks.reduce((a,T)=>a+tMax(T),0),pct=got/max*100,pass=pct>=70;
+  const miss=[];c.tasks.forEach(T=>{if(T.k==='shot')T.tg.forEach(id=>{if((T.best[id]||0)<5&&!miss.includes(id))miss.push(id)})});
+  const tips=[miss.length?'Buckets without a full ring: '+miss.map(tName).join(', ')+'. The position does the aligning, not the camera: get over the right spot at the right height, then tilt the camera until both buckets are in the photo.':'Every bucket earned a full ring. Excellent position control.',
+    c.t>300?'The real NIST trial for this flight path is 5 minutes. You took '+mmss(c.t)+'. Plan each move before you make it.':'You finished inside the 5-minute NIST trial time.','Every 45° bucket lines up from a spot as far out as you are high. At 10 ft up, that is the stand 10 ft ahead or behind.'];
+  finish(pass,pct,[['Points',got+' of '+max],['Time',mmss(c.t)+' (NIST trial: 5:00)'],...c.tasks.map((T,i)=>[T.k==='shot'?(i+1)+'. '+T.tg.map(id=>id==='L'?'L':id).join(' & '):'Landing in the circle',tPts(T)+' / '+tMax(T)])],tips,pass?'':'You need 70% of the points to pass this practice course.')}
+/* hint toward the step's spot: geometry from the NIST lane */
+function stepHint(T){const P=T.P,e=P.clone().sub(S.p),fx=-Math.sin(S.yaw),fz=-Math.cos(S.yaw),rx=Math.cos(S.yaw),rz=-Math.sin(S.yaw),todo=[];
+  if(T.yaw!=null){const yE=wrap(T.yaw-S.yaw)/D;if(Math.abs(yE)>6)todo.push([Math.abs(yE)/10,'Turn '+(yE>0?'left ':'right ')+Math.round(Math.abs(yE))+'° (left stick)'])}
+  const gE=T.gim-S.gim;if(Math.abs(gE)>6)todo.push([Math.abs(gE)/10,'Tilt the camera '+(gE<0?'down':'up')+' to about '+T.gim+'° (now '+Math.round(S.gim)+'°)']);
+  const fw=e.x*fx+e.z*fz,sd=e.x*rx+e.z*rz;if(Math.abs(e.y)>.25)todo.push([Math.abs(e.y)/.5,(e.y>0?'Climb ':'Descend ')+Math.max(1,Math.round(Math.abs(e.y)*FT))+' ft']);
+  if(Math.abs(sd)>.25)todo.push([Math.abs(sd)/.5,'Slide '+(sd>0?'right ':'left ')+Math.max(1,Math.round(Math.abs(sd)*FT))+' ft']);
+  if(Math.abs(fw)>.25)todo.push([Math.abs(fw)/.5,(fw>0?'Fly forward ':'Back up ')+Math.max(1,Math.round(Math.abs(fw)*FT))+' ft']);todo.sort((a,b)=>b[0]-a[0]);
+  const ft2=Math.round((P.y-gh(P.x,P.z))*FT);
+  return{ok:!todo.length,html:'<b>Spot:</b> '+markTxt(P.x,P.z)+', '+ft2+' ft up'+(T.face?', facing '+T.face:'')+', camera about '+T.gim+'°.<br><i>45° buckets line up from as far out as you are high.</i><br>You: '+markTxt(S.p.x,S.p.z)+', '+Math.round(agl()*FT)+' ft up.<br>'+(todo.length?'Next: '+todo.slice(0,2).map((t,i)=>i?t[1][0].toLowerCase()+t[1].slice(1):t[1]).join(', then '):'In position. Take the photo now.')}}
+function nistRun(c,dt){const T=c.tasks[c.ti];if(!T)return;const oh=$('oH');$('oNext').style.display=T.k==='shot'?'':'none';
+  if(T.k==='shot'){if(T.pre&&!T.preDone){const near=S.p.distanceTo(T.P)<1.3,dy=wrap(S.yaw-c.ly);c.ly=S.yaw;if(near)c.rot+=dy*T.pre;
+      if(c.rot>=2*Math.PI){T.preDone=true;toast('Full turn done. Now take the photo')}say(near?T.preTxt[0].toUpperCase()+T.preTxt.slice(1)+' over this spot':'Get to the spot first, then '+T.preTxt);prog(Math.round(Math.max(0,Math.min(1,c.rot/(2*Math.PI)))*100)+'% of the turn')}
+    else{say(T.say);prog('Step '+(c.ti+1)+' of '+c.tasks.length+' · photo of '+T.tg.map(tName).join(' and ')+(Object.keys(T.best).length?' · best '+tPts(T)+'/'+tMax(T):''))}
+    if(hintsOn&&!onGround()){const h=stepHint(T);oh.innerHTML=h.html;oh.className=h.ok?'ok':'';oh.style.display='block'}else oh.style.display='none'}
+  else{oh.style.display='none';say(T.say);prog(ft(Math.hypot(S.p.x,S.p.z))+' from the center of the circle');
+    if(c.touch){const off=c.touch.off;T.pts=off<.4?T.max:0;toast(T.pts?'Landed in the circle':'Landed outside the 12 in circle',T.pts?'':'warn');nistDone(c)}}}
+/* build steps: P = spot (x, height above ground, z), yaw facing, targets */
+const FACE={stands:[0,'the stands (north)'],pad:[Math.PI,'the platform (south)'],east:[-Math.PI/2,'right, toward the string (east)'],west:[Math.PI/2,'left, toward the string (west)'],down:[null,null]};
+function mkStep(c,x,h,zFt,face,tg,say,pre){const z=-zFt*.3048,P=new THREE.Vector3(x,gh(x,z)+h,z),f=FACE[face];
+  const angs=tg.map(id=>{const b=c.T[id];return Math.atan2(b.pos.y-P.y,Math.hypot(b.pos.x-P.x,b.pos.z-P.z))/D});
+  const gim=Math.max(-90,Math.min(0,Math.round(angs.reduce((a,v)=>a+v,0)/angs.length/5)*5));
+  const T={k:'shot',P,yaw:f[0],face:f[1],tg,say,gim,best:{}};if(pre){T.pre=pre==='left'?1:-1;T.preTxt='turn a full 360° '+(pre==='left'?'to the left':'to the right')}return T}
+const landStep=(max)=>({k:'land',max,say:'Land inside the 12 in circle on the platform'});
+function nistSetup(c,n,build){c.T=mkLane(n);setView(1);S.gim=-45;c.tasks=build(c);c.ti=0;c.hold=0;c.rot=0;c.ly=S.yaw}
+const NSTEPS_POS=['Take off and hover 10 ft over stand 1. Photograph the top bucket 1 and bucket 2A together.','Yaw left a full 360° over stand 1, then photograph 1 & 2A again.','Yaw right a full 360°, then 1 & 2A again.','Climb straight up to 20 ft over stand 1: 1 & 3A.','Descend straight down to 10 ft: 1 & 2A.','Fly forward over stand 2: 2 & 3A.','Fly backward over stand 1: 1 & 2A.','Fly forward over stand 2, then yaw left 180° to face the platform: 2 & 1C.','Fly forward over the platform, then yaw right 180° to face the stands: L (landing target) & 1A.','Land inside the 12 in circle.'];
 SCEN.push(
-{id:'nistpos',nist:true,title:'Position course',level:'NIST-based',mins:8,limit:600,manual:true,
- summary:'Hover, rotate, climb and photograph the inside of buckets on three stands, then land accurately. Based on the NIST Level 1 Position test.',
- learn:'Precise position holding and camera alignment: putting the drone exactly where the camera can see straight into a target.',
- why:'Public safety teams and employers use the NIST test methods to measure remote pilot proficiency. The skills match real inspections: holding a spot, rotating in place, and lining the camera up with a specific feature.',
- steps:['A measuring string runs down the center of the lane from the pad, marked every 5 ft and labeled every 10 ft. The three stands sit on the 10, 20 and 30 ft marks. Each stand has four buckets tilted 45° up: A faces the pad, B faces left, C faces away and D faces right. Each bucket has a green ring inside.','The view switches to the camera. A photo scores 5 points if the whole green ring is visible, 1 point for part of it, and 0 if it is not visible.','Take off and hover 10 ft up over the string at the 3 ft mark, facing the stands.','Tilt the camera down about 45° and photograph bucket 1A.','Fly over stand 1.','Hold your position and turn a full circle with the left stick.','Climb straight up to 20 ft, then come back down to 10 ft without drifting.','Fly forward to 10 ft in front of stand 2 and photograph 2A, then do the same for 3A.','Fly past stand 3, turn around, tilt down about 45°, and photograph 3C.','Fly back and land inside the white circle on the pad.','Use Next target in the panel to move on if you cannot get a full ring.','The geometry: every bucket points 45° up, so the spot that sees straight in is on a 45° line. Be as far out from the bucket as you are above it, and tilt the camera down 45°. At about 7 ft out, that is about 7 ft above the bucket, or roughly 12 ft above the ground.','Zoom is not allowed in this course, so keep it at 1.0x. Fly closer instead.','The yellow hint box shows the target height, distance and camera angle for each bucket, and what to adjust next. It turns green when you are lined up. You can turn hints off in Settings.'],
- scoring:['Photos of 1A, 2A, 3A and 3C: 5 points for a full ring, 1 for a partial ring','Full rotation over stand 1: 5 points (1 if you drift away)','Climb and descend: 5 points if you stay within 3 ft (1 otherwise)','Landing inside the white circle: 2 points','Pass with 70% of the points within 10 minutes'],
- setup(c){const St=mkStands();setView(1);S.gim=-40;c.tasks=[
-  {k:'hover',x:0,z:-.914,lo:2.4,hi:4,say:'Take off and hover 10 ft up over the string at the 3 ft mark'},
-  {k:'shot',b:St[0].A,max:5,say:'Face stand 1, tilt down about 45° and photograph 1A'},
-  {k:'rot',x:0,z:-3.048,max:5,label:'Rotate in place',say:'Hold position and turn a full 360° (left stick)'},
-  {k:'climb',x:0,z:-3.048,max:5,label:'Climb and descend'},
-  {k:'shot',b:St[1].A,max:5,say:'Fly forward to just in front of stand 2 and photograph 2A'},
-  {k:'shot',b:St[2].A,max:5,say:'Fly forward to just in front of stand 3 and photograph 3A'},
-  {k:'shot',b:St[2].C,max:5,say:'Fly past stand 3, turn around, tilt down about 45° and photograph 3C'},
-  {k:'land',max:2,label:'Accurate landing',say:'Fly back and land inside the white circle'}];c.ti=0;c.hold=0},
+{id:'nistpos',nist:true,title:'Level 1: Position',level:'NIST-based · Level 1',mins:5,limit:600,manual:true,
+ summary:'Hover, yaw, climb and pitch along the centerline, photographing two buckets at a time, then land in the circle. Follows the NIST Level 1 Position flight path.',
+ learn:'Precise positioning. In this test the spot you hover over does the aligning: when the drone is in the right place, the buckets line up on their own.',
+ why:'NIST’s open test lane is used by public safety teams to measure remote pilot proficiency. Holding a precise spot, turning in place and moving straight up, down, forward and back are the core skills of any inspection.',
+ steps:['The lane: a launch/land platform with a 12 in circle, then low omni stands every 10 ft along a measuring tape. Each stand has a numbered bucket pointing straight up and four buckets tilted 45°: A faces the platform, B left, C away, D right. You fly from the flight line 10 ft behind the platform.','Every photo in this test scores two buckets: the one straight below you and one 45° ahead. 5 points for a full ring, 1 point for part of a ring.','The geometry: at 10 ft up over a stand, the 45° buckets on the next stand (10 ft away) line up. At 20 ft up, the stand 20 ft away lines up.',...NSTEPS_POS],
+ scoring:['18 bucket alignments (9 photos x 2 buckets): 5 points for a full ring, 1 for a partial ring','Landing inside the 12 in circle: 2 points','Pass this practice course with 70% of the points. The NIST trial time is 5 minutes; you get 10 here','Zoom is not allowed'],
+ setup(c){nistSetup(c,3,c=>[
+  mkStep(c,0,SL,10,'stands',['1','2A'],'Hover 10 ft over stand 1: photograph 1 & 2A'),
+  mkStep(c,0,SL,10,'stands',['1','2A'],'Photograph 1 & 2A again','left'),
+  mkStep(c,0,SL,10,'stands',['1','2A'],'Photograph 1 & 2A again','right'),
+  mkStep(c,0,2*SL,10,'stands',['1','3A'],'Climb straight up to 20 ft: photograph 1 & 3A'),
+  mkStep(c,0,SL,10,'stands',['1','2A'],'Descend straight down to 10 ft: photograph 1 & 2A'),
+  mkStep(c,0,SL,20,'stands',['2','3A'],'Fly forward over stand 2: photograph 2 & 3A'),
+  mkStep(c,0,SL,10,'stands',['1','2A'],'Fly backward over stand 1: photograph 1 & 2A'),
+  mkStep(c,0,SL,20,'pad',['2','1C'],'Forward over stand 2, yaw left 180°: photograph 2 & 1C'),
+  mkStep(c,0,SL,0,'stands',['L','1A'],'Forward over the platform, yaw right 180°: photograph L & 1A'),landStep(2)])},
  tick(c,dt){nistRun(c,dt)},onShot:nistShot,skip(c){nistNext(c)}},
-{id:'nisttrav',nist:true,title:'Traverse course',level:'NIST-based',mins:10,limit:600,manual:true,
- summary:'Fly sideways along the stands, around the end and back, photographing the angled buckets. Based on the NIST Level 1 Traverse test.',
- learn:'Flying sideways with the camera on a target, then orbiting around the end of the lane while keeping your alignment.',
- why:'Inspections of walls, towers and bridges are flown sideways with the camera pointed at the structure. This course trains the same sideways control and orientation.',
- steps:['The same lane: the measuring string down the center, with stands on the 10, 20 and 30 ft marks. This time you photograph the angled buckets: B (left side), C (back end) and D (right side).','Take off and hover 10 ft left of the string at the 10 ft mark, about 10 ft up.','Turn so the nose faces the stands (east), and tilt the camera down about 45°.','Photograph 1B, then slide left along the lane (right stick) to photograph 2B and 3B. Keep the nose pointed at the stands.','Fly around the far end of stand 3, face back toward the pad, and photograph 3C.','Continue around to the right side, face the stands (west) and photograph 3D, 2D and 1D.','Land inside the white circle on the pad.','The geometry: every bucket points 45° up, so be as far out from the bucket as you are above it and tilt the camera down 45°. About 7 ft out and 12 ft above the ground works for every bucket.','The yellow hint box shows the target height, distance and camera angle for each bucket, and what to adjust next. It turns green when you are lined up.'],
- scoring:['Seven photos (1B, 2B, 3B, 3C, 3D, 2D, 1D): 5 points for a full ring, 1 for a partial ring','Landing inside the white circle: 1 point','Pass with 70% of the points within 10 minutes'],
- setup(c){const St=mkStands();setView(1);S.gim=-35;c.tasks=[
-  {k:'hover',x:-3.048,z:-3.048,lo:2.4,hi:4.4,say:'Take off and hover 10 ft left of the string at the 10 ft mark, about 10 ft up'},
-  {k:'shot',b:St[0].B,max:5,say:'Face the stands, tilt down about 45° and photograph 1B'},
-  {k:'shot',b:St[1].B,max:5,say:'Slide left to stand 2 and photograph 2B'},
-  {k:'shot',b:St[2].B,max:5,say:'Slide left to stand 3 and photograph 3B'},
-  {k:'shot',b:St[2].C,max:5,say:'Fly around the far end of stand 3, face the pad and photograph 3C'},
-  {k:'shot',b:St[2].D,max:5,say:'Go around to the right side, face the stands and photograph 3D'},
-  {k:'shot',b:St[1].D,max:5,say:'Slide to stand 2 and photograph 2D'},
-  {k:'shot',b:St[0].D,max:5,say:'Slide to stand 1 and photograph 1D'},
-  {k:'land',max:1,label:'Accurate landing',say:'Land inside the white circle on the pad'}];c.ti=0;c.hold=0},
+{id:'nisttrav',nist:true,title:'Level 1: Traverse',level:'NIST-based · Level 1',mins:5,limit:600,manual:true,
+ summary:'Fly sideways ovals around the first three stands at 10 ft, leftward then rightward, photographing the angled buckets. Follows the NIST Level 1 Traverse flight path.',
+ learn:'Flying sideways with the camera on the structure, and keeping your orientation as you go around the end and come back the other way.',
+ why:'Wall, tower and bridge inspections are flown sideways with the camera on the structure. The two directions catch weak habits on one side.',
+ steps:['Same lane: platform with a 12 in circle, stands every 10 ft, flight line 10 ft behind the platform.','Every photo is one 45° bucket. You line up 10 ft out from the bucket and 10 ft up, camera at -45°.','Leftward lap: take off and photograph 1A from over the platform. Then slide around the left side: 1B, 2B, 3B (10 ft left of each stand, facing the string), 3C from over the 40 ft mark facing the platform, then down the right side: 3D, 2D, 1D, and 1A again from over the platform.','Rightward lap: the same in reverse: 1D, 2D, 3D, 3C, 3B, 2B, 1B, then 1A.','Land inside the 12 in circle.'],
+ scoring:['18 bucket alignments: 5 points for a full ring, 1 for a partial ring','Landing inside the 12 in circle: 2 points','Pass this practice course with 70% of the points. The NIST trial time is 5 minutes; you get 10 here','Zoom is not allowed'],
+ setup(c){nistSetup(c,3,c=>{const L=(id,s)=>{const k=+id[0],q=id[1];return q==='A'?mkStep(c,0,SL,0,'stands',[id],s):q==='B'?mkStep(c,-SL,SL,10*k,'east',[id],s):q==='C'?mkStep(c,0,SL,10*k+10,'pad',[id],s):mkStep(c,SL,SL,10*k,'west',[id],s)};
+  const left=['1A','1B','2B','3B','3C','3D','2D','1D','1A'],right=['1A','1D','2D','3D','3C','3B','2B','1B','1A'];
+  return[...left.map((id,i)=>L(id,(i?'Leftward lap: ':'Take off, then ')+'photograph '+id+(id==='1A'?' from over the platform':''))),...right.slice(1).map(id=>L(id,'Rightward lap: photograph '+id)),L('1A','Back over the platform: photograph 1A'),landStep(2)]})},
+ tick(c,dt){nistRun(c,dt)},onShot:nistShot,skip(c){nistNext(c)}},
+{id:'nistorb',nist:true,title:'Level 2: Orbit',level:'NIST-based · Level 2',mins:5,limit:600,manual:true,
+ summary:'Orbit stand 2 at 10 ft, then climb and orbit stand 3 at 20 ft, photographing every side. Follows the NIST Orbit flight path.',
+ learn:'Holding a steady radius and height while turning so the camera stays on the center of the orbit.',
+ why:'Orbits document a structure or scene from every side. Doing it at two sizes builds the same skill for small and large subjects.',
+ steps:['Four stands this time, 10 ft apart.','Small orbit around stand 2 at 10 ft up and 10 ft out: start over stand 1 (1 & 2A), then 2B from the left, 2C from over stand 3 facing the platform, 2D from the right, and back over stand 1 (1 & 2A).','Climb to 20 ft over stand 1 (1 & 3A). Big orbit around stand 3 at 20 ft up and 20 ft out: 3B, 3C from over the 50 ft mark, 3D, then back over stand 1 (1 & 3A).','Land inside the 12 in circle.'],
+ scoring:['14 bucket alignments: 5 points for a full ring, 1 for a partial ring','Landing inside the 12 in circle: 2 points','Pass this practice course with 70% of the points','Zoom is not allowed'],
+ setup(c){nistSetup(c,4,c=>[
+  mkStep(c,0,SL,10,'stands',['1','2A'],'Small orbit: start 10 ft over stand 1, photograph 1 & 2A'),
+  mkStep(c,-SL,SL,20,'east',['2B'],'Orbit left of stand 2: photograph 2B'),
+  mkStep(c,0,SL,30,'pad',['2C'],'Over stand 3 facing the platform: photograph 2C'),
+  mkStep(c,SL,SL,20,'west',['2D'],'Right of stand 2: photograph 2D'),
+  mkStep(c,0,SL,10,'stands',['1','2A'],'Back over stand 1: photograph 1 & 2A'),
+  mkStep(c,0,2*SL,10,'stands',['1','3A'],'Climb to 20 ft over stand 1: photograph 1 & 3A'),
+  mkStep(c,-2*SL,2*SL,30,'east',['3B'],'Big orbit, 20 ft left of stand 3: photograph 3B'),
+  mkStep(c,0,2*SL,50,'pad',['3C'],'Over the 50 ft mark facing the platform: photograph 3C'),
+  mkStep(c,2*SL,2*SL,30,'west',['3D'],'20 ft right of stand 3: photograph 3D'),
+  mkStep(c,0,2*SL,10,'stands',['1','3A'],'Back over stand 1 at 20 ft: photograph 1 & 3A'),landStep(2)])},
+ tick(c,dt){nistRun(c,dt)},onShot:nistShot,skip(c){nistNext(c)}},
+{id:'nistinsp',nist:true,title:'Level 2: Inspect',level:'NIST-based · Level 2',mins:5,limit:600,manual:true,
+ summary:'Low, close inspection of all four stands at 5 ft: look straight down into each top bucket, then circle the stand photographing A, B, C and D. Follows the NIST Inspect flight path.',
+ learn:'Slow, close-in flying with the camera pointed down, and circling a subject in both directions.',
+ why:'Close inspections, like checking a roof vent or a damaged part, need small, precise moves a few feet from the subject.',
+ steps:['Four stands, 10 ft apart. This whole test is flown at 5 ft (half the stand spacing).','At each stand: hover over it and photograph the top bucket looking straight down (-90°).','Then photograph its four angled buckets from 5 ft out and 5 ft up, camera at -45°: A from the platform side, B from the left, C from the far side, D from the right.','Stands 1 and 3 go clockwise (A, B, C, D). Stands 2 and 4 go counterclockwise (A, D, C, B).','Fly back and land inside the 12 in circle.'],
+ scoring:['20 bucket alignments: 5 points for a full ring, 1 for a partial ring','Landing inside the 12 in circle: 2 points','Pass this practice course with 70% of the points','Zoom is not allowed'],
+ setup(c){nistSetup(c,4,c=>{const h=SL/2,out=[];for(let k=1;k<=4;k++){const zf=10*k,o=k%2?['A','B','C','D']:['A','D','C','B'];
+   out.push(mkStep(c,0,h,zf,'down',[String(k)],'Stand '+k+': hover 5 ft over it and photograph top bucket '+k+' looking straight down'));
+   o.forEach(q=>out.push(q==='A'?mkStep(c,0,h,zf-5,'stands',[k+q],'Photograph '+k+q+' from the platform side'):q==='B'?mkStep(c,-h,h,zf,'east',[k+q],'Photograph '+k+q+' from the left'):q==='C'?mkStep(c,0,h,zf+5,'pad',[k+q],'Photograph '+k+q+' from the far side'):mkStep(c,h,h,zf,'west',[k+q],'Photograph '+k+q+' from the right')))}
+   out.push(landStep(2));return out})},
  tick(c,dt){nistRun(c,dt)},onShot:nistShot,skip(c){nistNext(c)}});
 
-function endScen(quiet){if(!cur)return;wind.mph=saved.wind;S.atti=false;cur=null;clearZone();document.body.classList.remove('scen','nist');$('oH').style.display='none';$('oNext').style.display='none';if(!quiet)toast('Back to free flight')}
+function endScen(quiet){if(!cur)return;pilotZ=6;wind.mph=saved.wind;S.atti=false;cur=null;clearZone();document.body.classList.remove('scen','nist');placeMap();$('oH').style.display='none';$('oNext').style.display='none';if(!quiet)toast('Back to free flight')}
 function startScen(def){if(cur)endScen(true);saved={wind:wind.mph,atti:S.atti};closeAll();reset();S.mode=1;wind.mph=def.wind||0;if(def.windDir!=null)wind.dir=def.windDir;S.atti=false;
-  cur={def,t:0,step:0,prev:S.p.clone(),wasAir:false,vy:0,touch:null};def.setup(cur);cur.prev.copy(S.p);$('oT').textContent=def.title;document.body.classList.add('scen');document.body.classList.toggle('nist',!!def.nist);toast(def.title)}
+  cur={def,t:0,step:0,prev:S.p.clone(),wasAir:false,vy:0,touch:null};def.setup(cur);cur.prev.copy(S.p);$('oT').textContent=def.title;document.body.classList.add('scen');placeMap();document.body.classList.toggle('nist',!!def.nist);toast(def.title)}
 function scenTick(dt){const c=cur;if(!c||c.done)return;c.t+=dt;
   if(!onGround()){c.wasAir=true;c.vy=S.v.y;c.touch=null}else if(c.wasAir){c.wasAir=false;c.touch={off:Math.hypot(S.p.x,S.p.z),vs:Math.max(0,-c.vy)}}
   if(S.crash){finish(false,0,[['Time',mmss(c.t)]],['Crashes usually come from flying faster than you can react. Try Cine mode (Menu) and slow, small stick movements.','Watch the obstacle warnings, and use the chase view to see around the drone.'],'The drone crashed.');return}
@@ -841,7 +926,7 @@ function brief(d){$('brBody').innerHTML=`${d.nist?'<div class="nistb">'+NB+'</di
   <h3>What you will learn</h3><p>${d.learn}</p><h3>Why it matters</h3><p>${d.why}</p><h3>Walkthrough</h3><ol>${d.steps.map(s=>`<li>${s}</li>`).join('')}</ol>
   <h3>How it is scored</h3><ul>${d.scoring.map(s=>`<li>${s}</li>`).join('')}</ul>${d.manual?'<p>Automatic skills (Track, Orbit, Return home) are turned off for this scenario.</p>':''}<p class="disc">Practice only. Not flight training or an official evaluation.</p>`;
   $('brGo').onclick=()=>startScen(d);open('mBrief')}
-$('bTrain').onclick=showList;$('mTrainB').onclick=showList;$('brBack').onclick=showList;$('oEnd').onclick=()=>endScen();$('oNext').onclick=()=>{if(cur&&cur.def.skip)cur.def.skip(cur)};
+$('bTrain').onclick=showList;$('mTrainB').onclick=showList;$('brBack').onclick=showList;$('oEnd').onclick=()=>endScen();$('oNext').textContent='Next step';$('oNext').onclick=()=>{if(cur&&cur.def.skip)cur.def.skip(cur)};
 $('debRetry').onclick=()=>startScen(cur.def);$('debNext').onclick=()=>{const nx=SCEN[SCEN.indexOf(cur.def)+1];endScen(true);reset();brief(nx)};$('debList').onclick=()=>{endScen(true);reset();showList()};$('debFree').onclick=()=>{endScen();reset();closeAll()};
 
 /* ---------- installable app ---------- */
