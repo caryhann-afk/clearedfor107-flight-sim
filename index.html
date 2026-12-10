@@ -227,6 +227,9 @@ body.hudA #shut{width:50px;height:50px}body.hudA #shut i{width:36px;height:36px}
   <h3>Safety</h3>
   <label class="ck"><input type="checkbox" id="oaOn"> Obstacle avoidance (Cine and Normal modes)</label>
     <label class="ck"><input type="checkbox" id="hintsOn"> Alignment hints in NIST-based courses</label>
+  <h3>NIST lane spacing</h3>
+  <div class="seg" id="segL"><button data-l="10">10 ft (standard)</button><button data-l="20">20 ft (large drones)</button></div>
+  <p style="font-size:13px;color:var(--mute);margin:6px 0 0">Spacing between stands, also the flying height and standoff. Takes effect the next time you start a NIST course.</p>
   <h3>Wind</h3>
   <div class="row"><span>Speed</span><input type="range" id="wind" min="0" max="25" step="1"><b id="windV">0 mph</b></div>
   <h3>Touch</h3>
@@ -636,6 +639,8 @@ const sensUI=()=>{$('sensS').value=sens.s;$('sensSV').textContent=sens.s+'%';$('
 const setSens=(k,v)=>{v=Math.max(k==='s'?20:5,Math.min(100,Math.round(v/5)*5));sens[k]=v;store.set(k==='s'?'sensS':'sensG2',v);sensUI()};
 $('sensS').oninput=e=>setSens('s',+e.target.value);$('sensG').oninput=e=>setSens('g',+e.target.value);
 document.querySelectorAll('[data-sv]').forEach(b=>b.onclick=()=>setSens(b.dataset.sv,sens[b.dataset.sv]+(+b.dataset.d)));
+const segL=()=>document.querySelectorAll('#segL button').forEach(b=>b.classList.toggle('on',+b.dataset.l===store.get('lane',10)));segL();
+document.querySelectorAll('#segL button').forEach(b=>b.onclick=()=>{store.set('lane',+b.dataset.l);segL();toast('NIST lane spacing: '+b.dataset.l+' ft')});
 $('hintsOn').checked=hintsOn;$('hintsOn').onchange=e=>{hintsOn=e.target.checked;store.set('hints',hintsOn)};
 $('wind').value=wind.mph;$('windV').textContent=wind.mph+' mph';
 $('wind').oninput=e=>{wind.mph=+e.target.value;$('windV').textContent=wind.mph+' mph';store.set('wind',wind.mph)};
@@ -779,7 +784,7 @@ const SCEN=[
 ];
 /* ---------- NIST-based courses (built to the NIST open test lane fabrication guide) ---------- */
 const NB='Based on publicly available NIST sUAS standard test methods. ClearedFor107 is not affiliated with, endorsed by or certified by the National Institute of Standards and Technology (NIST). Results are for practice only and are not an official NIST evaluation or credential.';
-let zObs=[];const SL=3.048;
+let zObs=[],laneFt=store.get('lane',10),SL=laneFt*.3048;
 const stickerTex=(top,label)=>tex(256,256,(x)=>{x.fillStyle='#f6f6f6';x.fillRect(0,0,256,256);x.strokeStyle='#1fa64a';x.lineWidth=20;x.beginPath();x.arc(128,128,106,0,7);x.stroke();
   x.strokeStyle='#222';x.lineWidth=4;[80,58].forEach(r=>{x.beginPath();x.arc(128,128,r,0,7);x.stroke()});x.fillStyle='#111';x.strokeStyle='#111';
   if(top){x.font='bold 96px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(label,128,134)}
@@ -796,7 +801,7 @@ function mkTape(len){const L=len*.3048,y=z=>gh(0,z)+.02;const st=new THREE.Mesh(
       lb.rotation.x=-Math.PI/2;lb.position.set(.75,y(z)+.003,z);zg.add(lb)}}}
 const markTxt=(x,z)=>{const m=Math.max(0,Math.round(-z*FT)),sd=Math.round(Math.abs(x)*FT);return(sd<1?'over the string':sd+' ft '+(x<0?'left':'right')+' of the string')+' at the '+m+' ft mark'};
 /* lane: 48 in launch/land platform at 0 ft with a 12 in radius circle, omni stands every 10 ft, pilot flight line 10 ft behind */
-function mkLane(n){mkTape(n*10+20);const T={},up=new THREE.Vector3(0,1,0),gp=gh(0,0);
+function mkLane(n){mkTape(n*laneFt+2*laneFt);const T={},up=new THREE.Vector3(0,1,0),gp=gh(0,0);
   const plat=new THREE.Mesh(new THREE.BoxGeometry(1.22,.04,1.22),mat(0x3a3f46));plat.position.set(0,gp+.06,0);plat.receiveShadow=true;zg.add(plat);
   const top=new THREE.Mesh(new THREE.PlaneGeometry(1.2,1.2),mat(0xffffff,{map:landTex()}));top.rotation.x=-Math.PI/2;top.position.set(0,gp+.081,0);zg.add(top);
   T.L={id:'L',pos:new THREE.Vector3(0,gp+.082,0),axis:up.clone()};
@@ -812,13 +817,14 @@ function mkLane(n){mkTape(n*10+20);const T={},up=new THREE.Vector3(0,1,0),gp=gh(
   pilotZ=SL;return T}
 /* one photo can score several buckets: 5 points for the full ring, 1 for part of it */
 function evalT(b){const v=b.pos.clone().project(cam);if(v.z>1||Math.abs(v.x)>.92||Math.abs(v.y)>.92)return{pts:0,why:'not in the photo'};
-  const to=cam.position.clone().sub(b.pos),dist=to.length();to.normalize();if(dist>10)return{pts:0,why:'too far away'};
+  const to=cam.position.clone().sub(b.pos),dist=to.length();to.normalize();if(dist>25)return{pts:0,why:'too far away'};
   const ang=Math.acos(Math.max(-1,Math.min(1,to.dot(b.axis))))/D;return ang<8?{pts:5,why:'full ring'}:ang<18?{pts:1,why:'partial ring'}:{pts:0,why:'ring not visible'}}
 const tName=id=>id==='L'?'the landing target':/^\d$/.test(id)?'top bucket '+id:id;
 function nistShot(c){const T=c.tasks[c.ti];if(!T||T.k!=='shot'){toast('No photo needed right now');return}
   if(view!==1){toast('Switch to the camera view (Menu, View) to take inspection photos','warn');return}
   if(zoom>1){toast('NIST photos are taken without zoom. Zoom back to 1.0x','warn');return}
   if(T.pre&&!T.preDone){toast('Finish the '+T.preTxt+' first','warn');return}
+  if(T.nonstop&&Math.hypot(S.v.x,S.v.z)<.9){toast('Keep moving: this leg is non-stop. Take the photo as you pass','warn');return}
   const res=T.tg.map(id=>{const r=evalT(c.T[id]);T.best[id]=Math.max(T.best[id]||0,r.pts);return tName(id)+': '+r.why+' ('+r.pts+')'});
   const all=T.tg.every(id=>T.best[id]===5);toast(res.join(' · '),all?'':'warn');if(all)setTimeout(()=>nistNext(c),700)}
 function nistNext(c){c.ti++;c.hold=0;const T=c.tasks[c.ti];if(!T)return;if(T.pre){c.rot=0;c.ly=S.yaw}if(T.k==='shot')setTimeout(()=>toast('Step '+(c.ti+1)+': '+T.tg.map(tName).join(' and ')),900)}
@@ -840,18 +846,18 @@ function stepHint(T){const P=T.P,e=P.clone().sub(S.p),fx=-Math.sin(S.yaw),fz=-Ma
 function nistRun(c,dt){const T=c.tasks[c.ti];if(!T)return;const oh=$('oH');$('oNext').style.display=T.k==='shot'?'':'none';
   if(T.k==='shot'){if(T.pre&&!T.preDone){const near=S.p.distanceTo(T.P)<1.3,dy=wrap(S.yaw-c.ly);c.ly=S.yaw;if(near)c.rot+=dy*T.pre;
       if(c.rot>=2*Math.PI){T.preDone=true;toast('Full turn done. Now take the photo')}say(near?T.preTxt[0].toUpperCase()+T.preTxt.slice(1)+' over this spot':'Get to the spot first, then '+T.preTxt);prog(Math.round(Math.max(0,Math.min(1,c.rot/(2*Math.PI)))*100)+'% of the turn')}
-    else{say(T.say);prog('Step '+(c.ti+1)+' of '+c.tasks.length+' · photo of '+T.tg.map(tName).join(' and ')+(Object.keys(T.best).length?' · best '+tPts(T)+'/'+tMax(T):''))}
+    else{say(T.say);if(T.nonstop&&Math.hypot(S.v.x,S.v.z)<.9&&S.p.distanceTo(T.P)<2)say('Keep moving! '+T.say);prog('Step '+(c.ti+1)+' of '+c.tasks.length+' · photo of '+T.tg.map(tName).join(' and ')+(Object.keys(T.best).length?' · best '+tPts(T)+'/'+tMax(T):''))}
     if(hintsOn&&!onGround()){const h=stepHint(T);oh.innerHTML=h.html;oh.className=h.ok?'ok':'';oh.style.display='block'}else oh.style.display='none'}
   else{oh.style.display='none';say(T.say);prog(ft(Math.hypot(S.p.x,S.p.z))+' from the center of the circle');
     if(c.touch){const off=c.touch.off;T.pts=off<.4?T.max:0;toast(T.pts?'Landed in the circle':'Landed outside the 12 in circle',T.pts?'':'warn');nistDone(c)}}}
 /* build steps: P = spot (x, height above ground, z), yaw facing, targets */
 const FACE={stands:[0,'the stands (north)'],pad:[Math.PI,'the platform (south)'],east:[-Math.PI/2,'right, toward the string (east)'],west:[Math.PI/2,'left, toward the string (west)'],down:[null,null]};
-function mkStep(c,x,h,zFt,face,tg,say,pre){const z=-zFt*.3048,P=new THREE.Vector3(x,gh(x,z)+h,z),f=FACE[face];
+function mkStep(c,x,h,zFt,face,tg,say,pre){say=say.replace(/\b(5|10|20|30|40|50) ft\b/g,m=>parseInt(m)*laneFt/10+' ft');const z=-(zFt/10)*SL,P=new THREE.Vector3(x,gh(x,z)+h,z),f=FACE[face];
   const angs=tg.map(id=>{const b=c.T[id];return Math.atan2(b.pos.y-P.y,Math.hypot(b.pos.x-P.x,b.pos.z-P.z))/D});
   const gim=Math.max(-90,Math.min(0,Math.round(angs.reduce((a,v)=>a+v,0)/angs.length/5)*5));
-  const T={k:'shot',P,yaw:f[0],face:f[1],tg,say,gim,best:{}};if(pre){T.pre=pre==='left'?1:-1;T.preTxt='turn a full 360° '+(pre==='left'?'to the left':'to the right')}return T}
+  const T={k:'shot',P,yaw:f[0],face:f[1],tg,say,gim,best:{},nonstop:/non-stop/i.test(say)};if(pre){T.pre=pre==='left'?1:-1;T.preTxt='turn a full 360° '+(pre==='left'?'to the left (counterclockwise)':'to the right (clockwise)')}return T}
 const landStep=(max)=>({k:'land',max,say:'Land inside the 12 in circle on the platform'});
-function nistSetup(c,n,build){c.T=mkLane(n);setView(1);S.gim=-45;c.tasks=build(c);c.ti=0;c.hold=0;c.rot=0;c.ly=S.yaw}
+function nistSetup(c,n,build){laneFt=store.get('lane',10);SL=laneFt*.3048;c.T=mkLane(n);setView(1);S.gim=-45;c.tasks=build(c);c.ti=0;c.hold=0;c.rot=0;c.ly=S.yaw}
 const NSTEPS_POS=['Take off and hover 10 ft over stand 1. Photograph the top bucket 1 and bucket 2A together.','Yaw left a full 360° over stand 1, then photograph 1 & 2A again.','Yaw right a full 360°, then 1 & 2A again.','Climb straight up to 20 ft over stand 1: 1 & 3A.','Descend straight down to 10 ft: 1 & 2A.','Fly forward over stand 2: 2 & 3A.','Fly backward over stand 1: 1 & 2A.','Fly forward over stand 2, then yaw left 180° to face the platform: 2 & 1C.','Fly forward over the platform, then yaw right 180° to face the stands: L (landing target) & 1A.','Land inside the 12 in circle.'];
 SCEN.push(
 {id:'nistpos',nist:true,title:'Level 1: Position',level:'NIST-based · Level 1',mins:5,limit:600,manual:true,
@@ -899,6 +905,22 @@ SCEN.push(
   mkStep(c,2*SL,2*SL,30,'west',['3D'],'20 ft right of stand 3: photograph 3D'),
   mkStep(c,0,2*SL,10,'stands',['1','3A'],'Back over stand 1 at 20 ft: photograph 1 & 3A'),landStep(2)])},
  tick(c,dt){nistRun(c,dt)},onShot:nistShot,skip(c){nistNext(c)}},
+{id:'nistrec',nist:true,title:'Level 2: Recon',level:'NIST-based · Level 2',mins:5,limit:600,manual:true,
+ summary:'Turn in place over the platform, then fly straight and level down the centerline to stand 4 and back without stopping, photographing buckets as you pass. Follows the NIST Recon flight path.',
+ learn:'Smooth, steady forward flight with the camera working while you keep moving, the way a real reconnaissance pass is flown.',
+ why:'Recon passes over a scene, a road or a search area are flown continuously. Stopping for every photo wastes battery and time.',
+ steps:['Four stands, 10 ft apart, all flown at 10 ft over the centerline.','Take off to 10 ft over the platform, turn a full 360° clockwise, then photograph 1A.','Outbound, non-stop: fly straight and level down the string. As you pass over stands 1, 2 and 3, photograph 2A, 3A and 4A without stopping. A photo only counts while the drone is moving.','Stop over stand 4 and photograph its top bucket looking straight down.','Turn a full 360° counterclockwise.','Return, non-stop: fly back down the string facing the platform. Over stands 4, 3 and 2, photograph 3C, 2C and 1C without stopping.','Land inside the 12 in circle.'],
+ scoring:['8 bucket alignments: 5 points for a full ring, 1 for a partial ring','Non-stop photos only count while the drone is moving','Landing inside the 12 in circle: 2 points','Pass this practice course with 70% of the points','Zoom is not allowed'],
+ setup(c){nistSetup(c,4,c=>[
+  mkStep(c,0,SL,0,'stands',['1A'],'Over the platform at 10 ft: photograph 1A','right'),
+  mkStep(c,0,SL,10,'stands',['2A'],'Non-stop down the string: photograph 2A as you pass over stand 1'),
+  mkStep(c,0,SL,20,'stands',['3A'],'Non-stop: photograph 3A as you pass over stand 2'),
+  mkStep(c,0,SL,30,'stands',['4A'],'Non-stop: photograph 4A as you pass over stand 3'),
+  mkStep(c,0,SL,40,'down',['4'],'Stop over stand 4 and photograph top bucket 4 straight down'),
+  mkStep(c,0,SL,40,'pad',['3C'],'Facing the platform, start back non-stop: photograph 3C as you leave stand 4','left'),
+  mkStep(c,0,SL,30,'pad',['2C'],'Non-stop: photograph 2C as you pass over stand 3'),
+  mkStep(c,0,SL,20,'pad',['1C'],'Non-stop: photograph 1C as you pass over stand 2'),landStep(2)])},
+ tick(c,dt){nistRun(c,dt)},onShot:nistShot,skip(c){nistNext(c)}},
 {id:'nistinsp',nist:true,title:'Level 2: Inspect',level:'NIST-based · Level 2',mins:5,limit:600,manual:true,
  summary:'Low, close inspection of all four stands at 5 ft: look straight down into each top bucket, then circle the stand photographing A, B, C and D. Follows the NIST Inspect flight path.',
  learn:'Slow, close-in flying with the camera pointed down, and circling a subject in both directions.',
@@ -922,7 +944,7 @@ function scenTick(dt){const c=cur;if(!c||c.done)return;c.t+=dt;
 function showList(){const item=(d,i)=>{const b=store.get('best.'+d.id,0);return`<div class="titem"><div><span class="lvl">${d.level} · about ${d.mins} min${b?' · best '+b:''}</span><br><b>${d.title}</b><br><small>${d.summary}</small></div><button data-i="${i}">Brief</button></div>`};
   $('tList').innerHTML='<div class="tsec">Flight skills</div>'+SCEN.map((d,i)=>d.nist?'':item(d,i)).join('')+'<div class="tsec">NIST-based courses</div><div class="nistb">'+NB+'</div>'+SCEN.map((d,i)=>d.nist?item(d,i):'').join('');
   $('tList').querySelectorAll('button').forEach(b=>b.onclick=()=>brief(SCEN[+b.dataset.i]));open('mTrain')}
-function brief(d){$('brBody').innerHTML=`${d.nist?'<div class="nistb">'+NB+'</div>':''}<h2>${d.title}</h2><p class="lvl">${d.level} · about ${d.mins} min${d.wind?' · wind '+d.wind+' mph':''}</p><p>${d.summary}</p>
+function brief(d){$('brBody').innerHTML=`${d.nist?'<div class="nistb">'+NB+'</div><p class="lvl">Lane spacing: '+store.get('lane',10)+' ft (change it in Settings). The briefing uses the standard 10 ft lane; with a 20 ft lane every distance and height doubles.</p>':''}<h2>${d.title}</h2><p class="lvl">${d.level} · about ${d.mins} min${d.wind?' · wind '+d.wind+' mph':''}</p><p>${d.summary}</p>
   <h3>What you will learn</h3><p>${d.learn}</p><h3>Why it matters</h3><p>${d.why}</p><h3>Walkthrough</h3><ol>${d.steps.map(s=>`<li>${s}</li>`).join('')}</ol>
   <h3>How it is scored</h3><ul>${d.scoring.map(s=>`<li>${s}</li>`).join('')}</ul>${d.manual?'<p>Automatic skills (Track, Orbit, Return home) are turned off for this scenario.</p>':''}<p class="disc">Practice only. Not flight training or an official evaluation.</p>`;
   $('brGo').onclick=()=>startScen(d);open('mBrief')}
