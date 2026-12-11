@@ -807,13 +807,13 @@ function mkLane(n){mkTape(n*laneFt+2*laneFt);const T={},up=new THREE.Vector3(0,1
   T.L={id:'L',pos:new THREE.Vector3(0,gp+.082,0),axis:up.clone()};
   const wood=mat(0x9a7a52),metal=mat(0x6d737b,{metalness:.5,roughness:.5});
   for(let k=1;k<=n;k++){const z=-SL*k,gy=gh(0,z);
-    const post=new THREE.Mesh(new THREE.BoxGeometry(.1,.15,.1),wood);post.position.set(0,gy+.09,z);post.castShadow=true;zg.add(post);
+    const post=new THREE.Mesh(new THREE.BoxGeometry(.1,.34,.1),wood);post.position.set(0,gy+.17,z);post.castShadow=true;zg.add(post);
     [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([a,b])=>{const leg=new THREE.Mesh(new THREE.BoxGeometry(.05,.3,.1),wood),d=new THREE.Vector3(a,0,b).normalize();
       leg.position.set(d.x*.12,gy+.08,z+d.z*.12);leg.quaternion.setFromUnitVectors(up,d.clone().add(new THREE.Vector3(0,-1,0)).normalize().negate());leg.castShadow=true;zg.add(leg)});
-    const tp=new THREE.Vector3(0,gy+.17,z);mkBucket(tp,up,true,String(k));T[String(k)]={id:String(k),pos:tp.clone(),axis:up.clone()};
+    const tp=new THREE.Vector3(0,gy+.34,z);mkBucket(tp,up,true,String(k));T[String(k)]={id:String(k),pos:tp.clone(),axis:up.clone()};
     [['A',[0,0,1]],['B',[-1,0,0]],['C',[0,0,-1]],['D',[1,0,0]]].forEach(([L,h])=>{const dh=new THREE.Vector3(...h),ax=dh.clone().add(up).normalize(),p=new THREE.Vector3(0,gy+.2,z).addScaledVector(dh,.2),id=k+L;
       mkBucket(p,ax,false,id);const sp=labelSprite(id);sp.position.copy(p).addScaledVector(dh,.3).add(new THREE.Vector3(0,.04,0));zg.add(sp);T[id]={id,pos:p.clone(),axis:ax}});
-    const o={t:'b',x0:-.45,x1:.45,z0:z-.45,z1:z+.45,b:gy-1,top:gy+.48};obs.push(o);zObs.push(o)}
+    const o={t:'b',x0:-.45,x1:.45,z0:z-.45,z1:z+.45,b:gy-1,top:gy+.62};obs.push(o);zObs.push(o)}
   pilotZ=SL;return T}
 /* one photo can score several buckets: 5 points for the full ring, 1 for part of it */
 function evalT(b){const v=b.pos.clone().project(cam);if(v.z>1||Math.abs(v.x)>.92||Math.abs(v.y)>.92)return{pts:0,why:'not in the photo'};
