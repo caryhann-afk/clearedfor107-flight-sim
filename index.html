@@ -484,10 +484,11 @@ function step(dt,i){
 
 /* ---------- camera ---------- */
 const chase=new THREE.Vector3(0,1,3),aim=new THREE.Vector3();
+const CAMF=.13,CAMU=.07,camPos=()=>new THREE.Vector3(S.p.x-Math.sin(S.yaw)*CAMF,S.p.y+CAMU,S.p.z-Math.cos(S.yaw)*CAMF);
 function updCam(dt){
   drone.visible=view!==1;const p=S.p,fx=-Math.sin(S.yaw),fz=-Math.cos(S.yaw);
   if(view===0){aim.set(p.x-fx*2.4,p.y+.8,p.z-fz*2.4);chase.lerp(aim,1-Math.exp(-dt*4));chase.y=Math.max(chase.y,gh(chase.x,chase.z)+.3);cam.position.copy(chase);cam.lookAt(p.x+fx*3,p.y+.25,p.z+fz*3)}
-  else if(view===1){const f=FOV[1]/zoom;if(cam.fov!==f){cam.fov=f;cam.updateProjectionMatrix()}cam.position.set(p.x,p.y,p.z);cam.position.y=Math.max(cam.position.y,gh(cam.position.x,cam.position.z)+.05);cam.rotation.set(S.gim*D,S.yaw,0)}
+  else if(view===1){const f=FOV[1]/zoom;if(cam.fov!==f){cam.fov=f;cam.updateProjectionMatrix()}cam.position.copy(camPos());cam.position.y=Math.max(cam.position.y,gh(cam.position.x,cam.position.z)+.05);cam.rotation.set(S.gim*D,S.yaw,0)}
   else{cam.position.set(0,1.7,pilotZ);cam.lookAt(p.x,p.y+.05,p.z)}}
 
 /* ---------- HUD ---------- */
@@ -590,7 +591,7 @@ function hud(dt){
   $('sat').textContent=16+Math.round(2*Math.sin(t*.05));
   const b=Math.ceil(S.bat),bat=$('bat');bat.className='chip '+(S.bat<=8?'bad':S.bat<=20?'warn':'');$('batT').textContent=b+'%';$('batF').setAttribute('width',Math.max(1,17*S.bat/100));$('bbF').style.width=S.bat+'%';$('bbF').style.background=S.bat<=S.need?'var(--bad)':S.bat<=S.need+10?'var(--warn)':'var(--ok)';$('bbR').style.left=Math.min(100,S.need)+'%';$('bbL').style.left=Math.min(100,S.landNeed)+'%';$('bat').title='Return home needs about '+Math.ceil(S.need)+'%';
   const sec=Math.max(0,S.bat/100*25*60*(1-wind.mph/80));$('batM').textContent=Math.floor(sec/60)+':'+String(Math.floor(sec%60)).padStart(2,'0');
-  $('tH').textContent=fmt(S.p.y*FT,'ft');$('tD').textContent=fmt(d*FT,'ft');$('tS').textContent=fmt(Math.hypot(S.v.x,S.v.z)*MPH,'mph');$('tV').textContent=(S.v.y*MPH).toFixed(1)+' mph';
+  const cp=camPos();$('tH').textContent=fmt(Math.max(0,cp.y-gh(0,0))*FT,'ft');$('tD').textContent=fmt(Math.hypot(cp.x,cp.z)*FT,'ft');$('tS').textContent=fmt(Math.hypot(S.v.x,S.v.z)*MPH,'mph');$('tV').textContent=(S.v.y*MPH).toFixed(1)+' mph';
   $('gk').style.top=((20-S.gim)/110*100)+'%';$('gv').textContent=Math.round(S.gim)+'°';
   const up=!S.armed||onGround()&&!S.auto;if(up!==tkUp){tkUp=up;$('tkI').innerHTML=up?'<path d="M12 18V6M7 11l5-5 5 5M5 21h14"/>':'<path d="M12 4v12M7 11l5 5 5-5M5 21h14"/>';$('bTk').title=$('bTk').ariaLabel=up?'Take off':'Land'}
   $('bTk').classList.toggle('on',S.auto==='land'||S.auto==='takeoff');$('bHome').classList.toggle('on',S.auto==='rth');$('bTrack').classList.toggle('on',S.auto==='track');
@@ -835,18 +836,18 @@ function nistDone(c){const got=c.tasks.reduce((a,T)=>a+tPts(T),0),max=c.tasks.re
     c.t>300?'The real NIST trial for this flight path is 5 minutes. You took '+mmss(c.t)+'. Plan each move before you make it.':'You finished inside the 5-minute NIST trial time.','Every 45° bucket lines up from a spot as far out as you are high. At 10 ft up, that is the stand 10 ft ahead or behind.'];
   finish(pass,pct,[['Points',got+' of '+max],['Time',mmss(c.t)+' (NIST trial: 5:00)'],...c.tasks.map((T,i)=>[T.k==='shot'?(i+1)+'. '+T.tg.map(id=>id==='L'?'L':id).join(' & '):'Landing in the circle',tPts(T)+' / '+tMax(T)])],tips,pass?'':'You need 70% of the points to pass this practice course.')}
 /* hint toward the step's spot: geometry from the NIST lane */
-function stepHint(T){const ti=Math.max(0,T.tg.findIndex(id=>(T.best[id]||0)<5)),tgId=T.tg[ti],tGim=T.gims[ti],P=T.P,e=P.clone().sub(S.p),fx=-Math.sin(S.yaw),fz=-Math.cos(S.yaw),rx=Math.cos(S.yaw),rz=-Math.sin(S.yaw),todo=[];
+function stepHint(T){const ti=Math.max(0,T.tg.findIndex(id=>(T.best[id]||0)<5)),tgId=T.tg[ti],tGim=T.gims[ti],P=T.P,C=camPos(),e=P.clone().sub(C),fx=-Math.sin(S.yaw),fz=-Math.cos(S.yaw),rx=Math.cos(S.yaw),rz=-Math.sin(S.yaw),todo=[];
   if(T.yaw!=null){const yE=wrap(T.yaw-S.yaw)/D;if(Math.abs(yE)>6)todo.push([Math.abs(yE)/10,'Turn '+(yE>0?'left ':'right ')+Math.round(Math.abs(yE))+'° (left stick)'])}
   const gE=tGim-S.gim;if(Math.abs(gE)>3)todo.push([Math.abs(gE)/6,'Tilt the camera '+(gE<0?'down':'up')+' to '+tGim+'° (now '+Math.round(S.gim)+'°)']);
   const fw=e.x*fx+e.z*fz,sd=e.x*rx+e.z*rz;if(Math.abs(e.y)>.25)todo.push([Math.abs(e.y)/.5,(e.y>0?'Climb ':'Descend ')+Math.max(1,Math.round(Math.abs(e.y)*FT))+' ft']);
   if(Math.abs(sd)>.25)todo.push([Math.abs(sd)/.5,'Slide '+(sd>0?'right ':'left ')+Math.max(1,Math.round(Math.abs(sd)*FT))+' ft']);
   if(Math.abs(fw)>.25)todo.push([Math.abs(fw)/.5,(fw>0?'Fly forward ':'Back up ')+Math.max(1,Math.round(Math.abs(fw)*FT))+' ft']);todo.sort((a,b)=>b[0]-a[0]);
   const ft2=Math.round((P.y-gh(P.x,P.z))*FT);
-  return{ok:!todo.length,html:'<b>Spot:</b> '+markTxt(P.x,P.z)+', '+ft2+' ft up'+(T.face?', facing '+T.face:'')+'.<br>'+(T.tg.length>1?'<b>Two photos:</b> '+T.tg.map((id,i)=>tName(id)+' at '+T.gims[i]+'°'+((T.best[id]||0)===5?' ✓':'')).join(', then ')+'.<br>':'<b>Camera:</b> '+tGim+'° for '+tName(tgId)+'.<br>')+'<i>45° buckets line up from as far out as you are high.</i><br>You: '+markTxt(S.p.x,S.p.z)+', '+Math.round(agl()*FT)+' ft up.<br>'+(todo.length?'Next: '+todo.slice(0,2).map((t,i)=>i?t[1][0].toLowerCase()+t[1].slice(1):t[1]).join(', then '):'In position. Take the photo of '+tName(tgId)+' now.')}}
+  return{ok:!todo.length,html:'<b>Camera spot:</b> '+markTxt(P.x,P.z)+', '+ft2+' ft up'+(T.face?', facing '+T.face:'')+'.<br>'+(T.tg.length>1?'<b>Two photos:</b> '+T.tg.map((id,i)=>tName(id)+' at '+T.gims[i]+'°'+((T.best[id]||0)===5?' ✓':'')).join(', then ')+'.<br>':'<b>Camera:</b> '+tGim+'° for '+tName(tgId)+'.<br>')+'<i>45° buckets line up from as far out as you are high.</i><br>You (camera): '+markTxt(C.x,C.z)+', '+Math.round((C.y-gh(C.x,C.z))*FT)+' ft up.<br>'+(todo.length?'Next: '+todo.slice(0,2).map((t,i)=>i?t[1][0].toLowerCase()+t[1].slice(1):t[1]).join(', then '):'In position. Take the photo of '+tName(tgId)+' now.')}}
 function nistRun(c,dt){const T=c.tasks[c.ti];if(!T)return;const oh=$('oH');$('oNext').style.display=T.k==='shot'?'':'none';
-  if(T.k==='shot'){if(T.pre&&!T.preDone){const near=S.p.distanceTo(T.P)<1.3,dy=wrap(S.yaw-c.ly);c.ly=S.yaw;if(near)c.rot+=dy*T.pre;
+  if(T.k==='shot'){if(T.pre&&!T.preDone){const near=camPos().distanceTo(T.P)<1.3,dy=wrap(S.yaw-c.ly);c.ly=S.yaw;if(near)c.rot+=dy*T.pre;
       if(c.rot>=2*Math.PI){T.preDone=true;toast('Full turn done. Now take the photo')}say(near?T.preTxt[0].toUpperCase()+T.preTxt.slice(1)+' over this spot':'Get to the spot first, then '+T.preTxt);prog(Math.round(Math.max(0,Math.min(1,c.rot/(2*Math.PI)))*100)+'% of the turn')}
-    else{say(T.say);if(T.nonstop&&Math.hypot(S.v.x,S.v.z)<.9&&S.p.distanceTo(T.P)<2)say('Keep moving! '+T.say);prog('Step '+(c.ti+1)+' of '+c.tasks.length+' · photo of '+T.tg.map(tName).join(' and ')+(Object.keys(T.best).length?' · best '+tPts(T)+'/'+tMax(T):''))}
+    else{say(T.say);if(T.nonstop&&Math.hypot(S.v.x,S.v.z)<.9&&camPos().distanceTo(T.P)<2)say('Keep moving! '+T.say);prog('Step '+(c.ti+1)+' of '+c.tasks.length+' · photo of '+T.tg.map(tName).join(' and ')+(Object.keys(T.best).length?' · best '+tPts(T)+'/'+tMax(T):''))}
     if(hintsOn&&!onGround()){const h=stepHint(T);oh.innerHTML=h.html;oh.className=h.ok?'ok':'';oh.style.display='block'}else oh.style.display='none'}
   else{oh.style.display='none';say(T.say);prog(ft(Math.hypot(S.p.x,S.p.z))+' from the center of the circle');
     if(c.touch){const off=c.touch.off;T.pts=off<.4?T.max:0;toast(T.pts?'Landed in the circle':'Landed outside the 12 in circle',T.pts?'':'warn');nistDone(c)}}}
