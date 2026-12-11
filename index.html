@@ -961,7 +961,7 @@ let installEvt=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;$('mInstall').style.display=''});
 $('mInstall').onclick=async()=>{if(!installEvt)return;installEvt.prompt();const ch=await installEvt.userChoice;installEvt=null;$('mInstall').style.display='none';if(ch.outcome==='accepted')toast('Installed. Open it from your desktop or Start menu')};
 addEventListener('appinstalled',()=>{$('mInstall').style.display='none'});
-try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude\.ai|claudeusercontent/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude\.ai|claudeusercontent/.test(location.hostname))navigator.serviceWorker.register('sw.js').then(reg=>{reg.update().catch(()=>{});let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)toast('A new version of the sim is ready. Close it and reopen it to use it.','warn');had=true})}).catch(()=>{})}catch(e){}
 
 /* ---------- loop ---------- */
 let rotHint=false;function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();fitCanvas(mc,mx);fitCanvas(ac,ax);fitCanvas(rc,rx);if(h>w&&coarse&&!rotHint){rotHint=true;setTimeout(()=>toast('Turn your phone sideways for the best view'),600)}}
