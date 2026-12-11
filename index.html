@@ -826,8 +826,12 @@ function nistShot(c){const T=c.tasks[c.ti];if(!T||T.k!=='shot'){toast('No photo 
   if(zoom>1){toast('NIST photos are taken without zoom. Zoom back to 1.0x','warn');return}
   if(T.pre&&!T.preDone){toast('Finish the '+T.preTxt+' first','warn');return}
   if(T.nonstop&&Math.hypot(S.v.x,S.v.z)<.9){toast('Keep moving: this leg is non-stop. Take the photo as you pass','warn');return}
-  const res=T.tg.map(id=>{const r=evalT(c.T[id]);T.best[id]=Math.max(T.best[id]||0,r.pts);return tName(id)+': '+r.why+' ('+r.pts+')'});
-  const all=T.tg.every(id=>T.best[id]===5);toast(res.join(' · '),all?'':'warn');if(all)setTimeout(()=>nistNext(c),700)}
+  const out=[];T.tg.forEach(id=>{const r=evalT(c.T[id]);if(r.why==='not in the photo')return;const was=T.best[id]||0;T.best[id]=Math.max(was,r.pts);out.push(tName(id)+': '+r.why+' ('+r.pts+')'+(was>r.pts?', keeping your earlier '+was:''))});
+  const left=T.tg.filter(id=>(T.best[id]||0)<5),nx=left[0],nGim=nx?T.gims[T.tg.indexOf(nx)]:0;
+  if(!out.length){toast('No target bucket in that photo. Aim at '+tName(nx||T.tg[0])+' (camera '+(nx?nGim:T.gims[0])+'°)','warn');return}
+  if(!left.length){toast(out.join(' · ')+'. Step complete');setTimeout(()=>nistNext(c),700)}
+  else toast(out.join(' · ')+'. Next: '+tName(nx)+' at '+nGim+'°',out.some(t=>/\(5\)/.test(t))?'':'warn')
+}
 function nistNext(c){c.ti++;c.hold=0;const T=c.tasks[c.ti];if(!T)return;if(T.pre){c.rot=0;c.ly=S.yaw}if(T.k==='shot')setTimeout(()=>toast('Step '+(c.ti+1)+': '+T.tg.map(tName).join(' and ')),900)}
 const tPts=T=>T.k==='shot'?T.tg.reduce((a,id)=>a+(T.best[id]||0),0):(T.pts||0),tMax=T=>T.k==='shot'?T.tg.length*5:T.max;
 function nistDone(c){const got=c.tasks.reduce((a,T)=>a+tPts(T),0),max=c.tasks.reduce((a,T)=>a+tMax(T),0),pct=got/max*100,pass=pct>=70;
