@@ -107,6 +107,7 @@ body.hudA #gim .tr{background:rgba(255,255,255,.25);width:2px;left:14px}body.hud
 body.hudA #shut{width:50px;height:50px}body.hudA #shut i{width:36px;height:36px}
 @media(max-width:760px){.hideS{display:none}#map{width:96px;height:96px}#att{width:80px;height:80px}.tele b{font-size:16px}#warn{max-width:calc(100vw - 40px);top:90px}}
 @media(max-height:430px){.fine{top:186px;flex-direction:row}.fine button{width:36px;height:32px;min-height:32px}.stick{width:108px;height:108px}.shot{top:62px}#gim{height:120px}}
+.tour td{padding:7px 6px;vertical-align:top;border-top:1px solid var(--line);font-size:14px}.tour td:first-child{width:40px}.tour .ti{width:34px;height:30px;display:grid;place-items:center;border:1px solid var(--line);border-radius:8px;font-weight:600}.tour .ti svg{width:20px;height:20px}.tour b{display:block}.tour small{color:var(--mute);display:block;margin-top:2px}.tour h3{margin:14px 0 4px}
 </style></head><body>
 <canvas id="c"></canvas>
 <div class="strip">
@@ -157,7 +158,7 @@ body.hudA #shut{width:50px;height:50px}body.hudA #shut i{width:36px;height:36px}
   <h3>View</h3><div class="seg" id="segV"><button data-v="0">Chase</button><button data-v="1">Camera</button><button data-v="2">From the pad</button></div>
   <h3>Screen layout</h3><div class="seg" id="segH"><button data-h="0">Camera drone</button><button data-h="1">Autonomous</button></div>
   <h3>Flight mode</h3><div class="seg" id="segM"><button data-m="0">Cine</button><button data-m="1">Normal</button><button data-m="2">Sport</button></div>
-  <div class="acts" style="justify-content:flex-start;margin-top:18px"><button id="mTrainB" class="pri">Training scenarios</button><button id="mSetB">Settings</button><button id="mHelpB">Controls help</button><button id="mReset">Reset drone</button><button id="mInstall" style="display:none">Install app</button></div>
+  <div class="acts" style="justify-content:flex-start;margin-top:18px"><button id="mTrainB" class="pri">Training scenarios</button><button id="mSetB">Settings</button><button id="mHelpB">Controls help</button><button id="mTourB">Toolbar guide</button><button id="mReset">Reset drone</button><button id="mInstall" style="display:none">Install app</button></div>
   <div class="acts"><button class="pri" data-close>Close</button></div>
 </div></div>
 
@@ -169,6 +170,16 @@ body.hudA #shut{width:50px;height:50px}body.hudA #shut i{width:36px;height:36px}
   <label class="ck"><input type="checkbox" id="ackBox"> I understand and agree to the Terms of Service and Disclaimers.</label>
   <div class="err" id="ackErr"></div>
   <div class="acts"><button class="pri" id="ackGo">Start flying</button></div>
+</div></div>
+
+<div class="modal" id="mTour"><div class="card tour">
+  <h2>Your toolbar</h2>
+  <p>The icons across the top of the screen run the drone. Tap or click an icon, or use the key or controller button listed with it.</p>
+  <table id="tourT"></table>
+  <h3>Everything else</h3>
+  <p style="font-size:14px">Open the <b style="display:inline">Menu</b> (☰, top left) for the view, screen layout, flight mode, Settings (sensitivity, wind, hints, NIST options), Controls help and Reset drone. Press / on a keyboard to open Controls help at any time.</p>
+  <p style="font-size:14px">You can open this guide again from the Menu: <b style="display:inline">Toolbar guide</b>.</p>
+  <div class="acts"><button class="pri" id="tourGo">Got it</button></div>
 </div></div>
 
 <div class="modal" id="mHelp"><div class="card">
@@ -649,8 +660,27 @@ $('wind').oninput=e=>{wind.mph=+e.target.value;$('windV').textContent=wind.mph+'
 const coarse=matchMedia('(pointer:coarse)').matches,tOn=store.get('touch',coarse);
 const setTouch=v=>{document.querySelectorAll('.stick').forEach(s=>s.classList.toggle('on',v));document.body.classList.toggle('sticks',v);$('touchOn').checked=v;store.set('touch',v)};
 setTouch(tOn);$('touchOn').onchange=e=>setTouch(e.target.checked);
+/* first-load toolbar guide */
+const TOUR=[['bMenu','Menu','View, screen layout, flight mode, training, Settings and help.','Tap ☰'],
+ ['bTk','Take off / land','Starts the motors and climbs to a hover. When flying, the same button lands the drone.','Space · controller A'],
+ ['bHome','Return to home','Flies back to the takeoff point and lands. It also starts on its own when the battery gets low.','H · controller B'],
+ ['bTrack','Track a subject','Locks onto the nearest moving subject (within 500 ft) and follows it with the camera. Tap again to stop.','T · controller LT or D-pad left'],
+ ['bOrb','Orbit','Circles a point 50 ft ahead of the drone, keeping the camera on it. Tap again to stop.','O · controller D-pad right'],
+ ['bTrain','Training scenarios','Flight-skill lessons and NIST-based courses, each with a briefing and debrief.','Tap the flag'],
+ ['bView','Change view','Switches between chase, camera (with the crosshair and shutter) and from the pad.','C · controller Y'],
+ ['mdc','Flight mode','C = Cine (slow, smooth), N = Normal, S = Sport (fast; obstacle avoidance off).','M · controller X'],
+ ['oa','Obstacle avoidance','Green shield = on. Turn it on or off in Settings.',''],
+ ['gps','GPS satellites','How many satellites the drone sees.',''],
+ ['ctl','Controller','Lights up when a game controller or transmitter is connected.',''],
+ ['bat','Battery','Charge left and estimated flight time remaining.','']];
+function buildTour(){$('tourT').innerHTML=TOUR.map(([id,n,d,k])=>{const el=$(id),svg=el.querySelector('svg'),ic=svg?svg.outerHTML.replace(/ id="[^"]*"/g,''):'<span>'+el.textContent.trim().slice(0,2)+'</span>';return`<tr><td><span class="ti">${ic}</span></td><td><b>${n}</b>${d}${k?`<small>${k}</small>`:''}</td></tr>`}).join('')+
+  '<tr><td><span class="ti">◉</span></td><td><b>Shutter (camera view)</b>Takes a photo. Zoom and the ▲ ▼ tilt buttons sit beside it.<small>P · controller RT · zoom Z / X · tilt [ ] or D-pad</small></td></tr>'+
+  '<tr><td></td><td><small>Autonomous layout: Return to home, Track and Orbit move to the round buttons on the right side of the screen.</small></td></tr>'}
+const showTour=()=>{buildTour();open('mTour')};
+$('mTourB').onclick=showTour;$('tourGo').onclick=()=>{store.set('tour',1);closeAll()};
+if(store.get('ack',0)&&!store.get('tour',0))setTimeout(showTour,400);
 if(!store.get('ack',0))$('mAck').classList.add('on');
-$('ackGo').onclick=()=>{if(!$('ackBox').checked){$('ackErr').textContent='Check the box to agree before flying.';return}store.set('ack',1);$('mAck').classList.remove('on')};
+$('ackGo').onclick=()=>{if(!$('ackBox').checked){$('ackErr').textContent='Check the box to agree before flying.';return}store.set('ack',1);$('mAck').classList.remove('on');if(!store.get('tour',0))showTour()};
 $('ackBox').onchange=()=>{$('ackErr').textContent=''};
 
 /* ---------- training scenarios ---------- */
