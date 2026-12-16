@@ -3,6 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <meta name="robots" content="noindex, nofollow">
 <title>ClearedFor107 Flight Sim</title>
+<meta name="claude:search" content="A 3D camera-drone flight simulator for Part 107 practice, with a controller-style heads-up display, training scenarios and NIST-based test lanes. A pilot flies with keyboard, touch sticks or a game controller, logs each flight with launch, landing and total time, and keeps photos taken in the sim for two days. Similar to drone flight training simulators and pilot logbooks.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0e2040">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
@@ -107,6 +108,22 @@ body.hudA #gim .tr{background:rgba(255,255,255,.25);width:2px;left:14px}body.hud
 body.hudA #shut{width:50px;height:50px}body.hudA #shut i{width:36px;height:36px}
 @media(max-width:760px){.hideS{display:none}#map{width:96px;height:96px}#att{width:80px;height:80px}.tele b{font-size:16px}#warn{max-width:calc(100vw - 40px);top:90px}}
 @media(max-height:430px){.fine{top:186px;flex-direction:row}.fine button{width:36px;height:32px;min-height:32px}.stick{width:108px;height:108px}.shot{top:62px}#gim{height:120px}}
+[hidden]{display:none!important}
+.sub{font-size:13.5px;color:var(--mute);margin:0 0 10px}.msg{color:var(--ok);font-size:14px;min-height:20px;margin-top:6px}.msg.bad{color:var(--warn)}
+.fld{display:grid;gap:4px;font-size:14px;color:var(--mute);margin:4px 0 10px}
+.fld input,#logTxt{font:16px Barlow,sans-serif;background:#0b1320;color:var(--ink);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 12px;width:100%;user-select:text;-webkit-user-select:text}
+#logTxt{min-height:130px;padding:8px;font-size:13px;margin-top:6px}
+.tot{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 16px;font-variant-numeric:tabular-nums;margin:6px 0 14px;font-size:15px;align-items:baseline}.tot .th{color:var(--mute);font-size:13px}.tot b{font-size:17px}
+.roster{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}.roster button{min-height:40px}.roster button.cur{border-color:var(--acc)}.roster.ed button{border-style:dashed}.roster button small{opacity:.7;margin-left:4px}
+.lrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;border-top:1px solid var(--line);padding:8px 0}
+.lrow small{color:var(--mute);display:block;font-size:13px}.lrow .lt{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+button.x{min-width:40px;padding:0 10px}
+.card.wide{max-width:780px}.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.pgrid button{padding:0;min-height:0;overflow:hidden;display:block;text-align:left;border-radius:10px}
+.pgrid img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#0b1320}
+.pgrid span{display:block;font:500 12.5px Barlow,sans-serif;color:var(--mute);padding:4px 8px}
+#picImg{width:100%;border-radius:10px;display:block;background:#0b1320;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}#picMeta{margin-top:8px}
+#gal{width:44px;height:44px;min-height:0;padding:0;border-radius:10px;overflow:hidden;display:grid;place-items:center;border:2px solid rgba(255,255,255,.7)}#gal img{width:100%;height:100%;object-fit:cover}
 .tour td{padding:7px 6px;vertical-align:top;border-top:1px solid var(--line);font-size:14px}.tour td:first-child{width:40px}.tour .ti{width:34px;height:30px;display:grid;place-items:center;border:1px solid var(--line);border-radius:8px;font-weight:600}.tour .ti svg{width:20px;height:20px}.tour b{display:block}.tour small{color:var(--mute);display:block;margin-top:2px}.tour h3{margin:14px 0 4px}
 </style></head><body>
 <canvas id="c"></canvas>
@@ -117,6 +134,7 @@ body.hudA #shut{width:50px;height:50px}body.hudA #shut i{width:36px;height:36px}
   <button class="ib" id="bTrack" aria-label="Track a subject" title="Track a subject"><svg class="i" viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><circle cx="12" cy="12" r="3"/></svg></button>
   <button class="ib" id="bOrb" aria-label="Orbit" title="Orbit"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M17 3v3h3"/></svg></button>
   <button class="ib" id="bTrain" aria-label="Training scenarios" title="Training scenarios"><svg class="i" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg></button>
+  <button class="ib" id="bLog" aria-label="Flight log" title="Flight log"><svg class="i" viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11M9 8h6"/></svg></button>
   <button class="ib" id="bView" aria-label="Change view" title="View: chase"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3"/></svg></button>
   <span id="st">Motors off</span>
   <span class="sp"></span>
@@ -137,7 +155,7 @@ body.hudA #shut{width:50px;height:50px}body.hudA #shut i{width:36px;height:36px}
 <canvas id="map" title="Map"></canvas>
 <div class="fine"><button id="gfU" aria-label="Tilt camera up 1 degree">▲</button><button id="gfD" aria-label="Tilt camera down 1 degree">▼</button></div>
 <div id="gim" aria-label="Gimbal tilt, drag to change"><div class="tr"></div><div class="z"></div><div class="k" id="gk"><span id="gv">-15°</span></div></div>
-<div class="shot"><button id="pv">Photo</button><button id="shut" aria-label="Shutter"><i></i></button><div class="zm" id="zm"><button id="zIn" aria-label="Zoom in">+</button><span id="zV">1.0x</span><button id="zOut" aria-label="Zoom out">−</button></div></div>
+<div class="shot"><button id="pv">Photo</button><button id="shut" aria-label="Shutter"><i></i></button><div class="zm" id="zm"><button id="zIn" aria-label="Zoom in">+</button><span id="zV">1.0x</span><button id="zOut" aria-label="Zoom out">−</button></div><button id="gal" aria-label="Photos" title="Photos"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 8"/></svg></button></div>
 <div class="bot"><canvas id="att"></canvas>
   <div class="tele"><div>H<b id="tH">0 ft</b></div><div>D<b id="tD">0 ft</b></div><div>H.S<b id="tS">0 mph</b></div><div>V.S<b id="tV">0.0 mph</b></div></div></div>
 <div class="stick" id="sL" data-k="L"><div class="nub"></div></div>
@@ -158,7 +176,7 @@ body.hudA #shut{width:50px;height:50px}body.hudA #shut i{width:36px;height:36px}
   <h3>View</h3><div class="seg" id="segV"><button data-v="0">Chase</button><button data-v="1">Camera</button><button data-v="2">From the pad</button></div>
   <h3>Screen layout</h3><div class="seg" id="segH"><button data-h="0">Camera drone</button><button data-h="1">Autonomous</button></div>
   <h3>Flight mode</h3><div class="seg" id="segM"><button data-m="0">Cine</button><button data-m="1">Normal</button><button data-m="2">Sport</button></div>
-  <div class="acts" style="justify-content:flex-start;margin-top:18px"><button id="mTrainB" class="pri">Training scenarios</button><button id="mSetB">Settings</button><button id="mHelpB">Controls help</button><button id="mTourB">Toolbar guide</button><button id="mReset">Reset drone</button><button id="mInstall" style="display:none">Install app</button></div>
+  <div class="acts" style="justify-content:flex-start;margin-top:18px"><button id="mTrainB" class="pri">Training scenarios</button><button id="mLogB">Flight log</button><button id="mPicsB">Photos</button><button id="mSetB">Settings</button><button id="mHelpB">Controls help</button><button id="mTourB">Toolbar guide</button><button id="mReset">Reset drone</button><button id="mInstall" style="display:none">Install app</button></div>
   <div class="acts"><button class="pri" data-close>Close</button></div>
 </div></div>
 
@@ -204,6 +222,8 @@ body.hudA #shut{width:50px;height:50px}body.hudA #shut i{width:36px;height:36px}
     <tr><td>Change view</td><td>C</td><td>Y</td></tr>
     <tr><td>Flight mode</td><td>M</td><td>X</td></tr>
     <tr><td>Reset</td><td>R</td><td>Start</td></tr>
+    <tr><td>Flight log</td><td>L</td><td></td></tr>
+    <tr><td>Photos</td><td>G</td><td></td></tr>
   </table>
   <h3>Training</h3>
   <p>Tap the flag button in the top bar (or Menu, Training scenarios) to pick a scenario. Each one opens with a briefing and walkthrough, coaches you during the flight, and ends with a score and debrief.</p>
@@ -219,10 +239,37 @@ body.hudA #shut{width:50px;height:50px}body.hudA #shut i{width:36px;height:36px}
   <p>On by default in Cine and Normal mode. The drone brakes before trees, buildings and the tower, and climbs over them during Return to home. It is off in Sport mode, like most real drones.</p>
   <h3>Stopping the motors</h3>
   <p>On the ground, hold the left stick (or S) all the way down for one second.</p>
+  <h3>Flight log and photos</h3>
+  <p>Every flight is logged from liftoff to touchdown under the pilot flying it, with launch, landing and total time and totals per pilot. Before each launch the sim asks who is flying: tap a name from the list to switch pilots, or add a new one. Turn that off in the same window to keep one pilot. Open it with the book button in the top bar (or L). Photos you take stay in this browser for 2 days, then delete themselves; open them with the square under the shutter (or G) to view or save them.</p>
   <h3>Using an RC transmitter</h3>
   <p>Plug it in by USB in joystick mode, then open Settings and match each stick to its axis. Keep the throttle stick centered to hover.</p>
   <div class="acts"><button class="pri" data-close>Close</button></div>
 </div></div>
+
+<div class="modal" id="mPilot"><div class="card"><h2>Who is flying?</h2>
+  <p class="sub" id="pilotSub">Each flight is logged under the pilot's name with its launch, landing and total time.</p>
+  <div class="roster" id="roster"></div>
+  <label class="fld">New pilot<input id="pilotIn" list="pilots" maxlength="40" autocomplete="off" enterkeyhint="go" placeholder="Type a name"></label>
+  <datalist id="pilots"></datalist>
+  <label class="ck"><input type="checkbox" id="askEach"> Ask who is flying before every launch</label>
+  <div class="msg" id="pilotMsg"></div>
+  <div class="acts"><button id="rosterEd">Remove names</button><button id="pilotSkip">Cancel</button><button class="pri" id="pilotGo">Take off</button></div></div></div>
+
+<div class="modal" id="mLog"><div class="card"><h2>Flight log</h2>
+  <label class="fld">Pilot name<input id="pilotIn2" list="pilots" maxlength="40" autocomplete="off" placeholder="Type a name"></label>
+  <p class="sub">Every flight is logged from liftoff to touchdown under the pilot name above. Total time counts time in the air; time paused in a menu is not counted. The log stays in this browser until you delete it, so download a copy now and then.</p>
+  <div id="logTot"></div><div id="logList"></div>
+  <div class="msg" id="logMsg"></div><textarea id="logTxt" hidden readonly aria-label="Flight log as CSV"></textarea>
+  <p class="disc">Simulator practice time. Not logged flight experience or FAA training.</p>
+  <div class="acts"><button id="logClr">Clear log</button><button id="logCopy">Copy CSV</button><button id="logCsv">Download CSV</button><button class="pri" data-close>Close</button></div></div></div>
+
+<div class="modal" id="mPics"><div class="card wide"><h2>Photos</h2>
+  <p class="sub" id="picSub">Kept in this browser for 2 days, then deleted automatically. Nothing is uploaded. Save the ones you want to keep.</p>
+  <div class="pgrid" id="picGrid"></div>
+  <div id="picBig" hidden><img id="picImg" alt="Selected photo"><p class="sub" id="picMeta"></p>
+   <div class="acts" style="justify-content:flex-start"><button id="picBack">All photos</button><button id="picPrev">Previous</button><button id="picNext">Next</button><button id="picDel">Delete</button><button class="pri" id="picSave">Save to device</button></div></div>
+  <div class="msg" id="picMsg"></div>
+  <div class="acts"><button data-close>Close</button></div></div></div>
 
 <div class="modal" id="mSet"><div class="card">
   <h2>Settings</h2>
@@ -238,7 +285,7 @@ body.hudA #shut{width:50px;height:50px}body.hudA #shut i{width:36px;height:36px}
   <h3>Safety</h3>
   <label class="ck"><input type="checkbox" id="oaOn"> Obstacle avoidance (Cine and Normal modes)</label>
     <label class="ck"><input type="checkbox" id="hintsOn"> Alignment hints in NIST-based courses</label>
-    <label class="ck"><input type="checkbox" id="nistTime"> NIST 5-minute trial time (clock starts at takeoff)</label>
+    <label class="ck"><input type="checkbox" id="nistTime"> NIST trial time limits (clock starts at takeoff)</label>
   <h3>NIST lane spacing</h3>
   <div class="seg" id="segL"><button data-l="10">10 ft (standard)</button><button data-l="20">20 ft (large drones)</button></div>
   <p style="font-size:13px;color:var(--mute);margin:6px 0 0">Spacing between stands, also the flying height and standoff. Takes effect the next time you start a NIST course.</p>
@@ -391,7 +438,7 @@ function readInput(dt){
 addEventListener('gamepaddisconnected',()=>{lastPad='';$('ctl').classList.add('off');toast('Controller disconnected','warn')});
 addEventListener('keydown',e=>{if(document.querySelector('.modal.on')){if(e.code==='Escape')closeAll();return}
   keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.repeat)return;
-  if(e.code==='Space')takeoffLand();if(e.code==='KeyC')nextView();if(e.code==='KeyM')nextMode();if(e.code==='KeyR')reset();if(e.code==='KeyH')rth();if(e.code==='KeyT')track();if(e.code==='KeyO')orbit();if(e.code==='KeyU')setHud(!hudA);if(e.code==='Slash')open('mHelp');if(e.code==='KeyP')shoot();if(e.code==='BracketLeft')nudgeGim(-1);if(e.code==='BracketRight')nudgeGim(1);if(e.code==='KeyZ')setZoom(zoom+.5);if(e.code==='KeyX')setZoom(zoom-.5)});
+  if(e.code==='Space')takeoffLand();if(e.code==='KeyC')nextView();if(e.code==='KeyM')nextMode();if(e.code==='KeyR')reset();if(e.code==='KeyH')rth();if(e.code==='KeyT')track();if(e.code==='KeyO')orbit();if(e.code==='KeyU')setHud(!hudA);if(e.code==='Slash')open('mHelp');if(e.code==='KeyP')shoot();if(e.code==='KeyL')showLog();if(e.code==='KeyG')showPics();if(e.code==='BracketLeft')nudgeGim(-1);if(e.code==='BracketRight')nudgeGim(1);if(e.code==='KeyZ')setZoom(zoom+.5);if(e.code==='KeyX')setZoom(zoom-.5)});
 addEventListener('keyup',e=>{keys[e.code]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 document.querySelectorAll('.stick').forEach(el=>{const k=el.dataset.k,nub=el.querySelector('.nub');let id=null;
@@ -406,7 +453,7 @@ document.querySelectorAll('.stick').forEach(el=>{const k=el.dataset.k,nub=el.que
 /* ---------- actions ---------- */
 function takeoffLand(){
   if(S.crash){toast('Press Reset to try again','bad');return}
-  if(!S.armed){if(S.bat<10){toast('Battery too low to take off','bad');return}S.armed=true;S.auto='takeoff';S.smart=false;S.low=false;toast('Taking off');return}
+  if(!S.armed){if(S.bat<10){toast('Battery too low to take off','bad');return}if(askPilotFirst())return;S.armed=true;S.auto='takeoff';S.smart=false;S.low=false;toast('Taking off');return}
   if(onGround()&&!S.auto){S.armed=false;toast('Motors stopped');return}
   S.auto=S.auto==='land'?'':'land';toast(S.auto?'Landing':'Landing canceled')}
 function rth(){if(S.auto!=='rth'&&!autoOK())return;if(S.crash||!S.armed||onGround()){toast('Take off first');return}
@@ -431,7 +478,7 @@ function orbit(){if(S.auto!=='orbit'&&!autoOK())return;if(S.auto==='orbit'){S.au
   const fx=-Math.sin(S.yaw),fz=-Math.cos(S.yaw);S.oc={x:S.p.x+fx*15,z:S.p.z+fz*15};S.oR=15;S.oS=3;S.oA=Math.atan2(S.p.x-S.oc.x,S.p.z-S.oc.z);S.auto='orbit';S.track=null;toast('Orbiting the point ahead')}
 function nextView(){view=(view+1)%3;document.body.classList.toggle('camv',view===1);cam.fov=FOV[view]/(view===1?zoom:1);cam.updateProjectionMatrix();$('bView').title='View: '+VIEWS[view];toast(['Chase view','Camera view','View from the pad'][view])}
 function nextMode(){S.mode=(S.mode+1)%3;toast(MODES[S.mode].n+' mode'+(S.mode===2&&oaSet?'. Obstacle avoidance off':''),S.mode===2?'warn':'')}
-function reset(){S.p.set(0,0,0);S.v.set(0,0,0);Object.assign(S,{gim:0,smart:false,yaw:0,armed:false,auto:'',track:null,obs:Infinity,bat:100,crash:false,tp:0,tr:0,capMsg:false,low:false});chase.set(0,1,3);toast('Reset on the pad')}
+function reset(){endFlight('Reset');S.p.set(0,0,0);S.v.set(0,0,0);Object.assign(S,{gim:0,smart:false,yaw:0,armed:false,auto:'',track:null,obs:Infinity,bat:100,crash:false,tp:0,tr:0,capMsg:false,low:false});chase.set(0,1,3);toast('Reset on the pad')}
 function crash(){S.crash=true;S.armed=false;S.auto='';S.track=null;S.v.multiplyScalar(.2);toast('Crash! Press Reset (R or Start)','bad')}
 function hit(p,list){for(const o of list||obs){if(o.t==='b'){if(p.x>o.x0-.15&&p.x<o.x1+.15&&p.z>o.z0-.15&&p.z<o.z1+.15&&p.y>o.b&&p.y<o.top+.08)return true;continue}
   const d=Math.hypot(p.x-o.x,p.z-o.z);if(d>o.r+1||p.y>o.top||p.y<o.b)continue;const rr=p.y<o.cb?.3:o.k?o.r:o.r*(1-(p.y-o.cb)/(o.top-o.cb));if(d<rr+.15)return true}return false}
@@ -522,7 +569,7 @@ function drawRing(){refit(rc,rx);if(!rc.clientWidth)return;const w=rc.clientWidt
 const mc=$('map'),mx=mc.getContext('2d'),ac=$('att'),ax=ac.getContext('2d');
 let photoMode=true,rec=false,recT=0,photos=0,lastW='',tkUp=null;
 function fitCanvas(c,x){const pr=Math.min(devicePixelRatio,2),w=c.clientWidth;c.width=w*pr;c.height=w*pr;x.setTransform(pr,0,0,pr,0,0)}
-function shoot(){if(photoMode){const f=$('flash');f.style.transition='none';f.style.opacity=.8;requestAnimationFrame(()=>{f.style.transition='opacity .25s';f.style.opacity=0});photos++;if(cur&&!cur.done&&cur.def.onShot){cur.def.onShot(cur);return}toast('Photo '+photos+' taken')}
+function shoot(){if(photoMode){const f=$('flash');f.style.transition='none';f.style.opacity=.8;requestAnimationFrame(()=>{f.style.transition='opacity .25s';f.style.opacity=0});photos++;wantShot=true;if(cur&&!cur.done&&cur.def.onShot){cur.def.onShot(cur);return}toast('Photo '+photos+' taken')}
   else{rec=!rec;recT=0;$('shut').classList.toggle('rec',rec);toast(rec?'Recording':'Recording stopped')}}
 $('shut').onclick=shoot;
 function nudgeGim(d){S.gim=Math.max(-90,Math.min(20,Math.round(S.gim)+d))}
@@ -667,6 +714,7 @@ const TOUR=[['bMenu','Menu','View, screen layout, flight mode, training, Setting
  ['bTrack','Track a subject','Locks onto the nearest moving subject (within 500 ft) and follows it with the camera. Tap again to stop.','T · controller LT or D-pad left'],
  ['bOrb','Orbit','Circles a point 50 ft ahead of the drone, keeping the camera on it. Tap again to stop.','O · controller D-pad right'],
  ['bTrain','Training scenarios','Flight-skill lessons and NIST-based courses, each with a briefing and debrief.','Tap the flag'],
+ ['bLog','Flight log','Pilot name, plus every flight with its launch, landing and total time, totals per pilot and a CSV download.','L'],
  ['bView','Change view','Switches between chase, camera (with the crosshair and shutter) and from the pad.','C · controller Y'],
  ['mdc','Flight mode','C = Cine (slow, smooth), N = Normal, S = Sport (fast; obstacle avoidance off).','M · controller X'],
  ['oa','Obstacle avoidance','Green shield = on. Turn it on or off in Settings.',''],
@@ -674,7 +722,7 @@ const TOUR=[['bMenu','Menu','View, screen layout, flight mode, training, Setting
  ['ctl','Controller','Lights up when a game controller or transmitter is connected.',''],
  ['bat','Battery','Charge left and estimated flight time remaining.','']];
 function buildTour(){$('tourT').innerHTML=TOUR.map(([id,n,d,k])=>{const el=$(id),svg=el.querySelector('svg'),ic=svg?svg.outerHTML.replace(/ id="[^"]*"/g,''):'<span>'+el.textContent.trim().slice(0,2)+'</span>';return`<tr><td><span class="ti">${ic}</span></td><td><b>${n}</b>${d}${k?`<small>${k}</small>`:''}</td></tr>`}).join('')+
-  '<tr><td><span class="ti">◉</span></td><td><b>Shutter (camera view)</b>Takes a photo. Zoom and the ▲ ▼ tilt buttons sit beside it.<small>P · controller RT · zoom Z / X · tilt [ ] or D-pad</small></td></tr>'+
+  '<tr><td><span class="ti">◉</span></td><td><b>Shutter (camera view)</b>Takes a photo. Zoom and the ▲ ▼ tilt buttons sit beside it. The square under it opens your photos, kept for 2 days.<small>P · controller RT · zoom Z / X · tilt [ ] or D-pad</small></td></tr>'+
   '<tr><td></td><td><small>Autonomous layout: Return to home, Track and Orbit move to the round buttons on the right side of the screen.</small></td></tr>'}
 const showTour=()=>{buildTour();open('mTour')};
 $('mTourB').onclick=showTour;$('tourGo').onclick=()=>{store.set('tour',1);closeAll()};
@@ -682,6 +730,97 @@ if(store.get('ack',0)&&!store.get('tour',0))setTimeout(showTour,400);
 if(!store.get('ack',0))$('mAck').classList.add('on');
 $('ackGo').onclick=()=>{if(!$('ackBox').checked){$('ackErr').textContent='Check the box to agree before flying.';return}store.set('ack',1);$('mAck').classList.remove('on');if(!store.get('tour',0))showTour()};
 $('ackBox').onchange=()=>{$('ackErr').textContent=''};
+
+/* ---------- pilot flight log and 2-day photo cache (this browser only) ---------- */
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let pilot=store.get('pilot',''),pilotAsked=false,fl=null,prevAir=false,wantShot=false,DL=null,FL=store.get('flights',[]);if(!Array.isArray(FL))FL=[];
+try{if(window.claude&&claude.use)claude.use('downloads').then(d=>{DL=d}).catch(()=>{})}catch(e){}
+const saveFL=()=>store.set('flights',FL),p2=n=>String(n).padStart(2,'0');
+const dur=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return(h?h+':'+p2(m):m)+':'+p2(s%60)},hms=s=>Math.floor(s/3600)+':'+p2(Math.floor(s%3600/60))+':'+p2(s%60);
+const dDate=ms=>new Date(ms).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}),dTime=ms=>new Date(ms).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit',second:'2-digit'});
+const ymd=ms=>{const d=new Date(ms);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())},stamp=ms=>{const d=new Date(ms);return ymd(ms).replace(/-/g,'')+'-'+p2(d.getHours())+p2(d.getMinutes())+p2(d.getSeconds())};
+const note=(id,t,bad)=>{const e=$(id);e.textContent=t||'';e.className='msg'+(bad?' bad':'')};
+function twoTap(b,ask,fn){if(b.dataset.arm){clearTimeout(+b.dataset.arm);delete b.dataset.arm;b.textContent=b.dataset.lbl;fn();return}b.dataset.lbl=b.textContent;b.textContent=ask;b.dataset.arm=String(setTimeout(()=>{delete b.dataset.arm;b.textContent=b.dataset.lbl},4000))}
+async function saveFile(name,data,id,hint){
+  if(DL){try{await DL.save({filename:name,data});note(id,'Saved: '+name);return}catch(e){const c=e&&e.code;if(c==='declined')return;if(c==='rate_limited'){note(id,'One moment, then try again.',1);return}}}
+  if(!window.claude){try{const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type:'text/csv'})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);note(id,'Saved: '+name);return}catch(e){}}
+  note(id,hint,1)}
+/* pilot name */
+/* roster: names already used, so a group can rotate pilots between launches with one tap */
+let roster=store.get('roster',null),pilotOk=false,pilotThen=null;
+if(!Array.isArray(roster)){roster=[...new Set([pilot,...FL.slice().reverse().map(f=>f.pilot)].filter(n=>n&&n!=='Unnamed'))];store.set('roster',roster)}
+const askEach=()=>store.get('askEach',true);
+function addRoster(n){if(!n)return;roster=[n,...roster.filter(r=>r.toLowerCase()!==n.toLowerCase())].slice(0,60);store.set('roster',roster)}
+function fillPilots(){$('pilots').innerHTML=roster.map(n=>`<option value="${esc(n)}"></option>`).join('')}
+function setPilot(v){pilot=String(v||'').trim().slice(0,40);store.set('pilot',pilot);addRoster(pilot);fillPilots()}
+function drawRoster(){const r=$('roster'),ed=r.classList.contains('ed'),last=FL.length?FL[FL.length-1]:null;
+  r.innerHTML=roster.length?roster.map((n,i)=>`<button data-i="${i}" class="${!ed&&n===pilot?'cur':''}">${ed?'✕ ':''}${esc(n)}${!ed&&n===pilot?'<small>(current)</small>':''}</button>`).join(''):'<p class="sub">No pilots yet. Type a name below.</p>';
+  $('rosterEd').textContent=ed?'Done removing':'Remove names';$('rosterEd').hidden=!roster.length;
+  r.querySelectorAll('button').forEach(b=>b.onclick=()=>{const n=roster[+b.dataset.i];if(r.classList.contains('ed')){roster=roster.filter(x=>x!==n);store.set('roster',roster);fillPilots();note('pilotMsg','Removed '+n+' from the list. Their logged flights stay in the log.');drawRoster()}else pickPilot(n)});
+  $('pilotSub').textContent=(last&&Date.now()-last.land<30*60e3?'Last flight: '+last.pilot+', '+dur(last.air)+'. ':'')+'Tap a name to fly as that pilot, or add a new one. Each flight is logged with its launch, landing and total time.'}
+function pickPilot(n){setPilot(n);pilotOk=true;closeAll();toast('Pilot: '+(pilot||'Unnamed'));const f=pilotThen;pilotThen=null;if(f)f()}
+/* ask before a launch: before every launch when that option is on, otherwise only until a name is set */
+function needPilot(){if(cur&&!cur.done)return false;return askEach()?!pilotOk:!(pilot||pilotAsked)}
+function withPilot(fn,label){if(!needPilot()){fn();return}pilotAsked=true;pilotThen=fn;$('roster').classList.remove('ed');fillPilots();drawRoster();$('pilotIn').value='';note('pilotMsg','');$('askEach').checked=askEach();$('pilotGo').textContent=label||'Take off';open('mPilot');if(!roster.length)setTimeout(()=>{try{$('pilotIn').focus()}catch(e){}},60)}
+function askPilotFirst(){if(!needPilot())return false;withPilot(takeoffLand,'Take off');return true}
+$('pilotGo').onclick=()=>{const v=$('pilotIn').value.trim();pickPilot(v||pilot)};
+$('pilotSkip').onclick=()=>{pilotThen=null;closeAll()};
+$('rosterEd').onclick=()=>{$('roster').classList.toggle('ed');note('pilotMsg',$('roster').classList.contains('ed')?'Tap a name to take it off the list.':'');drawRoster()};
+$('askEach').onchange=e=>store.set('askEach',e.target.checked);
+$('pilotIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('pilotGo').click()}});
+$('pilotIn2').addEventListener('change',e=>{setPilot(e.target.value);e.target.value=pilot;pilotOk=true;renderLog();note('logMsg',pilot?'New flights are logged under '+pilot+'.':'New flights are logged as Unnamed.')});
+/* flights: liftoff starts one, motors stopping (landing or crash) or a reset ends it */
+function logTick(dt){const air=S.armed&&!onGround();
+  if(!fl&&air)fl={id:String(Date.now()),pilot:pilot||'Unnamed',launch:Date.now(),air:0,what:cur&&!cur.done?cur.def.title:'Free flight',alt:0,dist:0,touch:0,seen:Date.now()};
+  if(fl){if(air){fl.air+=dt;fl.alt=Math.max(fl.alt,(S.p.y-gh(S.p.x,S.p.z))*FT);fl.dist=Math.max(fl.dist,Math.hypot(S.p.x,S.p.z)*FT)}
+    if(prevAir&&!air)fl.touch=Date.now();
+    if(!S.armed)endFlight(S.crash?'Crashed':'Landed');else if(Date.now()-fl.seen>5000){fl.seen=Date.now();store.set('flightOpen',fl)}}
+  prevAir=air}
+function endFlight(how){if(!fl)return;const f=fl,g=onGround()&&!S.crash;fl=null;prevAir=false;store.set('flightOpen',null);if(how==='Reset'&&g)how='Landed';
+  if(f.air<1)return;const rec={id:f.id,pilot:f.pilot,launch:f.launch,land:g&&f.touch?f.touch:Date.now(),air:Math.round(f.air),what:f.what,end:how==='Reset'?'Ended by reset':how,alt:Math.round(f.alt),dist:Math.round(f.dist)};
+  FL.push(rec);saveFL();pilotOk=false;if(how==='Landed')toast('Landed. Flight time '+dur(rec.air)+' logged')}
+{const o=store.get('flightOpen',null);if(o&&o.launch&&o.air>=1&&!FL.some(f=>f.id===o.id)){FL.push({id:o.id,pilot:o.pilot,launch:o.launch,land:o.seen,air:Math.round(o.air),what:o.what,end:'App closed in flight',alt:Math.round(o.alt),dist:Math.round(o.dist)});saveFL()}store.set('flightOpen',null)}
+function renderLog(){const L=FL.slice().sort((a,b)=>b.launch-a.launch),tot={};L.forEach(f=>{const k=f.pilot||'Unnamed';(tot[k]=tot[k]||{n:0,s:0}).n++;tot[k].s+=f.air});
+  const ks=Object.keys(tot).sort((a,b)=>tot[b].s-tot[a].s);
+  $('logTot').innerHTML=L.length?'<div class="tot"><span class="th">Pilot</span><span class="th">Flights</span><span class="th">Total time</span>'+ks.map(k=>`<span>${esc(k)}${k===pilot?' (current)':''}</span><span>${tot[k].n}</span><b>${dur(tot[k].s)}</b>`).join('')+'</div>':'<p class="sub">No flights yet. Take off and land, and each flight shows up here.</p>';
+  $('logList').innerHTML=L.map(f=>`<div class="lrow"><div><b>${esc(f.pilot)}</b> · ${esc(dDate(f.launch))}<small>Launch ${esc(dTime(f.launch))} · Landing ${esc(dTime(f.land))}</small><small>${esc(f.what)} · ${esc(f.end)} · up to ${Math.round(f.alt)} ft high, ${Math.round(f.dist)} ft out</small></div><span class="lt">${dur(f.air)}</span><button class="x" data-del="${esc(f.id)}" aria-label="Delete this flight">✕</button></div>`).join('');
+  $('logList').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>twoTap(b,'Delete?',()=>{FL=FL.filter(f=>String(f.id)!==b.dataset.del);saveFL();renderLog()}));
+  $('logCsv').disabled=$('logCopy').disabled=$('logClr').disabled=!L.length}
+function csv(){const q=v=>{v=String(v==null?'':v);if(/^[=+\-@]/.test(v))v="'"+v;return/[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const rows=[['Pilot','Date','Launch','Landing','Total time (h:mm:ss)','Total minutes','Flight','Outcome','Max height (ft)','Max distance from home (ft)']];
+  FL.slice().sort((a,b)=>a.launch-b.launch).forEach(f=>rows.push([f.pilot,ymd(f.launch),dTime(f.launch),dTime(f.land),hms(f.air),(f.air/60).toFixed(1),f.what,f.end,f.alt,f.dist]));
+  return rows.map(r=>r.map(q).join(',')).join('\r\n')}
+function showLog(){fillPilots();$('pilotIn2').value=pilot;$('logTxt').hidden=true;note('logMsg','');renderLog();open('mLog')}
+$('bLog').onclick=showLog;$('mLogB').onclick=showLog;
+$('logCsv').onclick=()=>saveFile('cf107-flight-log-'+ymd(Date.now())+'.csv',csv(),'logMsg','Downloads are not available here. Use Copy CSV instead.');
+$('logCopy').onclick=async()=>{const t=csv();try{await navigator.clipboard.writeText(t);note('logMsg','Copied. Paste it into a spreadsheet or a note.')}catch(e){const x=$('logTxt');x.hidden=false;x.value=t;x.focus();x.select();note('logMsg','Select and copy the text below.')}};
+$('logClr').onclick=()=>twoTap($('logClr'),'Tap again to delete all',()=>{FL=[];saveFL();renderLog();note('logMsg','Log cleared.')});
+/* photos: IndexedDB in this browser, deleted after 2 days; this session only if the browser blocks storage */
+const KEEP=48*3600e3;let pdbP=null,pdbOK=true,memPics=[],memId=0,picURLs=[],picList=[],picI=0,galURL='';
+function pdb(){if(!pdbP)pdbP=new Promise(res=>{try{const r=indexedDB.open('cf107sim',1);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('photos'))d.createObjectStore('photos',{keyPath:'id',autoIncrement:true})};r.onsuccess=()=>res(r.result);r.onerror=r.onblocked=()=>{pdbOK=false;res(null)}}catch(e){pdbOK=false;res(null)}});return pdbP}
+async function picsAll(){const db=await pdb(),cut=Date.now()-KEEP;memPics=memPics.filter(p=>p.t>=cut);let L=memPics.slice();
+  if(db){try{L=L.concat(await new Promise(ok=>{const st=db.transaction('photos','readwrite').objectStore('photos'),r=st.getAll();r.onsuccess=()=>{const a=(r.result||[]).filter(p=>{if(p.t<cut){st.delete(p.id);return false}return true});ok(a)};r.onerror=()=>ok([])}))}catch(e){}}
+  return L.sort((a,b)=>b.t-a.t)}
+async function picAdd(p){const db=await pdb();if(db){try{await new Promise((ok,no)=>{const r=db.transaction('photos','readwrite').objectStore('photos').add(p);r.onsuccess=ok;r.onerror=()=>no(r.error)});updGal();return}catch(e){pdbOK=false}}p.id='m'+(++memId);memPics.push(p);updGal()}
+async function picDel(id){if(String(id)[0]==='m'){memPics=memPics.filter(p=>p.id!==id);return}const db=await pdb();if(db)try{await new Promise(ok=>{const r=db.transaction('photos','readwrite').objectStore('photos').delete(id);r.onsuccess=r.onerror=ok})}catch(e){}}
+const GALI=$('gal').innerHTML;
+async function updGal(){const L=await picsAll(),b=$('gal');if(galURL){URL.revokeObjectURL(galURL);galURL=''}
+  if(L[0]&&L[0].blob){galURL=URL.createObjectURL(L[0].blob);const im=new Image();im.alt='';im.src=galURL;b.replaceChildren(im)}else b.innerHTML=GALI;b.title=L.length?'Photos ('+L.length+')':'Photos'}
+function grab(){try{const src=R.domElement,k=Math.min(1,1920/src.width),c=document.createElement('canvas');c.width=Math.round(src.width*k);c.height=Math.round(src.height*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);
+  const p={t:Date.now(),pilot,what:cur&&!cur.done?cur.def.title:'Free flight',view:VIEWS[view],alt:Math.round(Math.max(0,S.p.y-gh(S.p.x,S.p.z))*FT),gim:Math.round(S.gim),zoom};
+  c.toBlob(b=>{if(b){p.blob=b;picAdd(p)}},'image/jpeg',.88)}catch(e){}}
+const left=t=>{const h=(t+KEEP-Date.now())/3600e3;return h>=1?Math.floor(h)+' h':Math.max(1,Math.ceil(h*60))+' min'};
+async function showPics(){open('mPics');$('picBig').hidden=true;$('picGrid').hidden=false;note('picMsg','');picURLs.forEach(u=>URL.revokeObjectURL(u));picURLs=[];picList=await picsAll();
+  $('picSub').textContent=pdbOK?'Kept in this browser for 2 days, then deleted automatically. Nothing is uploaded. Save the ones you want to keep.':'This browser is not letting the sim store photos, so they last only until you close it. Save the ones you want to keep.';
+  const g=$('picGrid');g.innerHTML=picList.length?picList.map((p,i)=>`<button data-i="${i}"><img alt="Photo ${i+1}"><span>${esc(dTime(p.t))} · deletes in ${left(p.t)}</span></button>`).join(''):'<p class="sub">No photos yet. Press the shutter (P or RT) while you fly. Each photo stays here for 2 days.</p>';
+  g.querySelectorAll('button').forEach(b=>{const u=URL.createObjectURL(picList[+b.dataset.i].blob);picURLs[+b.dataset.i]=u;b.querySelector('img').src=u;b.onclick=()=>showPic(+b.dataset.i)})}
+function showPic(i){if(!picList.length){showPics();return}picI=(i+picList.length)%picList.length;const p=picList[picI];$('picGrid').hidden=true;$('picBig').hidden=false;$('picImg').src=picURLs[picI];note('picMsg','');
+  $('picMeta').textContent=dDate(p.t)+', '+dTime(p.t)+(p.pilot?' · '+p.pilot:'')+' · '+(p.what||'Free flight')+' · '+p.alt+' ft high, camera '+p.gim+'°'+(p.zoom>1?', '+p.zoom+'x zoom':'')+' · deletes in '+left(p.t)}
+$('gal').onclick=showPics;$('mPicsB').onclick=showPics;$('picBack').onclick=showPics;$('picPrev').onclick=()=>showPic(picI-1);$('picNext').onclick=()=>showPic(picI+1);
+$('picSave').onclick=()=>{const p=picList[picI];if(p)saveFile('cf107-photo-'+stamp(p.t)+'.jpg',p.blob,'picMsg','Saving is not available here. Press and hold the photo, or right-click it, to save it.')};
+$('picDel').onclick=()=>twoTap($('picDel'),'Tap again to delete',async()=>{const p=picList[picI];if(!p)return;await picDel(p.id);URL.revokeObjectURL(picURLs[picI]);picList.splice(picI,1);picURLs.splice(picI,1);updGal();if(picList.length)showPic(Math.min(picI,picList.length-1));else showPics()});
+addEventListener('keydown',e=>{if($('mPics').classList.contains('on')&&!$('picBig').hidden){if(e.code==='ArrowLeft')showPic(picI-1);if(e.code==='ArrowRight')showPic(picI+1)}});
+updGal();setInterval(updGal,10*60e3);
 
 /* ---------- training scenarios ---------- */
 const zg=new THREE.Group();scene.add(zg);
@@ -832,35 +971,40 @@ function mkTape(len){const L=len*.3048,y=z=>gh(0,z)+.02;const st=new THREE.Mesh(
     if(big){const lb=new THREE.Mesh(new THREE.PlaneGeometry(.5,.22),basic(0xffffff,{map:tex(128,56,(x)=>{x.fillStyle='rgba(0,0,0,.55)';x.fillRect(0,0,128,56);x.fillStyle='#fff';x.font='bold 34px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(f+' ft',64,30)}),transparent:true}));
       lb.rotation.x=-Math.PI/2;lb.position.set(1.4,y(z)+.003,z);zg.add(lb)}}}
 const markTxt=(x,z)=>{const m=Math.max(0,Math.round(-z*FT)),sd=Math.round(Math.abs(x)*FT);return(sd<1?'over the string':sd+' ft '+(x<0?'left':'right')+' of the string')+' at the '+m+' ft mark'};
-/* lane (NIST fabrication guide): 48 in launch/land platform at 0 with a 12 in radius circle, stands 1-3 at S spacing, stand 4 a further 5(S) past stand 3, pilot flight line S behind */
+/* lane (NIST fabrication guide and pocket guide): 48 in launch/land platform at 0 with a 12 in radius circle, stands 1-3 at S spacing, stand 4 at 8(S) (recon: 5 laps = 80(S)), pilot flight line S behind, tape 10(S).
+   omni stand: 4x4x6 in center post (3.5 in actual), four 2x4x12 in legs flush with the top of the post, so the top bucket sits 12 in up; 2-gallon buckets with 8 in bottoms */
 function mkLane(n){mkTape(n>3?9*laneFt:n*laneFt+2*laneFt);const T={},up=new THREE.Vector3(0,1,0),gp=gh(0,0);
   const plat=new THREE.Mesh(new THREE.BoxGeometry(1.22,.04,1.22),mat(0x3a3f46));plat.position.set(0,gp+.06,0);plat.receiveShadow=true;zg.add(plat);
   const top=new THREE.Mesh(new THREE.PlaneGeometry(1.2,1.2),mat(0xffffff,{map:landTex()}));top.rotation.x=-Math.PI/2;top.position.set(0,gp+.081,0);zg.add(top);
   T.L={id:'L',pos:new THREE.Vector3(0,gp+.082,0),axis:up.clone()};
   const wood=mat(0x9a7a52),metal=mat(0x6d737b,{metalness:.5,roughness:.5});
   for(let k=1;k<=n;k++){const z=-SL*(k>3?8:k),gy=gh(0,z);
-    const post=new THREE.Mesh(new THREE.BoxGeometry(.1,.34,.1),wood);post.position.set(0,gy+.17,z);post.castShadow=true;zg.add(post);
-    [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([a,b])=>{const leg=new THREE.Mesh(new THREE.BoxGeometry(.05,.3,.1),wood),d=new THREE.Vector3(a,0,b).normalize();
-      leg.position.set(d.x*.12,gy+.08,z+d.z*.12);leg.quaternion.setFromUnitVectors(up,d.clone().add(new THREE.Vector3(0,-1,0)).normalize().negate());leg.castShadow=true;zg.add(leg)});
-    const tp=new THREE.Vector3(0,gy+.34,z);mkBucket(tp,up,true,String(k));T[String(k)]={id:String(k),pos:tp.clone(),axis:up.clone()};
-    [['A',[0,0,1]],['B',[-1,0,0]],['C',[0,0,-1]],['D',[1,0,0]]].forEach(([L,h])=>{const dh=new THREE.Vector3(...h),ax=dh.clone().add(up).normalize(),p=new THREE.Vector3(0,gy+.2,z).addScaledVector(dh,.2),id=k+L;
+    const post=new THREE.Mesh(new THREE.BoxGeometry(.089,.152,.089),wood);post.position.set(0,gy+.305-.076,z);post.castShadow=true;zg.add(post);
+    [[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{const leg=new THREE.Mesh(new THREE.BoxGeometry(a?.038:.089,.305,a?.089:.038),wood);
+      leg.position.set(a*.0636,gy+.1525,z+b*.0636);leg.castShadow=true;zg.add(leg)});
+    const tp=new THREE.Vector3(0,gy+.305,z);mkBucket(tp,up,true,String(k));T[String(k)]={id:String(k),pos:tp.clone(),axis:up.clone()};
+    [['A',[0,0,1]],['B',[-1,0,0]],['C',[0,0,-1]],['D',[1,0,0]]].forEach(([L,h])=>{const dh=new THREE.Vector3(...h),ax=dh.clone().add(up).normalize(),p=new THREE.Vector3(0,gy+.165,z).addScaledVector(dh,.2),id=k+L;
       mkBucket(p,ax,false,id);const sp=labelSprite(id);sp.position.copy(p).addScaledVector(dh,.3).add(new THREE.Vector3(0,.04,0));zg.add(sp);T[id]={id,pos:p.clone(),axis:ax}});
-    const o={t:'b',x0:-.45,x1:.45,z0:z-.45,z1:z+.45,b:gy-1,top:gy+.62};obs.push(o);zObs.push(o)}
+    const o={t:'b',x0:-.45,x1:.45,z0:z-.45,z1:z+.45,b:gy-1,top:gy+.585};obs.push(o);zObs.push(o)}
   pilotZ=SL;return T}
-/* NIST scoring: one image per bucket, only the first image is scored. Unbroken ring 5, broken ring 1, no ring 0 */
-function evalT(b){const v=b.pos.clone().project(cam);if(v.z>1||Math.abs(v.x)>.92||Math.abs(v.y)>.92)return{pts:0,why:'not in the photo'};
+/* NIST scoring: one image per bucket, only the first image is scored.
+   Level 2: unbroken ring 5, broken ring 1, no ring 0. Level 1 (Basic Proficiency): 1 point when the ring is completely visible.
+   The ring is visible by the bucket's own geometry (rim radius .135, ring outer radius .0906, depth .25): whole ring up to about 10°, part of it up to about 42° */
+const RING_ALL=Math.atan((.135-.0906)/.25)/Math.PI*180,RING_ANY=Math.atan((.135+.0906)/.25)/Math.PI*180;
+function evalT(b,l1){const v=b.pos.clone().project(cam);if(v.z>1||Math.abs(v.x)>.92||Math.abs(v.y)>.92)return{pts:0,why:'not in the photo'};
   const to=cam.position.clone().sub(b.pos),dist=to.length();to.normalize();if(dist>25)return{pts:0,why:'too far away to see the ring'};
-  const ang=Math.acos(Math.max(-1,Math.min(1,to.dot(b.axis))))/D;return ang<8?{pts:5,why:'unbroken ring'}:ang<18?{pts:1,why:'broken ring'}:{pts:0,why:'no ring visible'}}
+  const ang=Math.acos(Math.max(-1,Math.min(1,to.dot(b.axis))))/D;if(l1)return ang<=RING_ALL?{pts:1,why:'ring completely visible'}:{pts:0,why:ang<=RING_ANY?'ring not completely visible':'no ring visible'};
+  return ang<=RING_ALL?{pts:5,why:'unbroken ring'}:ang<=RING_ANY?{pts:1,why:'broken ring'}:{pts:0,why:'no ring visible'}}
 const tName=id=>id==='L'?'L (the landing target)':/^\d$/.test(id)?'top bucket '+id:id;
 const nistTimeOn=()=>store.get('nistTime',true);
 function nistShot(c){const T=c.tasks[c.ti];if(!T||T.k!=='shot'){toast('No photo needed right now');return}
   if(view!==1){toast('Switch to the camera view (Menu, View) to take inspection photos','warn');return}
   if(zoom>1){toast('NIST photos are taken without zoom. Zoom back to 1.0x','warn');return}
   if(T.pre&&!T.preDone){toast('Finish the '+T.preTxt+' first','warn');return}
-  const id=T.tg[T.bi],r=evalT(c.T[id]);T.sc[id]=r.pts;T.bi++;
+  const id=T.tg[T.bi],r=evalT(c.T[id],c.l1);T.sc[id]=r.pts;T.bi++;
   const msg=tName(id)+': '+r.why+', '+r.pts+(r.pts===1?' point':' points');
-  if(T.bi>=T.tg.length){toast(msg+'. Step '+T.n+' complete',r.pts===5?'':'warn');setTimeout(()=>nistNext(c),700)}
-  else toast(msg+'. Next: '+tName(T.tg[T.bi])+' (camera '+T.gims[T.bi]+'°)',r.pts===5?'':'warn')}
+  if(T.bi>=T.tg.length){toast(msg+'. Step '+T.n+' complete',r.pts===(c.l1?1:5)?'':'warn');setTimeout(()=>nistNext(c),700)}
+  else toast(msg+'. Next: '+tName(T.tg[T.bi])+' (camera '+T.gims[T.bi]+'°)',r.pts===(c.l1?1:5)?'':'warn')}
 const DIRW={1:'leftward',[-1]:'rightward'};
 function nistGuide(c,T){const C=camPos(),a=C.y-gh(C.x,C.z),P=T.P,tH=P.y-gh(P.x,P.z),e=P.clone().sub(C),fx=-Math.sin(S.yaw),fz=-Math.cos(S.yaw),rx=Math.cos(S.yaw),rz=-Math.sin(S.yaw);
   const fw=e.x*fx+e.z*fz,sd=e.x*rx+e.z*rz,hor=Math.hypot(e.x,e.z),n=v=>Math.max(1,Math.round(Math.abs(v)*FT)),mk=Math.max(0,Math.round(-P.z*FT));
@@ -881,16 +1025,19 @@ function nistGuide(c,T){const C=camPos(),a=C.y-gh(C.x,C.z),P=T.P,tH=P.y-gh(P.x,P
   if(Math.abs(tGim-S.gim)>3)return tilt(tGim)+(tGim===-90?' to look straight down at '+tName(id):'');
   return'Take the photo of '+tName(id)+' now (shutter, P, or RT). Only the first photo counts'}
 function nistNext(c){c.ti++;c.hold=0;const T=c.tasks[c.ti];if(!T){nistDone(c);return}if(T.pre){c.rot=0;c.ly=S.yaw}setTimeout(()=>toast('Step '+T.n+': '+T.say),900)}
-const tPts=T=>T.k==='shot'?T.tg.reduce((a,id)=>a+(T.sc[id]||0),0):(T.pts||0),tMax=T=>T.k==='shot'?T.tg.length*5:T.max;
-function nistDone(c,timeUp){if(c.done)return;const got=c.tasks.reduce((a,T)=>a+tPts(T),0),max=c.tasks.reduce((a,T)=>a+tMax(T),0),pct=got/max*100,pass=got>=70;
-  const miss=[];c.tasks.forEach((T,i)=>{if(T.k==='shot'&&i<=c.ti)T.tg.forEach(id=>{if((T.sc[id]||0)<5&&!miss.includes(id))miss.push(id)})});
-  const tips=[miss.length?'Buckets without an unbroken ring: '+miss.map(tName).join(', ')+'. Get to the spot at -45° first (the bucket ahead sits in the crosshair only at the right height and distance), then tilt and take one photo. Only the first photo of each bucket counts.':'Every bucket you photographed had an unbroken ring.',
-    timeUp?'Time ran out. NIST gives 5 minutes per flight path, starting at takeoff; buckets not reached score 0.':'You finished in '+mmss(c.t)+' (NIST trial time: 5:00).','Every 45° bucket lines up from a spot as far out as you are high.'];
-  finish(pass,pct,[['Points',got+' of '+max],['Time',mmss(c.t)+' (NIST trial: 5:00)'],...c.tasks.filter(T=>tMax(T)).map(T=>[T.k==='shot'?T.n+'. '+T.tg.join(' & '):T.n+'. Land in circle',tPts(T)+' / '+tMax(T)])],tips,pass?'':timeUp?'Time ran out.':'You need 70 of 100 points to pass this practice course.')}
+const tPts=T=>T.k==='shot'?T.tg.reduce((a,id)=>a+(T.sc[id]||0),0):(T.pts||0),tMax=T=>T.k==='shot'?T.tg.length*(T.l1?1:5):T.max;
+function nistDone(c,timeUp){if(c.done)return;const got=c.tasks.reduce((a,T)=>a+tPts(T),0),max=c.tasks.reduce((a,T)=>a+tMax(T),0),pct=got/max*100,pass=pct>=70,full=c.l1?1:5,ring=c.l1?'a completely visible ring':'an unbroken ring',lim=mmss(c.def.limit);
+  const miss=[];c.tasks.forEach((T,i)=>{if(T.k==='shot'&&i<=c.ti)T.tg.forEach(id=>{if((T.sc[id]||0)<full&&!miss.includes(id))miss.push(id)})});
+  const tips=[miss.length?'Buckets without '+ring+': '+miss.map(tName).join(', ')+'. Get to the spot at -45° first (the bucket ahead sits in the crosshair only at the right height and distance), then tilt and take one photo. Only the first photo of each bucket counts.':'Every bucket you photographed had '+ring+'.',
+    timeUp?'Time ran out. NIST gives '+lim+' for this '+(c.l1?'form':'flight path')+', starting at takeoff; buckets not reached score 0.':'You finished in '+mmss(c.t)+' (NIST time limit: '+lim+').','Every 45° bucket lines up from a spot as far out as you are high.'];
+  finish(pass,pct,[['Points',got+' of '+max],['Time',mmss(c.t)+' (NIST limit: '+lim+')'],...c.tasks.filter(T=>tMax(T)).map(T=>[T.k==='shot'?T.n+'. '+T.tg.join(' & '):T.n+'. Land in circle',tPts(T)+' / '+tMax(T)])],tips,pass?'':timeUp?'Time ran out.':'You need 70% of the points ('+Math.ceil(max*.7)+' of '+max+') to pass this practice course.')}
 function landPts(T){const off=c=>Math.hypot(c.x,c.z),cs=Math.cos(S.yaw),sn=Math.sin(S.yaw);
   if(off(S.p)<=.305)return[T.max,'Centered: the drone’s center is inside the circle'];
   const mot=[[.17,.14],[.17,-.14],[-.17,.14],[-.17,-.14]].some(([x,z])=>off({x:S.p.x+x*cs+z*sn,z:S.p.z-x*sn+z*cs})<=.305);
   return mot?[T.max/5,'Offset: at least one motor is inside the circle']:[0,'Outside the circle']}
+function landL1(T){const off=c=>Math.hypot(c.x,c.z),cs=Math.cos(S.yaw),sn=Math.sin(S.yaw);
+  const leg=[[0,0],[.17,.14],[.17,-.14],[-.17,.14],[-.17,-.14]].some(([x,z])=>off({x:S.p.x+x*cs+z*sn,z:S.p.z-x*sn+z*cs})<=.305);
+  return leg?[T.max,'In the circle with one or more legs']:[0,'No leg inside the circle']}
 function nistRun(c,dt){if(!c.started&&!onGround())c.started=true;const T=c.tasks[c.ti];if(!T)return;const oh=$('oH');oh.style.display='none';$('oNext').style.display=T.k==='shot'?'':'none';
   if(T.k==='shot'){const C=camPos(),near=C.distanceTo(T.P)<.6;
     if(T.pre&&!T.preDone){const dy=wrap(S.yaw-c.ly);c.ly=S.yaw;if(near)c.rot+=dy*T.pre;if(c.rot>=2*Math.PI){T.preDone=true;toast('Full 360° done')}}
@@ -898,7 +1045,7 @@ function nistRun(c,dt){if(!c.started&&!onGround())c.started=true;const T=c.tasks
   else{const off=Math.hypot(S.p.x,S.p.z);
     say(off>.35?(hintsOn?'Fly back over the launch platform and center on the circle ('+Math.round(off*FT)+' ft away)':T.say):'Descend slowly and land in the circle');
     prog('Step '+T.n+' · '+T.say);if(!onGround())T.armedSince=true;
-    if(c.touch&&T.armedSince&&!T.done){T.done=true;if(T.max){const[p,w]=landPts(T);T.pts=p;toast(w+': '+p+(p===1?' point':' points'),p===T.max?'':'warn')}
+    if(c.touch&&T.armedSince&&!T.done){T.done=true;if(T.max){const[p,w]=c.l1?landL1(T):landPts(T);T.pts=p;toast(w+': '+p+(p===1?' point':' points'),p===T.max?'':'warn')}
       if(c.ti>=c.tasks.length-1)setTimeout(()=>nistDone(c),600);else setTimeout(()=>nistNext(c),900)}}}
 /* build a step: x, height h, along-lane distance z (ft at a 10 ft lane), facing, buckets in NIST order */
 const FACE={stands:[0,'the stands'],pad:[Math.PI,'the launch platform'],east:[-Math.PI/2,'right, toward the centerline'],west:[Math.PI/2,'left, toward the centerline'],down:[null,null]};
@@ -907,9 +1054,10 @@ function ms(c,o){const z=-(o.z/10)*SL,x=(o.x||0)*SL,P=new THREE.Vector3(x,gh(x,z
   const T={k:'shot',n:o.n,P,yaw:f[0],face:f[1],tg:o.tg,gims,sc:{},bi:0,say:o.say,orbit:o.orbit||0,ctr:o.ctr,yawLast:o.yawLast||0,ns:!!o.ns};
   if(o.pre){T.pre=o.pre==='left'?1:-1;T.preTxt=o.pre==='left'?'leftward (counterclockwise) 360°':'rightward (clockwise) 360°'}return T}
 const landStep=(n,max,mid,say)=>({k:'land',n,max,mid,say:say||(max?'Land in the circle (one or more legs) – worth '+max/5+(max>5?' alignments':' alignment'):'Return to the launch platform and land (not scored)')});
-function nistSetup(c,n,build){laneFt=store.get('lane',10);SL=laneFt*.3048;c.T=mkLane(n);setView(1);S.gim=0;c.tasks=build(c);c.ti=0;c.hold=0;c.rot=0;c.ly=S.yaw;c.started=false}
+function nistSetup(c,n,build,l1){laneFt=store.get('lane',10);SL=laneFt*.3048;c.T=mkLane(n);setView(1);S.gim=0;c.l1=!!l1;c.tasks=build(c);if(l1)c.tasks.forEach(T=>T.l1=true);c.ti=0;c.hold=0;c.rot=0;c.ly=S.yaw;c.started=false}
 const HOW=['How it works: with hints on (Settings), the panel on the left tells you one thing to do at a time. With hints off it shows only the NIST step. When it says “Take the photo”, press the shutter.','Fly every move with the camera at -45°. The buckets are tilted 45°, so a bucket sits in the crosshair only when you are exactly as far from it as you are high. Then tilt to the bucket you are photographing (-90° for a top bucket or the landing target).'];
-const SCORE=(land)=>['Align with each bucket to capture a single image of the inscribed alignment ring. Only the first image is scored: unbroken ring 5 points, broken ring 1 point, no ring 0.',...(land?[land]:[]),'20 alignments per flight path, up to 100 points.','NIST trial time: 5 minutes per flight path, starting at takeoff (you can turn the limit off in Settings for untimed practice).','ClearedFor107 practice pass mark: 70 of 100 points. This is not a NIST passing score.','Zoom is not allowed.'];
+const SCORE=(land,n)=>['Align with each bucket to capture a single image of the inscribed alignment ring. Only the first image is scored: unbroken ring 5 points, broken ring 1 point, no ring 0.',...(land?[land]:[]),(n||20)+' alignments per flight path'+(land?' plus the landing points':'')+', up to 100 points.','NIST trial time: typically 5 minutes per flight path, starting at takeoff; NIST lets each organization set its own time limits and passing scores (you can turn the limit off in Settings for untimed practice).','ClearedFor107 practice pass mark: 70 of 100 points. This is not a NIST passing score.','Zoom is not allowed.'];
+const SCORE1=['Align with each bucket to capture a single image of the inscribed green ring. Aligned when the ring is completely visible: 1 point. A broken or missing ring scores 0. Only the first image is scored.','Landings: one or more legs in the 12 in radius circle. Step 10 is worth 2 points, steps 20 and 30 are worth 1 point each.','36 alignments plus 4 landing points: 40 points in all.','NIST time limit: 10 minutes for the whole form, starting at takeoff (you can turn the limit off in Settings for untimed practice).','NIST leaves the minimum passing score blank for each organization to set. ClearedFor107 practice pass mark: 28 of 40 (70%).','Zoom is not allowed.'];
 const LANE3='Level 1 open lane: launch/land platform (48 in, with a 12 in radius circle) on the centerline measuring tape, then omni bucket stands 1, 2 and 3 at S spacing (10 ft standard). Each stand has a numbered top bucket and four 45° buckets: A always points toward the platform, then B, C, D clockwise seen from above (B on your left, C away, D on your right). You fly from the flight line S behind the platform.';
 const LANE4='Standard open lane: launch/land platform, stands 1, 2 and 3 at S spacing (10 ft standard), and stand 4 a further 5(S) past stand 3 (80 ft from the platform at a 10 ft lane). A buckets always point toward the platform.';
 const cap=s=>s.charAt(0)+s.slice(1).toLowerCase().replace(/#(\d)/g,'#$1').replace(/\b(\d)([a-d])\b/g,(m,a,b)=>a+b.toUpperCase()).replace(/\bl\b/g,'L').replace(/ 2\(s\)/g,' 2(S)').replace(/\(s\)/g,'(S)');
@@ -940,24 +1088,32 @@ const INSP=(k,zs,d)=>{const h=.5,dr=d>0?'leftward':'rightward',ok=d>0?['A','B','
   return[['Stand #'+k+' at ½(S) altitude: hover over the stand to align with '+k+' (looking straight down)',{z:zs,h,tg:[String(k)]}],...ok.map(q=>['Stand #'+k+', '+dr+' at ½(S): align with '+k+q+' from ½(S) out',{x:pos[q][0],z:pos[q][1],h,face:pos[q][2],tg:[k+q]}])]};
 const build=(c,list,n0)=>list.map((s,i)=>ms(c,Object.assign({n:n0+i,say:/[a-z]/.test(s[0])?s[0]:cap(s[0])},s[1])));
 SCEN.push(
-{id:'nistpos',nist:true,title:'Level 1: Position',level:'NIST-based · Level 1',mins:5,limit:300,manual:true,
- summary:'Position test, flying along the centerline: hover, yaw, climb, descend and pitch over stands 1 and 2, then land in the circle. NIST Level 1 steps 1 to 10.',
+{id:'nistl1',nist:true,title:'Level 1: Basic Proficiency',level:'NIST-based · Level 1',mins:10,limit:600,manual:true,
+ summary:'The NIST Level 1 Basic Proficiency form (version 2024A): the Position test (steps 1 to 10) and the Traverse test leftward and rightward (steps 11 to 30) on a three-stand lane, in one 10-minute flight, scored out of 40.',
+ learn:'Precise positioning along the centerline, then flying sideways around the stands in both directions, landing in the circle three times.',
+ why:'Level 1 is NIST’s basic proficiency check for remote pilots. It covers holding a spot, turning in place, climbing, descending and flying sideways with the camera on a structure.',
+ steps:[...HOW,LANE3,'The 30 steps, as the NIST Level 1 Basic Proficiency form lists them. Position test, flying along the centerline (10 ft and 20 ft altitude):',...POS.map((s,i)=>(i+1)+'. '+cap(s[0])),'10. Land in circle (one or more legs) – worth 2 points.','Traverse test, flying leftward (10 ft out and 10 ft up):',...TRV(1).map((s,i)=>(11+i)+'. '+cap(s[0])),'20. Land in circle (one or more legs) – worth 1 point.','Traverse test, flying rightward (launch again):',...TRV(-1).map((s,i)=>(21+i)+'. '+cap(s[0])),'30. Land in circle (one or more legs) – worth 1 point.'],
+ scoring:SCORE1,
+ setup(c){const L=(n,max)=>landStep(n,max,true,'Land in the circle with one or more legs – worth '+max+(max>1?' points':' point'));nistSetup(c,3,c=>[...build(c,POS,1),L(10,2),...build(c,TRV(1),11),L(20,1),...build(c,TRV(-1),21),L(30,1)],true)},
+ tick(c,dt){nistRun(c,dt)},onShot:nistShot,skip(c){nistNext(c)}},
+{id:'nistpos',nist:true,title:'Level 2: Position',level:'NIST-based · Level 2',mins:5,limit:300,manual:true,
+ summary:'Position trial (MAN 1), flying along the centerline: hover, yaw, climb, descend and pitch over stands 1 and 2, then land in the circle. Same flight path as Level 1 steps 1 to 10, scored out of 100.',
  learn:'Precise positioning. The spot you hover over does the aligning: in the right place at the right height, the buckets line up on their own.',
  why:'NIST’s open test lane is used by public safety teams to measure remote pilot proficiency. Holding a precise spot, turning in place and moving straight up, down, forward and back are the core skills of any inspection.',
- steps:[...HOW,LANE3,'The flight path, exactly as the NIST Level 1 scoresheet lists it (S altitude is 10 ft on the standard lane, 2(S) is 20 ft):',...POS.map((s,i)=>(i+1)+'. '+cap(s[0])),'10. Land in circle (one or more legs) – worth 2 points (1 pt & 1 pt).'],
- scoring:SCORE('Landing (worth 2 alignments): centered, with the aircraft’s center inside the 24 in circle, 5 points each (10); offset, with at least one motor inside the circle, 1 point each (2).'),
+ steps:[...HOW,LANE3,'The flight path, as the NIST Position trial lists it (S altitude is 10 ft on the standard lane, 2(S) is 20 ft):',...POS.map((s,i)=>(i+1)+'. '+cap(s[0])),'10. Land in the circle. The landing counts double.'],
+ scoring:SCORE('Landing (counts double): centered, with the aircraft’s center inside the 24 in circle, 5 points each (10); offset, with at least one motor inside the circle, 1 point each (2).',18),
  setup(c){nistSetup(c,3,c=>[...build(c,POS,1),landStep(10,10)])},
  tick(c,dt){nistRun(c,dt)},onShot:nistShot,skip(c){nistNext(c)}},
-{id:'nisttrav',nist:true,title:'Level 1: Traverse',level:'NIST-based · Level 1',mins:5,limit:300,manual:true,
- summary:'Traverse test: sideways ovals around stands 1 to 3 at S distance and altitude, flying leftward and landing, then rightward and landing. NIST Level 1 steps 11 to 30.',
+{id:'nisttrav',nist:true,title:'Level 2: Traverse',level:'NIST-based · Level 2',mins:5,limit:300,manual:true,
+ summary:'Traverse trial (MAN 2): sideways ovals around stands 1 to 3 at S distance and altitude, flying leftward and landing, then rightward and landing. Same flight path as Level 1 steps 11 to 30, scored out of 100.',
  learn:'Flying sideways with the camera on the structure, orbiting around the ends, and keeping your orientation in both directions.',
  why:'Wall, tower and bridge inspections are flown sideways with the camera on the structure. The two directions catch weak habits on one side.',
  steps:[...HOW,LANE3,'Traverse test – flying leftward:',...TRV(1).map((s,i)=>(11+i)+'. '+cap(s[0])),'20. Land in circle (one or more legs) – worth 1 point.','Traverse test – flying rightward (launch again):',...TRV(-1).map((s,i)=>(21+i)+'. '+cap(s[0])),'30. Land in circle (one or more legs) – worth 1 point.'],
- scoring:SCORE('Each landing (worth 1 alignment): centered, with the aircraft’s center inside the 24 in circle, 5 points; offset, with at least one motor inside, 1 point.'),
+ scoring:SCORE('Each landing (worth 1 alignment): centered, with the aircraft’s center inside the 24 in circle, 5 points; offset, with at least one motor inside, 1 point.',18),
  setup(c){nistSetup(c,3,c=>[...build(c,TRV(1),11),landStep(20,5,true),...build(c,TRV(-1),21),landStep(30,5)])},
  tick(c,dt){nistRun(c,dt)},onShot:nistShot,skip(c){nistNext(c)}},
 {id:'nistorb',nist:true,title:'Level 2: Orbit',level:'NIST-based · Level 2',mins:5,limit:300,manual:true,
- summary:'Orbit test: orbit stand 3 at 2(S) altitude and radius, leftward then rightward, then orbit stand 2 at S, leftward then rightward. Follows the NIST Orbit (PAY 3) scoresheet.',
+ summary:'Orbit trial (MAN 3): orbit stand 3 at 2(S) altitude and radius, leftward then rightward, then orbit stand 2 at S altitude and radius, leftward then rightward. Both orbits start over stand 1. Follows the NIST Level 2 Orbit trial.',
  learn:'Holding a steady radius and height while turning so the camera stays on the center of the orbit, in both directions.',
  why:'Orbits document a structure or scene from every side. Two sizes and two directions build the same skill for small and large subjects.',
  steps:[...HOW,LANE4,'Each orbit starts and ends over the stand that is one radius short of the center stand, where you photograph its top bucket and the center stand’s A bucket.','Alt 2(S) – leftward: 1, 3A, 3B, 3C, 3D.','Alt 2(S) – rightward: 1, 3A, 3D, 3C, 3B.','Alt (S) – leftward: 1, 2A, 2B, 2C, 2D.','Alt (S) – rightward: 1, 2A, 2D, 2C, 2B.','Then return to the launch platform and land (not scored).'],
@@ -987,7 +1143,7 @@ function startScen(def){if(cur)endScen(true);saved={wind:wind.mph,atti:S.atti};c
 function scenTick(dt){const c=cur;if(!c||c.done)return;if(!c.def.nist||c.started)c.t+=dt;
   if(!onGround()){c.wasAir=true;c.vy=S.v.y;c.touch=null}else if(c.wasAir){c.wasAir=false;c.touch={off:Math.hypot(S.p.x,S.p.z),vs:Math.max(0,-c.vy)}}
   if(S.crash){finish(false,0,[['Time',mmss(c.t)]],['Crashes usually come from flying faster than you can react. Try Cine mode (Menu) and slow, small stick movements.','Watch the obstacle warnings, and use the chase view to see around the drone.'],'The drone crashed.');return}
-  if(c.def.nist){if(nistTimeOn()&&c.t>300){nistDone(c,true);return}}else if(c.t>c.def.limit){finish(false,0,[['Time limit',mmss(c.def.limit)]],['Break the task into pieces and practice each part in free flight first.'],'Time ran out.');return}
+  if(c.def.nist){if(nistTimeOn()&&c.t>c.def.limit){nistDone(c,true);return}}else if(c.t>c.def.limit){finish(false,0,[['Time limit',mmss(c.def.limit)]],['Break the task into pieces and practice each part in free flight first.'],'Time ran out.');return}
   c.def.tick(c,dt);c.prev.copy(S.p);$('oTime').textContent=mmss(c.t)}
 function showList(){const item=(d,i)=>{const b=store.get('best.'+d.id,0);return`<div class="titem"><div><span class="lvl">${d.level} · about ${d.mins} min${b?' · best '+b:''}</span><br><b>${d.title}</b><br><small>${d.summary}</small></div><button data-i="${i}">Brief</button></div>`};
   $('tList').innerHTML='<div class="tsec">Flight skills</div>'+SCEN.map((d,i)=>d.nist?'':item(d,i)).join('')+'<div class="tsec">NIST-based courses</div><div class="nistb">'+NB+'</div>'+SCEN.map((d,i)=>d.nist?item(d,i):'').join('');
@@ -995,9 +1151,9 @@ function showList(){const item=(d,i)=>{const b=store.get('best.'+d.id,0);return`
 function brief(d){$('brBody').innerHTML=`${d.nist?'<div class="nistb">'+NB+'</div><p class="lvl">Lane spacing: '+store.get('lane',10)+' ft (change it in Settings). The briefing uses the standard 10 ft lane; with a 20 ft lane every distance and height doubles.</p>':''}<h2>${d.title}</h2><p class="lvl">${d.level} · about ${d.mins} min${d.wind?' · wind '+d.wind+' mph':''}</p><p>${d.summary}</p>
   <h3>What you will learn</h3><p>${d.learn}</p><h3>Why it matters</h3><p>${d.why}</p><h3>Walkthrough</h3><ol>${d.steps.map(s=>`<li>${s}</li>`).join('')}</ol>
   <h3>How it is scored</h3><ul>${d.scoring.map(s=>`<li>${s}</li>`).join('')}</ul>${d.manual?'<p>Automatic skills (Track, Orbit, Return home) are turned off for this scenario.</p>':''}<p class="disc">Practice only. Not flight training or an official evaluation.</p>`;
-  $('brGo').onclick=()=>startScen(d);open('mBrief')}
+  $('brGo').onclick=()=>withPilot(()=>startScen(d),'Start');open('mBrief')}
 $('bTrain').onclick=showList;$('mTrainB').onclick=showList;$('brBack').onclick=showList;$('oEnd').onclick=()=>endScen();$('oNext').textContent='Next step';$('oNext').onclick=()=>{if(cur&&cur.def.skip)cur.def.skip(cur)};
-$('debRetry').onclick=()=>startScen(cur.def);$('debNext').onclick=()=>{const nx=SCEN[SCEN.indexOf(cur.def)+1];endScen(true);reset();brief(nx)};$('debList').onclick=()=>{endScen(true);reset();showList()};$('debFree').onclick=()=>{endScen();reset();closeAll()};
+$('debRetry').onclick=()=>{const d=cur.def;withPilot(()=>startScen(d),'Start')};$('debNext').onclick=()=>{const nx=SCEN[SCEN.indexOf(cur.def)+1];endScen(true);reset();brief(nx)};$('debList').onclick=()=>{endScen(true);reset();showList()};$('debFree').onclick=()=>{endScen();reset();closeAll()};
 
 /* ---------- installable app ---------- */
 let installEvt=null;
@@ -1011,11 +1167,11 @@ let rotHint=false;function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h
 addEventListener('resize',size);size();
 let last=performance.now();
 function frame(now){const dt=Math.min(.05,(now-last)/1000)||.016;last=now;if(!document.querySelector('.modal.on'))t+=dt;
-  const i=readInput(dt),run=!document.querySelector('.modal.on');if(run){subjects.forEach(sb=>sb.upd(t));scanNear();step(dt,i);scenTick(dt)}
+  const i=readInput(dt),run=!document.querySelector('.modal.on');if(run){subjects.forEach(sb=>sb.upd(t));scanNear();step(dt,i);scenTick(dt);logTick(dt)}
   drone.position.copy(S.p);drone.position.y+=.115;drone.rotation.y=S.yaw;body.rotation.x=-S.tp;body.rotation.z=-S.tr;
   const spin=S.armed?60:0;props.forEach((p,n)=>p.rotation.y+=spin*dt*(n%3?1:-1));
   sun.position.copy(S.p).addScaledVector(sunDir,200);sun.target.position.copy(S.p);
-  updCam(dt);try{hud(dt)}catch(e){console.error(e)}R.render(scene,cam);requestAnimationFrame(frame)}
+  updCam(dt);try{hud(dt)}catch(e){console.error(e)}R.render(scene,cam);if(wantShot){wantShot=false;grab()}requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 }
 </script>
