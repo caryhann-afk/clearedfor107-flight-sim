@@ -924,9 +924,19 @@ const stickerTex=(top,label)=>tex(256,256,(x)=>{x.fillStyle='#f6f6f6';x.fillRect
 const landTex=()=>tex(256,256,(x)=>{x.fillStyle='#3a3f46';x.fillRect(0,0,256,256);x.strokeStyle='#fff';x.lineWidth=6;x.beginPath();x.arc(128,128,64,0,7);x.stroke();
   x.fillStyle='#f6f6f6';x.beginPath();x.arc(128,128,30,0,7);x.fill();x.strokeStyle='#1fa64a';x.lineWidth=6;x.beginPath();x.arc(128,128,24,0,7);x.stroke();x.strokeStyle='#111';x.lineWidth=3;x.beginPath();x.arc(128,128,9,.4,2*Math.PI-.4);x.stroke()});
 function labelSprite(t){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex(64,32,(x)=>{x.fillStyle='rgba(0,0,0,.6)';x.fillRect(0,0,64,32);x.fillStyle='#fff';x.font='bold 20px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,32,17)})}));s.scale.set(.15,.075,1);return s}
-function mkBucket(p,ax,top,label){const g=new THREE.Group(),w=new THREE.Mesh(new THREE.CylinderGeometry(.135,.1,.25,28,1,true),mat(0xf2f2f2,{side:THREE.DoubleSide,roughness:.6}));w.position.y=.125;w.castShadow=true;
-  const b=new THREE.Mesh(new THREE.CircleGeometry(.1,32),mat(0xffffff,{map:stickerTex(top,label)}));b.rotation.x=-Math.PI/2;b.position.y=.002;g.add(w,b);
-  g.position.copy(p);g.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),ax);zg.add(g)}
+/* official NIST sticker artwork (Stickers for Omni Buckets, all white, 8 in, v2020B) in stickers/<id>.jpg; drawn fallback until it loads */
+const stkCache={};function stkTex(id,fb){if(stkCache[id])return stkCache[id];const t=fb||tex(16,16,x=>{x.fillStyle='#f6f6f6';x.fillRect(0,0,16,16)});
+  try{new THREE.TextureLoader().load('stickers/'+id+'.jpg',im=>{t.image=im.image;t.needsUpdate=true},undefined,()=>{})}catch(e){}return stkCache[id]=t}
+const glyphTex=ch=>tex(128,128,x=>{x.fillStyle='#f4f4f4';x.fillRect(0,0,128,128);x.fillStyle='#111';x.font='bold 104px Arial,Helvetica,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(ch,64,70)});
+const BR0=.1,BR1=.135,BH=.25,bR=y=>BR0+(BR1-BR0)*y/BH,SLOPE=Math.atan((BR1-BR0)/BH);
+/* a decal on the bucket wall: local angle a (0 = local +z), height y, inside or outside */
+function wallDecal(g,map,a,y,w,h,inside){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat(0xffffff,{map,roughness:.7}));const r=bR(y)+(inside?-.004:.004);
+  m.position.set(Math.sin(a)*r,y,Math.cos(a)*r);m.rotation.order='YXZ';m.rotation.y=a+(inside?Math.PI:0);m.rotation.x=inside?-SLOPE:SLOPE;g.add(m);return m}
+/* ax: bucket axis; up of the sticker: top bucket reads upright from the landing (north), angled buckets read upright as mounted */
+function mkBucket(p,ax,top,label){const g=new THREE.Group(),w=new THREE.Mesh(new THREE.CylinderGeometry(BR1,BR0,BH,28,1,true),mat(0xf2f2f2,{side:THREE.DoubleSide,roughness:.6}));w.position.y=BH/2;w.castShadow=true;
+  const b=new THREE.Mesh(new THREE.CircleGeometry(BR0,32),mat(0xffffff,{map:stkTex(label,stickerTex(top,label))}));b.rotation.x=-Math.PI/2;b.position.y=.002;g.add(w,b);
+  const Y=ax.clone().normalize(),U=top?new THREE.Vector3(0,0,-1):new THREE.Vector3(0,1,0).addScaledVector(Y,-Y.y).normalize(),Z=U.clone().negate(),X=new THREE.Vector3().crossVectors(Y,Z);
+  g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,Y,Z));g.position.copy(p);zg.add(g);return g}
 function mkTape(len){const L=len*.3048,y=z=>gh(0,z)+.02;const st=new THREE.Mesh(new THREE.PlaneGeometry(.03,L+SL),basic(0xffd23a));st.rotation.x=-Math.PI/2;st.position.set(0,y(0),-(L-SL)/2);zg.add(st);
   for(let f=5;f<=len;f+=5){const z=-f*.3048,big=f%10===0,t=new THREE.Mesh(new THREE.PlaneGeometry(big?.4:.22,.03),basic(0xffffff));t.rotation.x=-Math.PI/2;t.position.set(0,y(z)+.002,z);zg.add(t);
     if(big){const lb=new THREE.Mesh(new THREE.PlaneGeometry(.5,.22),basic(0xffffff,{map:tex(128,56,(x)=>{x.fillStyle='rgba(0,0,0,.55)';x.fillRect(0,0,128,56);x.fillStyle='#fff';x.font='bold 34px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(f+' ft',64,30)}),transparent:true}));
@@ -937,15 +947,19 @@ const markTxt=(x,z)=>{const m=Math.max(0,Math.round(-z*FT)),sd=Math.round(Math.a
 function mkLane(n){mkTape(n>3?9*laneFt:n*laneFt+2*laneFt);const T={},up=new THREE.Vector3(0,1,0),gp=gh(0,0);
   const plat=new THREE.Mesh(new THREE.BoxGeometry(1.22,.04,1.22),mat(0x3a3f46));plat.position.set(0,gp+.06,0);plat.receiveShadow=true;zg.add(plat);
   const top=new THREE.Mesh(new THREE.PlaneGeometry(1.2,1.2),mat(0xffffff,{map:landTex()}));top.rotation.x=-Math.PI/2;top.position.set(0,gp+.081,0);zg.add(top);
+  const lst=new THREE.Mesh(new THREE.CircleGeometry(.1016,40),mat(0xffffff,{map:stkTex('L')}));lst.rotation.x=-Math.PI/2;lst.position.set(0,gp+.083,0);zg.add(lst);
   T.L={id:'L',pos:new THREE.Vector3(0,gp+.082,0),axis:up.clone()};
   const wood=mat(0x9a7a52),metal=mat(0x6d737b,{metalness:.5,roughness:.5});
   for(let k=1;k<=n;k++){const z=-SL*(k>3?8:k),gy=gh(0,z);
     const post=new THREE.Mesh(new THREE.BoxGeometry(.089,.152,.089),wood);post.position.set(0,gy+.305-.076,z);post.castShadow=true;zg.add(post);
     [[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{const leg=new THREE.Mesh(new THREE.BoxGeometry(a?.038:.089,.305,a?.089:.038),wood);
       leg.position.set(a*.0636,gy+.1525,z+b*.0636);leg.castShadow=true;zg.add(leg)});
-    const tp=new THREE.Vector3(0,gy+.305,z);mkBucket(tp,up,true,String(k));T[String(k)]={id:String(k),pos:tp.clone(),axis:up.clone()};
+    const tp=new THREE.Vector3(0,gy+.305,z),tg=mkBucket(tp,up,true,String(k));
+    /* top bucket: stand number on the 4 inside walls, A B C D on the outside walls facing each angled bucket (A toward the landing) */
+    [['A',0],['B',-Math.PI/2],['C',Math.PI],['D',Math.PI/2]].forEach(([L,a])=>{wallDecal(tg,glyphTex(L),a,.175,.085,.085,false);wallDecal(tg,glyphTex(String(k)),a,.175,.085,.085,true)});T[String(k)]={id:String(k),pos:tp.clone(),axis:up.clone()};
     [['A',[0,0,1]],['B',[-1,0,0]],['C',[0,0,-1]],['D',[1,0,0]]].forEach(([L,h])=>{const dh=new THREE.Vector3(...h),ax=dh.clone().add(up).normalize(),p=new THREE.Vector3(0,gy+.165,z).addScaledVector(dh,.2),id=k+L;
-      mkBucket(p,ax,false,id);const sp=labelSprite(id);sp.position.copy(p).addScaledVector(dh,.3).add(new THREE.Vector3(0,.04,0));zg.add(sp);T[id]={id,pos:p.clone(),axis:ax}});
+      const bg=mkBucket(p,ax,false,id);T[id]={id,pos:p.clone(),axis:ax};
+      if(id==='1A'){wallDecal(bg,stkTex('P1'),Math.PI,.19,.085,.095,true);wallDecal(bg,stkTex('P2'),0,.15,.085,.095,false)}});
     const o={t:'b',x0:-.45,x1:.45,z0:z-.45,z1:z+.45,b:gy-1,top:gy+.585};obs.push(o);zObs.push(o)}
   pilotZ=SL;return T}
 /* NIST scoring: one image per bucket, only the first image is scored.
@@ -1100,14 +1114,6 @@ SCEN.push(
  scoring:SCORE(),
  setup(c){nistSetup(c,4,L2.orb)},
  tick(c,dt){nistRun(c,dt)},onShot:nistShot,skip(c){nistNext(c)}},
-{id:'nistrec',nist:true,title:'Level 2: Recon',level:'NIST-based · Level 2',mins:5,limit:300,manual:true,
- summary:'Recon test: five laps of straight and level, non-stop flight over the centerline from the launch platform to stand 4 and back at S altitude, aligning at each end. Follows the NIST Recon (PAY 5) scoresheet.',
- learn:'Smooth, steady flight down a long line at a constant height, stopping precisely at each end.',
- why:'Recon passes over a scene, a road or a search area are flown continuously. Accelerating, cruising and stopping on a mark are what this test measures.',
- steps:[...HOW,LANE4,'Each lap, at S altitude (10 ft standard):','Fly straight and level, non-stop, over the lane centerline to stand #4, then align with 4 (looking straight down).','Yaw counterclockwise 360° over stand #4, then align with 4 again.','Fly straight and level, non-stop, back over the centerline to the launch platform, then align with L (looking straight down).','Yaw clockwise 360° over the launch platform, then align with 1A.','Fly 5 laps (20 alignments), then land on the platform (not scored).'],
- scoring:SCORE(),
- setup(c){nistSetup(c,4,L2.rec)},
- tick(c,dt){nistRun(c,dt)},onShot:nistShot,skip(c){nistNext(c)}},
 {id:'nistinsp',nist:true,title:'Level 2: Inspect',level:'NIST-based · Level 2',mins:5,limit:300,manual:true,
  summary:'Inspect test: downward inspections of all four stands at ½(S) altitude, alternating leftward and rightward. Follows the NIST Inspect (PAY 4) scoresheet.',
  learn:'Slow, close-in flying with the camera pointed down, and circling a subject in both directions.',
@@ -1115,6 +1121,14 @@ SCEN.push(
  steps:[...HOW,LANE4,'Flown at ½(S) altitude (5 ft standard), ½(S) out from each bucket.','Alt ½(S) – leftward: 1, 1A, 1B, 1C, 1D.','Alt ½(S) – rightward: 2, 2A, 2D, 2C, 2B.','Alt ½(S) – leftward: 3, 3A, 3B, 3C, 3D.','Alt ½(S) – rightward: 4, 4A, 4D, 4C, 4B.','Then return to the launch platform and land (not scored).'],
  scoring:SCORE(),
  setup(c){nistSetup(c,4,L2.insp)},
+ tick(c,dt){nistRun(c,dt)},onShot:nistShot,skip(c){nistNext(c)}},
+{id:'nistrec',nist:true,title:'Level 2: Recon',level:'NIST-based · Level 2',mins:5,limit:300,manual:true,
+ summary:'Recon test: five laps of straight and level, non-stop flight over the centerline from the launch platform to stand 4 and back at S altitude, aligning at each end. Follows the NIST Recon (PAY 5) scoresheet.',
+ learn:'Smooth, steady flight down a long line at a constant height, stopping precisely at each end.',
+ why:'Recon passes over a scene, a road or a search area are flown continuously. Accelerating, cruising and stopping on a mark are what this test measures.',
+ steps:[...HOW,LANE4,'Each lap, at S altitude (10 ft standard):','Fly straight and level, non-stop, over the lane centerline to stand #4, then align with 4 (looking straight down).','Yaw counterclockwise 360° over stand #4, then align with 4 again.','Fly straight and level, non-stop, back over the centerline to the launch platform, then align with L (looking straight down).','Yaw clockwise 360° over the launch platform, then align with 1A.','Fly 5 laps (20 alignments), then land on the platform (not scored).'],
+ scoring:SCORE(),
+ setup(c){nistSetup(c,4,L2.rec)},
  tick(c,dt){nistRun(c,dt)},onShot:nistShot,skip(c){nistNext(c)}});
 
 function endScen(quiet){if(!cur)return;pilotZ=6;wind.mph=saved.wind;S.atti=false;cur=null;clearZone();document.body.classList.remove('scen','nist');placeMap();$('oH').style.display='none';$('oNext').style.display='none';if(!quiet)toast('Back to free flight')}
