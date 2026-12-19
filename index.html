@@ -291,6 +291,7 @@ button.x{min-width:40px;padding:0 10px}
   <p style="font-size:13px;color:var(--mute);margin:6px 0 0">Spacing between stands, also the flying height and standoff, for the Level 2 courses. Level 1 always uses the 10 ft lane, as NIST lists it. Takes effect the next time you start a NIST course.</p>
   <h3>Wind</h3>
   <div class="row"><span>Speed</span><input type="range" id="wind" min="0" max="25" step="1"><b id="windV">0 mph</b></div>
+  <p style="font-size:13px;color:var(--mute);margin:6px 0 0">The wind is variable: it gusts and lulls, and the speed you set is the strongest it gets.</p>
   <h3>Touch</h3>
   <label class="ck"><input type="checkbox" id="touchOn"> Show on-screen sticks</label>
   <div class="acts"><button class="pri" data-close>Done</button></div>
@@ -517,7 +518,8 @@ function step(dt,i){
     if(dir){const d=clearDist(dir[0],dir[1],30);S.obs=d;const allow=Math.sqrt(2*acc*.8*Math.max(0,d-2.5));
       if(sp>allow){tvx*=allow/sp;tvz*=allow/sp;if(!S.brk){S.brk=true;toast('Obstacle ahead. Braking','warn')}}else if(d>8)S.brk=false}
     probe.set(S.p.x,S.p.y-1.5,S.p.z);if(tvy<0&&hit(probe,near))tvy=0}
-  const g=.75+.25*Math.sin(t*.7)+.18*Math.sin(t*2.3+1),ws=wind.mph/MPH*g,wd=wind.dir+.25*Math.sin(t*.13),wx=Math.sin(wd)*ws,wz=Math.cos(wd)*ws;
+  /* variable wind: gusts and lulls between about 30% and 100% of the set speed, never above it; direction wanders about 20 deg */
+  const wn=.5+.5*(.45*Math.sin(t*.29+1.3)+.3*Math.sin(t*.77+4.1)+.25*Math.sin(t*1.73+2.2)),g=.3+.7*wn;wind.now=wind.mph*g;const ws=wind.mph/MPH*g,wd=wind.dir+.35*Math.sin(t*.11)*Math.sin(t*.037+.5),wx=Math.sin(wd)*ws,wz=Math.cos(wd)*ws;
   /* battery: drain grows with airspeed, so a headwind home costs more */
   const KB=100/(25*60),as=Math.hypot(S.v.x-wx,S.v.z-wz);S.bat=Math.max(0,S.bat-dt*KB*(air?1+as/25:.3));
   S.need=rthNeed(wx,wz);S.landNeed=landNeed();
@@ -529,7 +531,7 @@ function step(dt,i){
   const dvx=tvx-S.v.x,dvz=tvz-S.v.z,dm=Math.hypot(dvx,dvz),lim=acc*dt,f=dm>lim?lim/dm:1;
   const ax=dvx*f/dt,az=dvz*f/dt;S.v.x+=dvx*f;S.v.z+=dvz*f;S.v.y+=(tvy-S.v.y)*Math.min(1,dt*4);
   /* wind: GPS hold rejects most of it, gusts still nudge the drone */
-  const drift=air&&!S.atti?.03+.1*Math.max(0,Math.sin(t*1.7)):0;
+  const drift=air&&!S.atti?.03+.12*Math.max(0,(g-.6)/.4):0;
   S.p.x+=(S.v.x+wx*drift)*dt;S.p.z+=(S.v.z+wz*drift)*dt;S.p.y+=S.v.y*dt;
   /* tilt the body like a real quad: accel plus drag against the moving air */
   const axr=S.v.x-wx,azr=S.v.z-wz,c=.4,tp=Math.atan((ax*fx+az*fz+c*(axr*fx+azr*fz))/9.8),tr=Math.atan((ax*rx+az*rz+c*(axr*rx+azr*rz))/9.8);
@@ -857,23 +859,6 @@ function finish(pass,score,rows,tips,why){const c=cur;c.done=true;score=pass?Mat
 const landRows=(c)=>[['Time',mmss(c.t)],['Landing distance from the H',ft(c.touch.off)],['Descent speed at touchdown',mph(c.touch.vs)]];
 
 const SCEN=[
-{id:'hover',title:'Take off, hover and land',level:'Beginner',mins:2,limit:150,manual:true,
- summary:'Your first flight: lift off, hold a steady hover over the pad, and set it down gently.',
- learn:'How the left stick controls height, and how the drone holds its spot by itself in GPS mode.',
- why:'Every flight starts and ends here. Most real-world damage happens in the first and last 10 feet, close to people and the ground.',
- steps:['Press Take off (the up-arrow button, Space, or A on a controller). The drone climbs to about 4 ft and hovers.','Push the left stick up gently to climb to 15 ft. Watch H in the telemetry.','Use small right-stick taps to stay over the H. Hold for 5 seconds inside the green zone.','Pull the left stick down to descend. Slow down below 5 ft and land on the H.'],
- scoring:['How far you drift while hovering','How close to the center of the H you land','A gentle touchdown (under 3 mph down)','Finishing within about a minute'],
- setup(c){mkRing(0,0,0,2,0x47e07c);mkCyl(0,0,2,gh(0,0)+4.5,2,0x47e07c,.15);c.hold=0;c.dev=0;c.devT=0},
- tick(c,dt){const a=agl(),hd=Math.hypot(S.p.x,S.p.z);
-  if(c.step===0){say('Press Take off');prog('Height '+ft(a));if(a>.8)nextStep('Now climb to 15 ft')}
-  else if(c.step===1){const inz=hd<2&&a>3.5&&a<5.5;c.hold=inz?c.hold+dt:0;c.dev+=hd*dt;c.devT+=dt;
-    say(inz?'Hold it there... '+Math.ceil(5-c.hold)+' s':a<3.5?'Climb to 15 ft (left stick up)':a>5.5?'Too high. Ease down to 15 ft':'Move back over the H (right stick)');prog('Height '+ft(a)+' · '+ft(hd)+' off center');if(c.hold>=5)nextStep('Good hover. Now land on the H')}
-  else{say('Descend slowly and land on the H');prog('Height '+ft(a)+' · '+ft(hd)+' off center');
-    if(c.touch){const{off,vs}=c.touch,avg=c.dev/Math.max(1,c.devT),pass=off<1.5,tips=[];
-      tips.push(avg<.6?'Your hover was tight. Good stick control.':'You drifted while hovering. Use small, quick taps on the right stick instead of long pushes.');
-      tips.push(off<.5?'Your landing was right on the H.':'Line up over the H at about 5 ft, stop, then descend straight down.');
-      if(vs>1.3)tips.push('Touchdown was firm ('+mph(vs)+' down). Slow your descent below 5 ft.');
-      finish(pass,100-avg*10-off*12-(vs>1.3?15:0)-Math.max(0,c.t-60)*.4,[...landRows(c),['Average drift while hovering',ft(avg)]],tips,pass?'':'You landed off the pad.')}}}},
 {id:'square',title:'Fly a square',level:'Beginner',mins:3,limit:240,manual:true,
  summary:'Fly through four gates around a square, turning so the nose always points the way you are going.',
  learn:'Using the right stick to move and the left stick to turn, like driving the drone around a corner.',
@@ -903,18 +888,6 @@ const SCEN=[
     if(c.touch){const avg=c.altDev/Math.max(1,c.altT),pass=c.touch.off<2;
       finish(pass,100-c.miss*6-c.offT*2-avg*5-Math.max(0,c.t-120)*.3-c.touch.off*5,[...landRows(c),['Gates missed',c.miss],['Time with the nose off the pole',Math.round(c.offT)+' s']],
       [c.offT>5?'The nose wandered off the pole. Small, steady left-stick yaw while you roll sideways keeps it on.':'You kept the nose on the pole. Good orientation control.','Flying backwards is where most orientation crashes happen. Always know what is behind the drone before you pull back.'],pass?'':'You landed off the pad.')}}}},
-{id:'nosein',title:'Nose-in return',level:'Intermediate',mins:3,limit:200,manual:true,
- summary:'The drone starts 200 ft out, facing you. Fly it back through three gates and land, keeping the nose pointed at you.',
- learn:'Reversed controls: when the drone faces you, pushing the right stick right moves it to your left.',
- why:'Coming back to land often puts the drone nose-in. Mixing up left and right close to people and obstacles is a classic way to crash.',
- steps:['You start in the air, 200 ft out, with the drone facing you. The view switches to the pad so you see it the way a pilot on the ground would.','Push the right stick forward to fly toward yourself.','To move the drone to your left, push the right stick right. Left and right are reversed.','Fly through the three gates in order, keeping the nose pointed at you.','Land on the H.'],
- scoring:['Gates missed','Time with the nose more than 35° away from you','Landing on the H','Time'],
- setup(c){placeDrone(0,gh(0,-60)+6,-60,Math.PI);setView(2);setGates([[0,-45],[-6,-30],[5,-15]].map(g=>mkGate(g[0],gh(g[0],g[1])+6,g[1],0)));c.offT=0;c.step=1},
- tick(c,dt){const e=headErr(0,0);if(!onGround()&&Math.hypot(S.p.x,S.p.z)>4&&e>35)c.offT+=dt;
-  if(c.step===1){say(e>35?'Turn the nose back toward you':'Fly through gate '+(c.gi+1)+' (nose toward you)');prog('Gate '+(c.gi+1)+' of 3 · '+ft(Math.hypot(S.p.x,S.p.z))+' out');if(gatesRun())nextStep()}
-  else{say('Land on the H');prog(ft(Math.hypot(S.p.x,S.p.z))+' from the H');
-    if(c.touch){const pass=c.touch.off<2;finish(pass,100-c.miss*7-c.offT*2-Math.max(0,c.t-70)*.3-c.touch.off*5,[...landRows(c),['Gates missed',c.miss],['Time with the nose turned away',Math.round(c.offT)+' s']],
-      ['Trick: imagine the sticks control the drone from its point of view, not yours.','If you get confused, stop (let go of the sticks), turn the drone until it faces away from you, and continue.'],pass?'':'You landed off the pad.')}}}},
 {id:'poi',title:'Orbit a point of interest',level:'Intermediate',mins:3,limit:200,manual:true,
  summary:'Circle the striped pole once, 25 to 40 ft away, while keeping the camera pointed at it.',
  learn:'Combining turning and sliding: the left stick turns the nose while the right stick slides the drone around the subject.',
