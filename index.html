@@ -913,18 +913,6 @@ const SCEN=[
     if(Math.hypot(S.p.x-b.x,S.p.z-b.z)<3.2){b.m.visible=false;c.bi++;const n=c.bs[c.bi];if(n){n.m.visible=true;toast('Beacon '+c.bi+' of 9')}
       else finish(true,100-(c.altBad||0)*2-Math.max(0,c.t-70)*.4,[['Time',mmss(c.t)],['Time outside 15 to 30 ft',Math.round(c.altBad||0)+' s']],
         [(c.altBad||0)>3?'Your height drifted during turns. Let go of the left stick while you turn.':'You held your height well through the turns.',c.t>90?'Link the beacons into one smooth curve. Look one beacon ahead.':'Good pace. Try it in the camera view for an extra challenge.'])}}}},
-{id:'lowbat',title:'Low battery: get it home',level:'Advanced',mins:4,limit:300,manual:false,wind:14,
- summary:'You are 780 ft out with a headwind home and barely enough battery. Land on the pad before the battery forces a landing.',
- learn:'Planning a return with the battery you have: a direct route, no unnecessary climbing, and when to use Return to Home.',
- why:'Battery and wind planning are Part 107 knowledge-test topics and a leading cause of lost drones. A headwind on the way home is what catches pilots out.',
- steps:['You start in the air, 780 ft from home, with a 14 mph wind blowing away from home.','Look at the battery bar. The yellow mark shows what a return needs. You have only a little more than that.','Turn toward home (the H on the map and compass) and fly straight back. Avoid climbing.','You can press Return home, but it climbs to 100 ft first when you are far away, which costs battery.','Land on the H before the battery drops to the red mark. At the red mark the drone lands wherever it is.'],
- scoring:['Landing on the H','Battery left at landing'],
- setup(c){const x=-200,z=-130;wind.dir=Math.atan2(x,z);placeDrone(x,gh(x,z)+35,z,Math.atan2(-(0-x),-(0-z)));const ws=wind.mph/MPH*.9;S.bat=rthNeed(Math.sin(wind.dir)*ws,Math.cos(wind.dir)*ws)+7;S.smart=true;S.low=true;c.wasAir=true;c.step=1},
- tick(c,dt){const d=Math.hypot(S.p.x,S.p.z);say(S.auto==='land'&&S.bat<=S.landNeed?'Forced landing. Battery critical':'Fly home and land on the H');prog('Battery '+Math.ceil(S.bat)+'% · return needs about '+Math.ceil(S.need)+'% · '+ft(d)+' to go');
-  if(c.touch){const pass=c.touch.off<2.5;if(pass)finish(true,70+(S.bat-8)*3-c.touch.off*4,[['Time',mmss(c.t)],['Battery left',Math.ceil(S.bat)+'%'],['Landing distance from the H',ft(c.touch.off)]],
-     ['You made it home with '+Math.ceil(S.bat)+'% left.','Flying straight home at a steady speed uses less battery than zigzagging or climbing.','Return to Home climbs to 100 ft first when you are far away. With a low battery and a clear path, flying home yourself can save that climb.']);
-   else finish(false,0,[['Time',mmss(c.t)],['Landed this far from the H',ft(c.touch.off)],['Battery left',Math.ceil(S.bat)+'%']],
-     ['Head straight home as soon as the battery gets close to the yellow mark.','If the drone drifted out easily, expect a headwind coming back. Plan for it before you fly out.','In real flying, land somewhere safe nearby rather than risk a forced landing over people or water.'],'You did not make it back to the pad.')}}}
 ];
 /* ---------- NIST-based courses (built to the NIST open test lane fabrication guide) ---------- */
 const NB='Based on publicly available NIST sUAS standard test methods. ClearedFor107 is not affiliated with, endorsed by or certified by the National Institute of Standards and Technology (NIST). Results are for practice only and are not an official NIST evaluation or credential.';
