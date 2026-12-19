@@ -888,21 +888,21 @@ const SCEN=[
   else{say('Land on the H');prog(ft(Math.hypot(S.p.x,S.p.z))+' from the H');
     if(c.touch){const avg=c.altDev/Math.max(1,c.altT),pass=c.touch.off<2;
       finish(pass,100-c.miss*6-c.noseBad*6-avg*5-Math.max(0,c.t-90)*.3-c.touch.off*5,[...landRows(c),['Gates missed',c.miss],['Gates with the nose off course',c.noseBad],['Average height error',ft(avg)]],
-      [c.noseBad?'Finish each turn before you reach the gate so the nose is lined up.':'Your turns were clean.',avg>1?'Your height wandered. Let go of the left stick once you reach 20 ft; the drone holds height by itself.':'You held your height well.','Next, try the orientation square, where the nose stays north the whole time.'],pass?'':'You landed off the pad.')}}}},
-{id:'north',title:'Orientation square: nose north',level:'Intermediate',mins:3,limit:270,manual:true,
- summary:'Fly the same square without turning. The nose stays pointed north, so you fly sideways and backwards.',
- learn:'Flying by the drone\'s orientation instead of your own. The right stick means something different when the drone is not facing away from you.',
- why:'On real jobs you often keep the camera on a subject while moving sideways or backing up. Pilots who lose orientation are the ones who back into trees.',
- steps:['Take off and climb to about 20 ft. Do not turn with the left stick for the rest of the flight.','Gate 1 is straight ahead: fly forward.','Gate 2 is to the right: push the right stick right to slide sideways.','Gate 3 is behind you: pull the right stick back to fly backwards. Check the map or the chase view to see what is behind the drone.','Gate 4 is to the left: slide left, then land on the H.','If the nose drifts more than 30° off north, a warning appears. Turn back gently.'],
- scoring:['Gates missed','Time with the nose more than 30° off north','Holding about 20 ft','Landing on the H','Time'],
- setup(c){const y=x=>gh(x[0],x[1])+6;setGates([[0,-25,Math.PI],[15,-40,Math.PI/2],[30,-25,0],[15,-10,-Math.PI/2]].map(g=>mkGate(g[0],y(g),g[1],g[2])));c.offT=0},
- tick(c,dt){const a=agl(),e=Math.abs(wrap(S.yaw))/D;altTrack(c,dt,4.5,7.6);if(!onGround()&&e>30)c.offT+=dt;
+      [c.noseBad?'Finish each turn before you reach the gate so the nose is lined up.':'Your turns were clean.',avg>1?'Your height wandered. Let go of the left stick once you reach 20 ft; the drone holds height by itself.':'You held your height well.','Next, try the orientation square, where the nose stays on the pole in the middle the whole time.'],pass?'':'You landed off the pad.')}}}},
+{id:'north',title:'Orientation square: nose in',level:'Intermediate',mins:3,limit:270,manual:true,
+ summary:'Fly the same square with the nose always pointed at the pole in the middle of the square, so you fly sideways and backwards while turning.',
+ learn:'Flying by the drone\'s orientation instead of your own, and blending yaw with sideways flight. The right stick means something different on every side of the square.',
+ why:'On real jobs you keep the camera on a subject while you move around it: a tower, a roof, a vehicle. Pilots who lose orientation are the ones who back into trees.',
+ steps:['Take off and climb to about 20 ft. The striped pole marks the middle of the square.','Yaw right until the nose points at the pole, then keep it there for the whole flight.','Gate 1 is ahead and left of the pole: fly toward it with the nose still on the pole.','Gate 2 is past the pole: roll sideways around the square, yawing as you go so the nose stays on the pole.','Gate 3 is on the far side, then gate 4 is back toward you: you will be flying backwards and sideways. Check the map or the chase view to see what is behind the drone.','After gate 4, land on the H.','If the nose drifts more than 30° off the pole, a warning appears. Yaw back gently.'],
+ scoring:['Gates missed','Time with the nose more than 30° off the pole','Holding about 20 ft','Landing on the H','Time'],
+ setup(c){const y=x=>gh(x[0],x[1])+6;setGates([[0,-25,Math.PI],[15,-40,Math.PI/2],[30,-25,0],[15,-10,-Math.PI/2]].map(g=>mkGate(g[0],y(g),g[1],g[2])));mkPole(15,-25);c.offT=0},
+ tick(c,dt){const a=agl(),e=Math.abs(wrap(Math.atan2(-(15-S.p.x),-(-25-S.p.z))-S.yaw))/D;altTrack(c,dt,4.5,7.6);const near=Math.hypot(15-S.p.x,-25-S.p.z)<22;if(!onGround()&&c.step===1&&near&&e>30)c.offT+=dt;
   if(c.step===0){say('Take off and climb to 20 ft');prog('Height '+ft(a));if(a>.8)nextStep()}
-  else if(c.step===1){say(e>30?'Nose is '+Math.round(e)+'° off north. Turn back':'Fly through gate '+(c.gi+1)+' without turning');prog('Gate '+(c.gi+1)+' of 4 · nose '+Math.round(e)+'° off north');if(gatesRun())nextStep()}
+  else if(c.step===1){say(e>30?(near?'Nose is '+Math.round(e)+'° off the pole. Yaw back toward it':'Yaw until the nose points at the pole, then fly to gate 1'):'Fly through gate '+(c.gi+1)+' with the nose on the pole');prog('Gate '+(c.gi+1)+' of 4 · nose '+Math.round(e)+'° off the pole');if(gatesRun())nextStep()}
   else{say('Land on the H');prog(ft(Math.hypot(S.p.x,S.p.z))+' from the H');
     if(c.touch){const avg=c.altDev/Math.max(1,c.altT),pass=c.touch.off<2;
-      finish(pass,100-c.miss*6-c.offT*2-avg*5-Math.max(0,c.t-120)*.3-c.touch.off*5,[...landRows(c),['Gates missed',c.miss],['Time with the nose off north',Math.round(c.offT)+' s']],
-      [c.offT>5?'The nose wandered. Keep your thumb off the left stick sideways, and use only up and down for height.':'You kept the nose north. Good orientation control.','Flying backwards is where most orientation crashes happen. Always know what is behind the drone before you pull back.'],pass?'':'You landed off the pad.')}}}},
+      finish(pass,100-c.miss*6-c.offT*2-avg*5-Math.max(0,c.t-120)*.3-c.touch.off*5,[...landRows(c),['Gates missed',c.miss],['Time with the nose off the pole',Math.round(c.offT)+' s']],
+      [c.offT>5?'The nose wandered off the pole. Small, steady left-stick yaw while you roll sideways keeps it on.':'You kept the nose on the pole. Good orientation control.','Flying backwards is where most orientation crashes happen. Always know what is behind the drone before you pull back.'],pass?'':'You landed off the pad.')}}}},
 {id:'nosein',title:'Nose-in return',level:'Intermediate',mins:3,limit:200,manual:true,
  summary:'The drone starts 200 ft out, facing you. Fly it back through three gates and land, keeping the nose pointed at you.',
  learn:'Reversed controls: when the drone faces you, pushing the right stick right moves it to your left.',
