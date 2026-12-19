@@ -287,8 +287,8 @@ button.x{min-width:40px;padding:0 10px}
     <label class="ck"><input type="checkbox" id="hintsOn"> Alignment hints in NIST-based courses</label>
     <label class="ck"><input type="checkbox" id="nistTime"> NIST trial time limits (clock starts at takeoff)</label>
   <h3>NIST lane spacing</h3>
-  <div class="seg" id="segL"><button data-l="10">10 ft (standard)</button><button data-l="20">20 ft (large drones)</button><button data-l="30">30 ft</button></div>
-  <p style="font-size:13px;color:var(--mute);margin:6px 0 0">Spacing between stands, also the flying height and standoff, for the Level 2 courses. Level 1 always uses the 10 ft lane, as NIST lists it. Takes effect the next time you start a NIST course.</p>
+  <div class="seg" id="segL"><button data-l="5">5 ft (1.5 m)</button><button data-l="10">10 ft (3 m)</button><button data-l="20">20 ft (6 m)</button></div>
+  <p style="font-size:13px;color:var(--mute);margin:6px 0 0">Lane spacing (S): the distance between stands, which is also the flying height and standoff. The NIST Level 1 form lists 5, 10 and 20 ft; the Level 1 setup uses 5 ft with 4 in buckets. Takes effect the next time you start a NIST course.</p>
   <h3>Wind</h3>
   <div class="row"><span>Speed</span><input type="range" id="wind" min="0" max="25" step="1"><b id="windV">0 mph</b></div>
   <p style="font-size:13px;color:var(--mute);margin:6px 0 0">The wind is variable: it gusts and lulls, and the speed you set is the strongest it gets.</p>
@@ -701,7 +701,7 @@ const sensUI=()=>{$('sensS').value=sens.s;$('sensSV').textContent=sens.s+'%';$('
 const setSens=(k,v)=>{v=Math.max(k==='s'?20:5,Math.min(100,Math.round(v/5)*5));sens[k]=v;store.set(k==='s'?'sensS':'sensG2',v);sensUI()};
 $('sensS').oninput=e=>setSens('s',+e.target.value);$('sensG').oninput=e=>setSens('g',+e.target.value);
 document.querySelectorAll('[data-sv]').forEach(b=>b.onclick=()=>setSens(b.dataset.sv,sens[b.dataset.sv]+(+b.dataset.d)));
-const segL=()=>document.querySelectorAll('#segL button').forEach(b=>b.classList.toggle('on',+b.dataset.l===store.get('lane',10)));segL();
+const segL=()=>document.querySelectorAll('#segL button').forEach(b=>b.classList.toggle('on',+b.dataset.l===laneSet()));segL();
 document.querySelectorAll('#segL button').forEach(b=>b.onclick=()=>{store.set('lane',+b.dataset.l);segL();toast('NIST lane spacing: '+b.dataset.l+' ft')});
 $('nistTime').checked=store.get('nistTime',true);$('nistTime').onchange=e=>store.set('nistTime',e.target.checked);$('hintsOn').checked=hintsOn;$('hintsOn').onchange=e=>{hintsOn=e.target.checked;store.set('hints',hintsOn)};
 $('wind').value=wind.mph;$('windV').textContent=wind.mph+' mph';
@@ -916,7 +916,8 @@ const SCEN=[
 ];
 /* ---------- NIST-based courses (built to the NIST open test lane fabrication guide) ---------- */
 const NB='Based on publicly available NIST sUAS standard test methods. ClearedFor107 is not affiliated with, endorsed by or certified by the National Institute of Standards and Technology (NIST). Results are for practice only and are not an official NIST evaluation or credential.';
-let zObs=[],laneFt=store.get('lane',10),SL=laneFt*.3048;
+function laneSet(){const v=store.get('lane',5);return[5,10,20].includes(v)?v:5}
+let zObs=[],laneFt=laneSet(),SL=laneFt*.3048,BS=laneFt===5?.5:1;
 const stickerTex=(top,label)=>tex(256,256,(x)=>{x.fillStyle='#f6f6f6';x.fillRect(0,0,256,256);x.strokeStyle='#1fa64a';x.lineWidth=20;x.beginPath();x.arc(128,128,106,0,7);x.stroke();
   x.strokeStyle='#222';x.lineWidth=4;[80,58].forEach(r=>{x.beginPath();x.arc(128,128,r,0,7);x.stroke()});x.fillStyle='#111';x.strokeStyle='#111';
   if(top){x.font='bold 96px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(label,128,134)}
@@ -936,7 +937,7 @@ function wallDecal(g,map,a,y,w,h,inside){const m=new THREE.Mesh(new THREE.PlaneG
 function mkBucket(p,ax,top,label){const g=new THREE.Group(),w=new THREE.Mesh(new THREE.CylinderGeometry(BR1,BR0,BH,28,1,true),mat(0xf2f2f2,{side:THREE.DoubleSide,roughness:.6}));w.position.y=BH/2;w.castShadow=true;
   const b=new THREE.Mesh(new THREE.CircleGeometry(BR0,32),mat(0xffffff,{map:stkTex(label,stickerTex(top,label))}));b.rotation.x=-Math.PI/2;b.position.y=.002;g.add(w,b);
   const Y=ax.clone().normalize(),U=top?new THREE.Vector3(0,0,-1):new THREE.Vector3(0,1,0).addScaledVector(Y,-Y.y).normalize(),Z=U.clone().negate(),X=new THREE.Vector3().crossVectors(Y,Z);
-  g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,Y,Z));g.position.copy(p);zg.add(g);return g}
+  g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,Y,Z));g.position.copy(p);g.scale.setScalar(BS);zg.add(g);return g}
 function mkTape(len){const L=len*.3048,y=z=>gh(0,z)+.02;const st=new THREE.Mesh(new THREE.PlaneGeometry(.03,L+SL),basic(0xffd23a));st.rotation.x=-Math.PI/2;st.position.set(0,y(0),-(L-SL)/2);zg.add(st);
   for(let f=5;f<=len;f+=5){const z=-f*.3048,big=f%10===0,t=new THREE.Mesh(new THREE.PlaneGeometry(big?.4:.22,.03),basic(0xffffff));t.rotation.x=-Math.PI/2;t.position.set(0,y(z)+.002,z);zg.add(t);
     if(big){const lb=new THREE.Mesh(new THREE.PlaneGeometry(.5,.22),basic(0xffffff,{map:tex(128,56,(x)=>{x.fillStyle='rgba(0,0,0,.55)';x.fillRect(0,0,128,56);x.fillStyle='#fff';x.font='bold 34px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(f+' ft',64,30)}),transparent:true}));
@@ -951,16 +952,16 @@ function mkLane(n){mkTape(n>3?9*laneFt:n*laneFt+2*laneFt);const T={},up=new THRE
   T.L={id:'L',pos:new THREE.Vector3(0,gp+.082,0),axis:up.clone()};
   const wood=mat(0x9a7a52),metal=mat(0x6d737b,{metalness:.5,roughness:.5});
   for(let k=1;k<=n;k++){const z=-SL*(k>3?8:k),gy=gh(0,z);
-    const post=new THREE.Mesh(new THREE.BoxGeometry(.089,.152,.089),wood);post.position.set(0,gy+.305-.076,z);post.castShadow=true;zg.add(post);
+    const post=new THREE.Mesh(new THREE.BoxGeometry(.089,.152,.089),wood);post.position.set(0,gy+(.305-.076)*BS,z);post.scale.setScalar(BS);post.castShadow=true;zg.add(post);
     [[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{const leg=new THREE.Mesh(new THREE.BoxGeometry(a?.038:.089,.305,a?.089:.038),wood);
-      leg.position.set(a*.0636,gy+.1525,z+b*.0636);leg.castShadow=true;zg.add(leg)});
-    const tp=new THREE.Vector3(0,gy+.305,z),tg=mkBucket(tp,up,true,String(k));
+      leg.position.set(a*.0636*BS,gy+.1525*BS,z+b*.0636*BS);leg.scale.setScalar(BS);leg.castShadow=true;zg.add(leg)});
+    const tp=new THREE.Vector3(0,gy+.305*BS,z),tg=mkBucket(tp,up,true,String(k));
     /* top bucket: stand number on the 4 inside walls, A B C D on the outside walls facing each angled bucket (A toward the landing) */
     [['A',0],['B',-Math.PI/2],['C',Math.PI],['D',Math.PI/2]].forEach(([L,a])=>{wallDecal(tg,glyphTex(L),a,.175,.085,.085,false);wallDecal(tg,glyphTex(String(k)),a,.175,.085,.085,true)});T[String(k)]={id:String(k),pos:tp.clone(),axis:up.clone()};
-    [['A',[0,0,1]],['B',[-1,0,0]],['C',[0,0,-1]],['D',[1,0,0]]].forEach(([L,h])=>{const dh=new THREE.Vector3(...h),ax=dh.clone().add(up).normalize(),p=new THREE.Vector3(0,gy+.165,z).addScaledVector(dh,.2),id=k+L;
+    [['A',[0,0,1]],['B',[-1,0,0]],['C',[0,0,-1]],['D',[1,0,0]]].forEach(([L,h])=>{const dh=new THREE.Vector3(...h),ax=dh.clone().add(up).normalize(),p=new THREE.Vector3(0,gy+.165*BS,z).addScaledVector(dh,.2*BS),id=k+L;
       const bg=mkBucket(p,ax,false,id);T[id]={id,pos:p.clone(),axis:ax};
       if(id==='1A'){wallDecal(bg,stkTex('P1'),Math.PI,.19,.085,.095,true);wallDecal(bg,stkTex('P2'),0,.15,.085,.095,false)}});
-    const o={t:'b',x0:-.45,x1:.45,z0:z-.45,z1:z+.45,b:gy-1,top:gy+.585};obs.push(o);zObs.push(o)}
+    const o={t:'b',x0:-.45*BS,x1:.45*BS,z0:z-.45*BS,z1:z+.45*BS,b:gy-1,top:gy+.585*BS};obs.push(o);zObs.push(o)}
   pilotZ=SL;return T}
 /* NIST scoring: one image per bucket, only the first image is scored.
    Level 2: unbroken ring 5, broken ring 1, no ring 0. Level 1 (Basic Proficiency): 1 point when the ring is completely visible.
@@ -1031,11 +1032,11 @@ function ms(c,o){const z=-(o.z/10)*SL,x=(o.x||0)*SL,P=new THREE.Vector3(x,gh(x,z
   const T={k:'shot',n:o.n,P,yaw:f[0],face:f[1],tg:o.tg,gims,sc:{},bi:0,say:o.say,orbit:o.orbit||0,ctr:o.ctr,yawLast:o.yawLast||0,ns:!!o.ns};
   if(o.pre){T.pre=o.pre==='left'?1:-1;T.preTxt=o.pre==='left'?'leftward (counterclockwise) 360°':'rightward (clockwise) 360°'}return T}
 const landStep=(n,max,mid,say)=>({k:'land',n,max,mid,say:say||(max?'Land in the circle (one or more legs) – worth '+max/5+(max>5?' alignments':' alignment'):'Return to the launch platform and land (not scored)')});
-function nistSetup(c,n,build,l1){laneFt=l1?10:store.get('lane',10);SL=laneFt*.3048;c.T=mkLane(n);setView(1);S.gim=0;c.l1=!!l1;c.tasks=build(c);if(l1)c.tasks.forEach(T=>T.l1=true);c.ti=0;c.hold=0;c.rot=0;c.ly=S.yaw;c.started=false}
+function nistSetup(c,n,build,l1){laneFt=laneSet();SL=laneFt*.3048;BS=laneFt===5?.5:1;c.T=mkLane(n);setView(1);S.gim=0;c.l1=!!l1;c.tasks=build(c);if(l1)c.tasks.forEach(T=>T.l1=true);c.ti=0;c.hold=0;c.rot=0;c.ly=S.yaw;c.started=false}
 const HOW=['How it works: with hints on (Settings), the panel on the left tells you one thing to do at a time. With hints off it shows only the NIST step. When it says “Take the photo”, press the shutter.','Fly every move with the camera at -45°. The buckets are tilted 45°, so a bucket sits in the crosshair only when you are exactly as far from it as you are high. Then tilt to the bucket you are photographing (-90° for a top bucket or the landing target).'];
 const SCORE=(land,n)=>['Align with each bucket to capture a single image of the inscribed alignment ring. Only the first image is scored: unbroken ring 5 points, broken ring 1 point, no ring 0.',...(land?[land]:[]),(n||20)+' alignments per flight path'+(land?' plus the landing points':'')+', up to 100 points.','NIST trial time: typically 5 minutes per flight path, starting at takeoff; NIST lets each organization set its own time limits and passing scores (you can turn the limit off in Settings for untimed practice).','ClearedFor107 practice pass mark: 70 of 100 points. This is not a NIST passing score.','Zoom is not allowed.'];
 const SCORE1=['Align with each bucket to capture a single image of the inscribed green ring. Aligned when the ring is completely visible: 1 point. A broken or missing ring scores 0. Only the first image is scored.','Landings: one or more legs in the 12 in radius circle. Step 10 is worth 2 points, steps 20 and 30 are worth 1 point each.','36 alignments plus 4 landing points: 40 points in all.','NIST time limit: 10 minutes for the whole form, starting at takeoff (you can turn the limit off in Settings for untimed practice).','NIST leaves the minimum passing score blank for each organization to set. ClearedFor107 practice pass mark: 28 of 40 (70%).','Zoom is not allowed.'];
-const LANE3='Level 1 short open lane: launch/land platform (48 in, with a 12 in radius circle) on the centerline measuring tape, then omni bucket stands 1, 2 and 3 at 10 ft spacing. Level 1 always uses the 10 ft lane, with no stand 4. Each stand has a numbered top bucket and four 45° buckets: A always points toward the platform, then B, C, D clockwise seen from above (B on your left, C away, D on your right). You fly from the flight line S behind the platform.';
+const LANE3='Level 1 open lane setup: using 10 cm (4 in) buckets, open stands 1, 2 and 3 with a 1.5 m (5 ft) spacing. Area required: 6 x spacing long x 6 x spacing wide x 2.6 x spacing high. The launch/land platform has a 12 in radius circle and sits S in front of stand 1 on the centerline measuring tape, and you fly from S behind the platform. Each stand has a numbered top bucket and four 45° buckets: A always points toward the platform, then B, C and D clockwise seen from above (B on your left, C away, D on your right). The form also allows 10 ft and 20 ft spacing (Settings).';
 const LANE4='Level 2 full open lane: launch/land platform, stands 1, 2 and 3 at S spacing, and stand 4 a further 5(S) past stand 3 (80 ft from the platform at a 10 ft lane). S is the lane spacing (Settings). A buckets always point toward the platform.';
 const cap=s=>s.charAt(0)+s.slice(1).toLowerCase().replace(/#(\d)/g,'#$1').replace(/\b(\d)([a-d])\b/g,(m,a,b)=>a+b.toUpperCase()).replace(/\bl\b/g,'L').replace(/ 2\(s\)/g,' 2(S)').replace(/\(s\)/g,'(S)');
 const POS=[['LAUNCH AND HOVER OVER STAND #1 TO ALIGN WITH 1 & 2A',{z:10,h:1,face:'stands',tg:['1','2A']}],
@@ -1075,7 +1076,23 @@ const L2NAMES=[['pos','Position'],['trav','Traverse'],['orb','Orbit'],['insp','I
 /* all five trials in sequence: steps numbered in one run, each tagged with its trial for the results */
 const L2ALL=c=>{const out=[];L2NAMES.forEach(([k,nm])=>L2[k](c).forEach(T=>{T.tr=nm;T.say=nm+': '+T.say;out.push(T)}));out.forEach((T,i)=>T.n=i+1);return out};
 SCEN.push(
-{id:'nistl1',nist:true,l1:true,title:'Level 1: Basic Proficiency',level:'NIST-based · Level 1 · Open Test Lane',mins:10,limit:600,manual:true,
+{id:'nistl1pos',nist:true,l1:true,title:'Level 1: Position (MAN/PAY 1)',level:'NIST-based · Level 1 · Basic Proficiency',mins:5,limit:300,manual:true,
+ summary:'Position test, flying along the centerline (NIST Level 1 form, steps 1 to 10): launch and hover, yaw leftward and rightward 360°, climb and descend vertically, pitch forward and backward over stands 1 and 2, then land in the circle. 5 minutes. 20 alignment points.',
+ learn:'Precise positioning. The spot you hover over does the aligning: in the right place at the right height, the buckets line up on their own.',
+ why:'Level 1 is NIST’s Basic Proficiency/Safety Checkride: quick trials of positive aircraft control for novices and recreational pilots. Position is the first of its two flight paths.',
+ steps:[...HOW,LANE3,'Position test – flying along centerline, as the NIST Level 1 form lists it (S altitude and 2(S) altitude):',...POS.map((s,i)=>(i+1)+'. '+cap(s[0])),'10. Land in circle (one or more legs) – worth 2 points.'],
+ scoring:[SCORE1[0],'Landing: one or more legs in the 12 in radius circle, worth 2 points.','18 alignments plus 2 landing points: 20 points.','NIST time: 5 minutes, starting at takeoff (you can turn the limit off in Settings for untimed practice).','NIST leaves the minimum passing score blank for each organization to set. ClearedFor107 practice pass mark: 14 of 20 (70%).','Zoom is not allowed.'],
+ setup(c){nistSetup(c,3,c=>[...build(c,POS,1),landStep(10,2,false,'Land in the circle with one or more legs – worth 2 points')],true)},
+ tick(c,dt){nistRun(c,dt)},onShot:nistShot,skip(c){nistNext(c)}},
+{id:'nistl1trav',nist:true,l1:true,title:'Level 1: Traverse (MAN/PAY 2)',level:'NIST-based · Level 1 · Basic Proficiency',mins:5,limit:300,manual:true,
+ summary:'Traverse test, flying leftward (steps 11 to 20) and flying rightward (steps 21 to 30) of the NIST Level 1 form: sideways ovals around stands 1 to 3 at S distance and altitude, orbiting 90° around stands 1 and 3 and rolling between them, landing in the circle after each direction. 5 minutes. 20 alignment points.',
+ learn:'Flying sideways with the camera on the structure, orbiting around the ends, and keeping your orientation in both directions.',
+ why:'Level 1 is NIST’s Basic Proficiency/Safety Checkride: quick trials of positive aircraft control for novices and recreational pilots. Traverse is the second of its two flight paths.',
+ steps:[...HOW,LANE3,'Traverse test – flying leftward:',...TRV(1).map((s,i)=>(11+i)+'. '+cap(s[0])),'20. Land in circle (one or more legs) – worth 1 point.','Traverse test – flying rightward (launch again):',...TRV(-1).map((s,i)=>(21+i)+'. '+cap(s[0])),'30. Land in circle (one or more legs) – worth 1 point.'],
+ scoring:[SCORE1[0],'Landings: one or more legs in the 12 in radius circle. Steps 20 and 30 are worth 1 point each.','18 alignments plus 2 landing points: 20 points.','NIST time: 5 minutes, starting at takeoff (you can turn the limit off in Settings for untimed practice).','NIST leaves the minimum passing score blank for each organization to set. ClearedFor107 practice pass mark: 14 of 20 (70%).','Zoom is not allowed.'],
+ setup(c){const L=(n)=>landStep(n,1,true,'Land in the circle with one or more legs – worth 1 point');nistSetup(c,3,c=>[...build(c,TRV(1),11),L(20),...build(c,TRV(-1),21),L(30)],true)},
+ tick(c,dt){nistRun(c,dt)},onShot:nistShot,skip(c){nistNext(c)}},
+{id:'nistl1',nist:true,hide:true,l1:true,title:'Level 1: Basic Proficiency',level:'NIST-based · Level 1 · Open Test Lane',mins:10,limit:600,manual:true,
  summary:'Basic Proficiency/Safety Checkride. Evaluate positive aircraft control in quick trials for novices and recreational pilots using the first 2 of 5 flight paths: Position (MAN/PAY 1) and Traverse (MAN/PAY 2). 10 minutes (5 minutes each). 40 Alignment Points.',
  learn:'Precise positioning along the centerline, then flying sideways around the stands in both directions, landing in the circle three times.',
  why:'Level 1 is NIST’s basic proficiency check for remote pilots. It covers holding a spot, turning in place, climbing, descending and flying sideways with the camera on a structure.',
@@ -1083,7 +1100,7 @@ SCEN.push(
  scoring:SCORE1,
  setup(c){const L=(n,max)=>landStep(n,max,true,'Land in the circle with one or more legs – worth '+max+(max>1?' points':' point'));nistSetup(c,3,c=>[...build(c,POS,1),L(10,2),...build(c,TRV(1),11),L(20,1),...build(c,TRV(-1),21),L(30,1)],true)},
  tick(c,dt){nistRun(c,dt)},onShot:nistShot,skip(c){nistNext(c)}},
-{id:'nistl2',nist:true,title:'Level 2: Maneuvering Trials',level:'NIST-based · Level 2 · Open Test Lane',mins:25,limit:1500,manual:true,
+{id:'nistl2',nist:true,hide:true,title:'Level 2: Maneuvering Trials',level:'NIST-based · Level 2 · Open Test Lane',mins:25,limit:1500,manual:true,
  summary:'Evaluate open area maneuvering around ground objects using all 5 flight paths with no additional pilot workload: Position, Traverse, Orbit, Inspect and Recon (MAN/PAY 1 to 5). 25 minutes (5 minutes each). 100 Alignment Points.',
  learn:'Everything in Level 1, plus orbits at two sizes, close-in inspection of every stand at ½(S), and long non-stop passes down the lane to stand 4 and back.',
  why:'Level 2 is NIST’s maneuvering trials on the open test lane: all five flight paths, flown with the camera aligned on each bucket, with no added pilot workload such as zoom or acuity targets (those are Level 3).',
@@ -1091,7 +1108,7 @@ SCEN.push(
  scoring:['Every trial is scored as NIST scores it: unbroken ring 5 points, broken ring 1 point, no ring 0. Only the first image of each bucket counts.','Landings: centered (the drone’s center inside the 24 in circle) 5 points, offset (one or more motors inside) 1 point. The Position landing counts double, the two Traverse landings count once each, and the Orbit, Inspect and Recon landings are not scored.','20 alignments per trial, 100 alignments in all (NIST’s 100 Alignment Points). Under NIST’s ring scoring each trial is also worth up to 100 points, so your results show both.','NIST time: typically 5 minutes per trial, 25 minutes for all five, starting at takeoff (you can turn the limit off in Settings). NIST lets each organization set its own time limits and passing scores.','ClearedFor107 practice pass mark: 70% (350 of 500). This is not a NIST passing score.','Zoom is not allowed.'],
  setup(c){nistSetup(c,4,L2ALL);c.multi=true},
  tick(c,dt){nistRun(c,dt)},onShot:nistShot,skip(c){nistNext(c)}},
-{id:'nistpos',nist:true,title:'Position (MAN/PAY 1)',level:'NIST-based · Flight path 1 of 5 · Open Test Lane',mins:5,limit:300,manual:true,
+{id:'nistpos',nist:true,hide:true,title:'Position (MAN/PAY 1)',level:'NIST-based · Flight path 1 of 5 · Open Test Lane',mins:5,limit:300,manual:true,
  summary:'Hovers and maneuvers along the centerline of the first three stands at S and 2(S) altitudes. Steps 1 to 10 of the NIST scoresheet.',
  learn:'Precise positioning. The spot you hover over does the aligning: in the right place at the right height, the buckets line up on their own.',
  why:'NIST’s open test lane is used by public safety teams to measure remote pilot proficiency. Holding a precise spot, turning in place and moving straight up, down, forward and back are the core skills of any inspection.',
@@ -1099,7 +1116,7 @@ SCEN.push(
  scoring:SCORE('Landing (counts double): centered, with the aircraft’s center inside the 24 in circle, 5 points each (10); offset, with at least one motor inside the circle, 1 point each (2).',18),
  setup(c){nistSetup(c,4,L2.pos)},
  tick(c,dt){nistRun(c,dt)},onShot:nistShot,skip(c){nistNext(c)}},
-{id:'nisttrav',nist:true,title:'Traverse (MAN/PAY 2)',level:'NIST-based · Flight path 2 of 5 · Open Test Lane',mins:5,limit:300,manual:true,
+{id:'nisttrav',nist:true,hide:true,title:'Traverse (MAN/PAY 2)',level:'NIST-based · Flight path 2 of 5 · Open Test Lane',mins:5,limit:300,manual:true,
  summary:'Sideways flying ovals around the first three stands at S distance and altitude. Leftward (steps 11 to 20) and rightward (steps 21 to 30) of the NIST scoresheet.',
  learn:'Flying sideways with the camera on the structure, orbiting around the ends, and keeping your orientation in both directions.',
  why:'Wall, tower and bridge inspections are flown sideways with the camera on the structure. The two directions catch weak habits on one side.',
@@ -1107,7 +1124,7 @@ SCEN.push(
  scoring:SCORE('Each landing (worth 1 alignment): centered, with the aircraft’s center inside the 24 in circle, 5 points; offset, with at least one motor inside, 1 point.',18),
  setup(c){nistSetup(c,4,L2.trav)},
  tick(c,dt){nistRun(c,dt)},onShot:nistShot,skip(c){nistNext(c)}},
-{id:'nistorb',nist:true,title:'Orbit (MAN/PAY 3)',level:'NIST-based · Flight path 3 of 5 · Open Test Lane',mins:5,limit:300,manual:true,
+{id:'nistorb',nist:true,hide:true,title:'Orbit (MAN/PAY 3)',level:'NIST-based · Flight path 3 of 5 · Open Test Lane',mins:5,limit:300,manual:true,
  summary:'Orbits around omni bucket stands at 2(S) and S altitude, leftward and rightward, in the bucket sequence of the NIST scoresheet.',
  learn:'Holding a steady radius and height while turning so the camera stays on the center of the orbit, in both directions.',
  why:'Orbits document a structure or scene from every side. Two sizes and two directions build the same skill for small and large subjects.',
@@ -1115,7 +1132,7 @@ SCEN.push(
  scoring:SCORE(),
  setup(c){nistSetup(c,4,L2.orb)},
  tick(c,dt){nistRun(c,dt)},onShot:nistShot,skip(c){nistNext(c)}},
-{id:'nistinsp',nist:true,title:'Inspect (MAN/PAY 4)',level:'NIST-based · Flight path 4 of 5 · Open Test Lane',mins:5,limit:300,manual:true,
+{id:'nistinsp',nist:true,hide:true,title:'Inspect (MAN/PAY 4)',level:'NIST-based · Flight path 4 of 5 · Open Test Lane',mins:5,limit:300,manual:true,
  summary:'Free flight downward inspections of all four omni bucket stands, flown at ½(S) altitude in the bucket sequence of the NIST scoresheet.',
  learn:'Slow, close-in flying with the camera pointed down, and circling a subject in both directions.',
  why:'Close inspections, like checking a roof vent or a damaged part, need small, precise moves a few feet from the subject.',
@@ -1123,7 +1140,7 @@ SCEN.push(
  scoring:SCORE(),
  setup(c){nistSetup(c,4,L2.insp)},
  tick(c,dt){nistRun(c,dt)},onShot:nistShot,skip(c){nistNext(c)}},
-{id:'nistrec',nist:true,title:'Recon (MAN/PAY 5)',level:'NIST-based · Flight path 5 of 5 · Open Test Lane',mins:5,limit:300,manual:true,
+{id:'nistrec',nist:true,hide:true,title:'Recon (MAN/PAY 5)',level:'NIST-based · Flight path 5 of 5 · Open Test Lane',mins:5,limit:300,manual:true,
  summary:'Fly straight and level along the centerline at S altitude with checks during acceleration and deceleration: five laps to stand 4 and back, in the bucket sequence of the NIST scoresheet.',
  learn:'Smooth, steady flight down a long line at a constant height, stopping precisely at each end.',
  why:'Recon passes over a scene, a road or a search area are flown continuously. Accelerating, cruising and stopping on a mark are what this test measures.',
@@ -1141,9 +1158,9 @@ function scenTick(dt){const c=cur;if(!c||c.done)return;if(!c.def.nist||c.started
   if(c.def.nist){if(nistTimeOn()&&c.t>c.def.limit){nistDone(c,true);return}}else if(c.t>c.def.limit){finish(false,0,[['Time limit',mmss(c.def.limit)]],['Break the task into pieces and practice each part in free flight first.'],'Time ran out.');return}
   c.def.tick(c,dt);c.prev.copy(S.p);$('oTime').textContent=mmss(c.t)}
 function showList(){const item=(d,i)=>{const b=store.get('best.'+d.id,0);return`<div class="titem"><div><span class="lvl">${d.level} · about ${d.mins} min${b?' · best '+b:''}</span><br><b>${d.title}</b><br><small>${d.summary}</small></div><button data-i="${i}">Brief</button></div>`};
-  $('tList').innerHTML='<div class="tsec">Flight skills</div>'+SCEN.map((d,i)=>d.nist?'':item(d,i)).join('')+'<div class="tsec">NIST-based courses</div><div class="nistb">'+NB+'</div>'+SCEN.map((d,i)=>d.nist?item(d,i):'').join('');
+  $('tList').innerHTML='<div class="tsec">Flight skills</div>'+SCEN.map((d,i)=>d.nist?'':item(d,i)).join('')+'<div class="tsec">NIST-based courses</div><div class="nistb">'+NB+'</div>'+SCEN.map((d,i)=>d.nist&&!d.hide?item(d,i):'').join('');
   $('tList').querySelectorAll('button').forEach(b=>b.onclick=()=>brief(SCEN[+b.dataset.i]));open('mTrain')}
-function brief(d){$('brBody').innerHTML=`${d.nist?'<div class="nistb">'+NB+'</div><p class="lvl">'+(d.l1?'Lane spacing: 10 ft. NIST Level 1 always uses the 10 ft lane.':'Lane spacing: '+store.get('lane',10)+' ft (change it in Settings). The briefing uses the standard 10 ft lane; with a 20 ft lane every distance and height doubles, with a 30 ft lane it triples.')+'</p>':''}<h2>${d.title}</h2><p class="lvl">${d.level} · about ${d.mins} min${d.wind?' · wind '+d.wind+' mph':''}</p><p>${d.summary}</p>
+function brief(d){$('brBody').innerHTML=`${d.nist?'<div class="nistb">'+NB+'</div><p class="lvl">'+'Lane spacing (S): '+laneSet()+' ft'+(laneSet()===5?' with 4 in buckets, the NIST Level 1 setup':'')+'. Change it in Settings. S is also the flying height and standoff.'+'</p>':''}<h2>${d.title}</h2><p class="lvl">${d.level} · about ${d.mins} min${d.wind?' · wind '+d.wind+' mph':''}</p><p>${d.summary}</p>
   <h3>What you will learn</h3><p>${d.learn}</p><h3>Why it matters</h3><p>${d.why}</p><h3>Walkthrough</h3><ol>${d.steps.map(s=>`<li>${s}</li>`).join('')}</ol>
   <h3>How it is scored</h3><ul>${d.scoring.map(s=>`<li>${s}</li>`).join('')}</ul>${d.manual?'<p>Automatic skills (Track, Orbit, Return home) are turned off for this scenario.</p>':''}<p class="disc">Practice only. Not flight training or an official evaluation.</p>`;
   $('brGo').onclick=()=>withPilot(()=>startScen(d),'Start');open('mBrief')}
