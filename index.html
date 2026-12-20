@@ -378,16 +378,40 @@ const obs=[];
 
 /* ---------- drone ---------- */
 const drone=new THREE.Group(),body=new THREE.Group();drone.add(body);scene.add(drone);
-const dk=lam(0x2b2f36),lt=lam(0x8a929c),props=[];
-const part=(geo,mat,x,y,z)=>{const o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);o.castShadow=true;body.add(o);return o};
-part(new THREE.BoxGeometry(.13,.07,.26),lt,0,0,0);part(new THREE.BoxGeometry(.1,.04,.12),dk,0,.05,.03);
-part(new THREE.SphereGeometry(.03,12,10),dk,0,-.045,-.13);
-[[.06,.09],[-.06,.09],[.06,-.06],[-.06,-.06]].forEach(([x,z])=>part(new THREE.CylinderGeometry(.007,.01,.08,6),dk,x,-.07,z));
-[[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([sx,sz])=>{const mx=sx*.17,mz=sz*.14,len=Math.hypot(mx,mz);
-  part(new THREE.BoxGeometry(len,.018,.024),dk,mx/2,0,mz/2).rotation.y=-Math.atan2(mz,mx);
-  part(new THREE.CylinderGeometry(.022,.022,.04,10),dk,mx,.02,mz);
-  props.push(part(new THREE.BoxGeometry(.2,.004,.022),lam(0x15171a),mx,.044,mz));
-  const led=new THREE.Mesh(new THREE.SphereGeometry(.012,6,6),new THREE.MeshBasicMaterial({color:sz<0?0xff3b30:0x33ff66}));led.position.set(mx,-.012,mz);body.add(led)});
+const dk=lam(0x2b2f36),lt=lam(0x8a929c),props=[],discs=[];
+/* camera drone, built in code to the sim's measurements: motors at (±.17, ±.14), camera on the nose at (0, -.045, -.13), feet at -.11 */
+const shell=mat(0xb9bfc6,{roughness:.45,metalness:.05}),trim=mat(0x3a3f46,{roughness:.5,metalness:.1}),black=mat(0x16181b,{roughness:.4,metalness:.2}),metal=mat(0x9aa0a8,{roughness:.3,metalness:.7}),glass=mat(0x1d3a5c,{roughness:.05,metalness:.6});
+const part=(geo,mt,x,y,z,par)=>{const o=new THREE.Mesh(geo,mt);o.position.set(x,y,z);o.castShadow=true;(par||body).add(o);return o};
+const ell=(rx,ry,rz,mt,x,y,z,seg)=>{const o=part(new THREE.SphereGeometry(1,seg||28,Math.round((seg||28)*.6)),mt,x,y,z);o.scale.set(rx,ry,rz);return o};
+ell(.062,.034,.128,shell,0,0,0);                     /* main body */
+ell(.05,.02,.09,trim,0,.026,.015);                   /* top cover */
+ell(.04,.016,.06,shell,0,.034,-.005,20);             /* top hump */
+part(new THREE.BoxGeometry(.074,.03,.085),trim,0,.004,.075);   /* battery */
+ell(.03,.012,.03,black,0,.022,.1,16);                /* battery latch */
+[-.024,.024].forEach(x=>{part(new THREE.CylinderGeometry(.008,.008,.006,14),black,x,.004,-.124).rotation.x=Math.PI/2;part(new THREE.CircleGeometry(.005,14),glass,x,.004,-.1275).rotation.y=Math.PI}); /* front sensors */
+[-.02,.02].forEach(x=>{const o=part(new THREE.CylinderGeometry(.006,.006,.004,12),black,x,-.033,.02);}); /* down sensors */
+/* gimbal: yoke under the nose, camera head tilts with the gimbal angle */
+part(new THREE.BoxGeometry(.03,.012,.022),trim,0,-.028,-.118);
+const gimHead=new THREE.Group();gimHead.position.set(0,-.045,-.13);body.add(gimHead);
+part(new THREE.BoxGeometry(.034,.004,.026),trim,0,.012,0,gimHead);
+[-.019,.019].forEach(x=>part(new THREE.BoxGeometry(.004,.026,.02),trim,x,0,0,gimHead));
+gimHead.add(Object.assign(new THREE.Mesh(new THREE.SphereGeometry(.016,18,12),black),{castShadow:true}));
+part(new THREE.CylinderGeometry(.009,.011,.01,18),black,0,0,-.016,gimHead).rotation.x=Math.PI/2;
+part(new THREE.CircleGeometry(.0085,18),glass,0,0,-.0215,gimHead).rotation.y=Math.PI;
+/* arms, motors, props, legs */
+[[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([sx,sz])=>{const mx=sx*.17,mz=sz*.14,len=Math.hypot(mx,mz)-.045,ang=-Math.atan2(mz,mx),cx=mx*.5+sx*.012,cz=mz*.5+sz*.01;
+  const arm=part(new THREE.BoxGeometry(len,.016,.02),shell,cx,.004,cz);arm.rotation.y=ang;
+  part(new THREE.CylinderGeometry(.01,.01,.024,12),trim,sx*.045,.004,sz*.05);         /* hinge */
+  part(new THREE.CylinderGeometry(.021,.023,.026,20),black,mx,.014,mz);             /* motor stator */
+  part(new THREE.CylinderGeometry(.019,.021,.01,20),metal,mx,.031,mz);              /* motor bell */
+  part(new THREE.CylinderGeometry(.006,.006,.012,10),metal,mx,.04,mz);              /* shaft */
+  const pr=new THREE.Group();pr.position.set(mx,.045,mz);body.add(pr);
+  [0,Math.PI].forEach(a=>{const b=new THREE.Mesh(new THREE.BoxGeometry(.095,.003,.019),black);b.position.set(Math.cos(a)*.05,0,Math.sin(a)*.05);b.rotation.y=-a;b.rotation.x=(sx*sz>0?1:-1)*.18;b.castShadow=true;pr.add(b)});
+  pr.add(new THREE.Mesh(new THREE.CylinderGeometry(.009,.009,.008,12),black));props.push(pr);
+  const dc=new THREE.Mesh(new THREE.CircleGeometry(.1,28),new THREE.MeshBasicMaterial({color:0x222222,transparent:true,opacity:.18,depthWrite:false,side:THREE.DoubleSide}));dc.rotation.x=-Math.PI/2;dc.position.set(mx,.046,mz);dc.visible=false;body.add(dc);discs.push(dc);
+  part(new THREE.CylinderGeometry(.005,.007,.088,8),trim,mx*.93,-.058,mz*.93);      /* landing leg */
+  part(new THREE.SphereGeometry(.009,10,8),black,mx*.93,-.102,mz*.93);              /* foot */
+  const led=new THREE.Mesh(new THREE.SphereGeometry(.008,8,6),new THREE.MeshBasicMaterial({color:sz<0?0xff3b30:0x33ff66}));led.position.set(mx,-.002,mz);body.add(led)});
 
 /* ---------- subjects to track ---------- */
 const subjects=[];
@@ -935,7 +959,11 @@ const BR0=.1,BR1=.135,BH=.25,bR=y=>BR0+(BR1-BR0)*y/BH,SLOPE=Math.atan((BR1-BR0)/
 function wallDecal(g,map,a,y,w,h,inside){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat(0xffffff,{map,roughness:.7}));const r=bR(y)+(inside?-.004:.004);
   m.position.set(Math.sin(a)*r,y,Math.cos(a)*r);m.rotation.order='YXZ';m.rotation.y=a+(inside?Math.PI:0);m.rotation.x=inside?-SLOPE:SLOPE;g.add(m);return m}
 /* ax: bucket axis; up of the sticker: top bucket reads upright from the landing (north), angled buckets read upright as mounted */
-function mkBucket(p,ax,top,label){const g=new THREE.Group(),w=new THREE.Mesh(new THREE.CylinderGeometry(BR1,BR0,BH,28,1,true),mat(0xf2f2f2,{side:THREE.DoubleSide,roughness:.6}));w.position.y=BH/2;w.castShadow=true;
+const PAIL=mat(0xf3f3f0,{side:THREE.DoubleSide,roughness:.55}),PAIL1=mat(0xf3f3f0,{roughness:.5});
+function mkBucket(p,ax,top,label){const g=new THREE.Group(),w=new THREE.Mesh(new THREE.CylinderGeometry(BR1,BR0,BH,40,1,true),PAIL);w.position.y=BH/2;w.castShadow=true;
+  /* 2-gallon pail details: rolled rim, two stacking ribs under it, bottom bead, closed outside bottom */
+  const tor=(r,t,y)=>{const o=new THREE.Mesh(new THREE.TorusGeometry(r,t,8,40),PAIL1);o.rotation.x=Math.PI/2;o.position.y=y;o.castShadow=true;g.add(o)};tor(BR1+.003,.0075,BH);tor(bR(.228)+.003,.0035,.228);tor(bR(.236)+.003,.0035,.236);tor(BR0+.002,.004,.012);
+  const ob=new THREE.Mesh(new THREE.CircleGeometry(BR0,32),PAIL1);ob.rotation.x=Math.PI/2;ob.position.y=-.001;g.add(ob);
   const b=new THREE.Mesh(new THREE.CircleGeometry(BR0,32),mat(0xffffff,{map:stkTex(label,stickerTex(top,label))}));b.rotation.x=-Math.PI/2;b.position.y=.002;g.add(w,b);
   const Y=ax.clone().normalize(),U=top?new THREE.Vector3(0,0,-1):new THREE.Vector3(0,1,0).addScaledVector(Y,-Y.y).normalize(),Z=U.clone().negate(),X=new THREE.Vector3().crossVectors(Y,Z);
   g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,Y,Z));g.position.copy(p);g.scale.setScalar(BS);zg.add(g);return g}
@@ -1117,7 +1145,7 @@ let last=performance.now();
 function frame(now){const dt=Math.min(.05,(now-last)/1000)||.016;last=now;if(!document.querySelector('.modal.on'))t+=dt;
   const i=readInput(dt),run=!document.querySelector('.modal.on');if(run){subjects.forEach(sb=>sb.upd(t));scanNear();step(dt,i);scenTick(dt);logTick(dt)}
   drone.position.copy(S.p);drone.position.y+=.115;drone.rotation.y=S.yaw;body.rotation.x=-S.tp;body.rotation.z=-S.tr;
-  const spin=S.armed?60:0;props.forEach((p,n)=>p.rotation.y+=spin*dt*(n%3?1:-1));
+  const spin=S.armed?60:0;props.forEach((p,n)=>p.rotation.y+=spin*dt*(n%3?1:-1));discs.forEach(d=>d.visible=!!S.armed);props.forEach(p=>p.children.forEach(b=>{if(b.geometry.type==='BoxGeometry')b.visible=!S.armed}));gimHead.rotation.x=S.gim*D;
   sun.position.copy(S.p).addScaledVector(sunDir,200);sun.target.position.copy(S.p);
   updCam(dt);try{hud(dt)}catch(e){console.error(e)}R.render(scene,cam);if(wantShot){wantShot=false;grab()}requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
