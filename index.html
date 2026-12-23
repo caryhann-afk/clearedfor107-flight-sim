@@ -429,7 +429,7 @@ const subjects=[];
 
 /* ---------- state ---------- */
 const MODES=[{n:'Cine',h:3,v:1.5,y:35,a:2.5},{n:'Normal',h:10,v:4,y:90,a:6},{n:'Sport',h:19,v:5,y:160,a:10}];
-const S={p:new THREE.Vector3(),v:new THREE.Vector3(),yaw:0,armed:false,auto:'',bat:100,gim:0,mode:1,crash:false,tp:0,tr:0,down:0,capMsg:false,low:false,smart:false,atti:false,need:10,landNeed:4,oc:null,oR:15,oS:3,oA:0,obs:Infinity,brk:false,track:null,tD:15,tH:10,tA:0,tHd:0};
+const S={p:new THREE.Vector3(),v:new THREE.Vector3(),yaw:0,armed:false,auto:'',bat:100,gim:0,mode:1,crash:false,tp:0,tr:0,down:0,capMsg:false,low:false,smart:false,atti:false,need:10,landNeed:4,oc:null,oR:15,oS:3,oA:0,obs:Infinity,brk:false,track:null,tD:15,tH:10,tA:0,tHd:0,yr:0,tfx:0,tfz:0,gust:0};
 let oaSet=store.get('oa',true),near=[];
 const wind={mph:store.get('wind',0),dir:rnd()*Math.PI*2};
 let view=0,t=0,tt,zoom=1,pilotZ=6;
@@ -502,7 +502,7 @@ function orbit(){if(S.auto!=='orbit'&&!autoOK())return;if(S.auto==='orbit'){S.au
   const fx=-Math.sin(S.yaw),fz=-Math.cos(S.yaw);S.oc={x:S.p.x+fx*15,z:S.p.z+fz*15};S.oR=15;S.oS=3;S.oA=Math.atan2(S.p.x-S.oc.x,S.p.z-S.oc.z);S.auto='orbit';S.track=null;toast('Orbiting the point ahead')}
 function nextView(){view=(view+1)%3;document.body.classList.toggle('camv',view===1);cam.fov=FOV[view]/(view===1?zoom:1);cam.updateProjectionMatrix();$('bView').title='View: '+VIEWS[view];toast(['Chase view','Camera view','View from the pad'][view])}
 function nextMode(){S.mode=(S.mode+1)%3;toast(MODES[S.mode].n+' mode'+(S.mode===2&&oaSet?'. Obstacle avoidance off':''),S.mode===2?'warn':'')}
-function reset(){endFlight('Reset');S.p.set(0,0,0);S.v.set(0,0,0);Object.assign(S,{gim:0,smart:false,yaw:0,armed:false,auto:'',track:null,obs:Infinity,bat:100,crash:false,tp:0,tr:0,capMsg:false,low:false});chase.set(0,1,3);toast('Reset on the pad')}
+function reset(){endFlight('Reset');S.p.set(0,0,0);S.v.set(0,0,0);Object.assign(S,{yr:0,tfx:0,tfz:0,gim:0,smart:false,yaw:0,armed:false,auto:'',track:null,obs:Infinity,bat:100,crash:false,tp:0,tr:0,capMsg:false,low:false});chase.set(0,1,3);toast('Reset on the pad')}
 function crash(){S.crash=true;S.armed=false;S.auto='';S.track=null;S.v.multiplyScalar(.2);toast('Crash! Press Reset (R or Start)','bad')}
 function hit(p,list){for(const o of list||obs){if(o.t==='b'){if(p.x>o.x0-.15&&p.x<o.x1+.15&&p.z>o.z0-.15&&p.z<o.z1+.15&&p.y>o.b&&p.y<o.top+.08)return true;continue}
   const d=Math.hypot(p.x-o.x,p.z-o.z);if(d>o.r+1||p.y>o.top||p.y<o.b)continue;const rr=p.y<o.cb?.3:o.k?o.r:o.r*(1-(p.y-o.cb)/(o.top-o.cb));if(d<rr+.15)return true}return false}
@@ -533,7 +533,7 @@ function step(dt,i){
     const gx=S.oc.x+Math.sin(S.oA)*S.oR,gz=S.oc.z+Math.cos(S.oA)*S.oR;tvx=(gx-S.p.x)*1.5+Math.cos(S.oA)*S.oS;tvz=(gz-S.p.z)*1.5-Math.sin(S.oA)*S.oS;
     tvy=i.thr*2;if(S.obs<6)tvy=2;const dx=S.oc.x-S.p.x,dz=S.oc.z-S.p.z;turnTo(Math.atan2(-dx,-dz),120*D,dt);
     S.gim=Math.max(-90,Math.min(20,Math.atan2(gh(S.oc.x,S.oc.z)-S.p.y,Math.hypot(dx,dz))/D))}
-  else{tvy=i.thr*(i.thr>0?md.v:Math.min(md.v,3));S.yaw-=i.yaw*md.y*D*dt;
+  else{tvy=i.thr*(i.thr>0?md.v:Math.min(md.v,3));S.yr+=(i.yaw*md.y*D-S.yr)*Math.min(1,dt*(S.mode===0?3:S.mode===2?9:6));S.yaw-=S.yr*dt;
     if(air){tvx=(fx*i.pitch+rx*i.roll)*md.h;tvz=(fz*i.pitch+rz*i.roll)*md.h}}
   /* obstacle avoidance: look ahead along the commanded path and brake in time */
   S.obs=Infinity;const acc=S.auto==='track'?8:S.auto==='rth'?6:md.a;
@@ -542,7 +542,7 @@ function step(dt,i){
       if(sp>allow){tvx*=allow/sp;tvz*=allow/sp;if(!S.brk){S.brk=true;toast('Obstacle ahead. Braking','warn')}}else if(d>8)S.brk=false}
     probe.set(S.p.x,S.p.y-1.5,S.p.z);if(tvy<0&&hit(probe,near))tvy=0}
   /* variable wind: gusts and lulls between about 30% and 100% of the set speed, never above it; direction wanders about 20 deg */
-  const wn=.5+.5*(.45*Math.sin(t*.29+1.3)+.3*Math.sin(t*.77+4.1)+.25*Math.sin(t*1.73+2.2)),g=.3+.7*wn;wind.now=wind.mph*g;const ws=wind.mph/MPH*g,wd=wind.dir+.35*Math.sin(t*.11)*Math.sin(t*.037+.5),wx=Math.sin(wd)*ws,wz=Math.cos(wd)*ws;
+  const wn=.5+.5*(.45*Math.sin(t*.29+1.3)+.3*Math.sin(t*.77+4.1)+.25*Math.sin(t*1.73+2.2)),agl0=Math.max(0,S.p.y-fl),hf=Math.min(1,Math.pow(Math.max(agl0,.3)/30,.143)),g=(.3+.7*wn)*hf;wind.now=wind.mph*g;const ws=wind.mph/MPH*g,wd=wind.dir+.35*Math.sin(t*.11)*Math.sin(t*.037+.5),wx=Math.sin(wd)*ws,wz=Math.cos(wd)*ws;
   /* battery: drain grows with airspeed, so a headwind home costs more */
   const KB=100/(25*60),as=Math.hypot(S.v.x-wx,S.v.z-wz);S.bat=Math.max(0,S.bat-dt*KB*(air?1+as/25:.3));
   S.need=rthNeed(wx,wz);S.landNeed=landNeed();
@@ -550,20 +550,31 @@ function step(dt,i){
   if(air&&S.bat<=S.need&&!S.smart&&S.auto!=='rth'&&S.auto!=='land'){S.smart=true;S.atti=false;S.auto='rth';S.track=null;toast('Smart return: battery needed to get home','warn')}
   if(air&&S.bat<=S.landNeed&&S.auto!=='land'){S.auto='land';S.track=null;toast('Critical battery. Landing now','bad')}
   if(S.atti&&air&&!S.auto){tvx+=wx;tvz+=wz}
+  /* the drone can only push so hard against the wind: ground speed = wind + air speed, capped at its top air speed */
+  if(air&&!S.atti&&ws>.1){const AIR=S.mode===2?20:12,ax0=tvx-wx,az0=tvz-wz,am=Math.hypot(ax0,az0);if(am>AIR){tvx=wx+ax0*AIR/am;tvz=wz+az0*AIR/am;if(!S.windMsg&&am>AIR+1){S.windMsg=true;toast('Strong wind: the drone is at full power','warn')}}else if(am<AIR-2)S.windMsg=false}
+  /* smoother momentum: stick commands ease in, braking is firmer than speeding up */
+  {const tk=Math.min(1,dt*(S.mode===0?2.5:S.mode===2?7:4.5));S.tfx+=(tvx-S.tfx)*tk;S.tfz+=(tvz-S.tfz)*tk;if(S.auto){S.tfx=tvx;S.tfz=tvz}tvx=S.tfx;tvz=S.tfz}
   /* velocity with acceleration limit = the momentum you feel */
-  const dvx=tvx-S.v.x,dvz=tvz-S.v.z,dm=Math.hypot(dvx,dvz),lim=acc*dt,f=dm>lim?lim/dm:1;
-  const ax=dvx*f/dt,az=dvz*f/dt;S.v.x+=dvx*f;S.v.z+=dvz*f;S.v.y+=(tvy-S.v.y)*Math.min(1,dt*4);
+  const dvx=tvx-S.v.x,dvz=tvz-S.v.z,dm=Math.hypot(dvx,dvz),slowing=Math.hypot(tvx,tvz)<Math.hypot(S.v.x,S.v.z)-.2,lim=acc*(slowing?1.4:1)*dt,f=dm>lim?lim/dm:1;
+  const ax=dvx*f/dt,az=dvz*f/dt;S.v.x+=dvx*f;S.v.z+=dvz*f;/* ground effect: a cushion of air within about a foot of the ground slows the last bit of a descent */
+  const agl1=S.p.y-fl;if(air&&agl1<.35&&tvy<0)tvy*=.35+.65*agl1/.35;
+  S.v.y+=(tvy-S.v.y)*Math.min(1,dt*(tvy>S.v.y?3.5:2.5));
   /* wind: GPS hold rejects most of it, gusts still nudge the drone */
   const drift=air&&!S.atti?.03+.12*Math.max(0,(g-.6)/.4):0;
-  S.p.x+=(S.v.x+wx*drift)*dt;S.p.z+=(S.v.z+wz*drift)*dt;S.p.y+=S.v.y*dt;
+  /* turbulence: quick small bumps that grow with wind; prop wash wobble close to the ground */
+  const tb=air?ws*.06+(agl1<.6?.03:0):0,tbx=tb*(Math.sin(t*5.3)+.6*Math.sin(t*8.9+1.7)),tbz=tb*(Math.sin(t*4.7+2.1)+.6*Math.sin(t*9.7+.4)),tby=tb*.5*(Math.sin(t*6.1+.9)+.5*Math.sin(t*11.3));
+  S.p.x+=(S.v.x+wx*drift+tbx)*dt;S.p.z+=(S.v.z+wz*drift+tbz)*dt;S.p.y+=(S.v.y+tby)*dt;
   /* tilt the body like a real quad: accel plus drag against the moving air */
   const axr=S.v.x-wx,azr=S.v.z-wz,c=.4,tp=Math.atan((ax*fx+az*fz+c*(axr*fx+azr*fz))/9.8),tr=Math.atan((ax*rx+az*rz+c*(axr*rx+azr*rz))/9.8);
   const k=Math.min(1,dt*6);S.tp+=((air?tp:0)-S.tp)*k;S.tr+=((air?tr:0)-S.tr)*k;
   /* limits and ground */
   if(S.p.y>121.9){S.p.y=121.9;S.v.y=Math.min(0,S.v.y);if(!S.capMsg){S.capMsg=true;toast('Max altitude 400 ft','warn')}}else if(S.p.y<115)S.capMsg=false;
-  if(S.p.y<=fl){S.p.y=fl;S.v.set(0,Math.max(0,S.v.y),0);
+  if(S.p.y<=fl){const vimp=-S.v.y;S.p.y=fl;
+    if(S.wasUp&&vimp>2.2){S.wasUp=false;S.v.set(0,0,0);crash();toast('Hard landing ('+mph(vimp)+' down): the drone tipped over. Press Reset (R or Start)','bad');return}
+    if(S.wasUp&&vimp>.9&&S.auto!=='land'){S.v.set(0,vimp*.22,0);S.wasUp=false;S.p.y=fl+.002}else S.v.set(0,Math.max(0,S.v.y),0);
     if(S.auto==='land'){S.auto='';S.armed=false;toast('Landed. Motors stopped')}
     else if(i.thr<-.7){S.down+=dt;if(S.down>1){S.armed=false;S.down=0;toast('Motors stopped')}}else S.down=0}
+  if(S.p.y>fl+.08)S.wasUp=true;
   if(air&&hit(S.p,near))crash()}
 
 /* ---------- camera ---------- */
