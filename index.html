@@ -323,7 +323,9 @@ const hash=(x,z)=>{const s=Math.sin(x*127.1+z*311.7)*43758.5453;return s-Math.fl
 const vn=(x,z)=>{const ix=Math.floor(x),iz=Math.floor(z),fx=x-ix,fz=z-iz,u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz),a=hash(ix,iz),b=hash(ix+1,iz),c=hash(ix,iz+1),d=hash(ix+1,iz+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v};
 const fbm=(x,z)=>vn(x,z)*.5+vn(x*2.03+5,z*2.03)*.25+vn(x*4.1,z*4.1+3)*.125;
 const gh=(x,z)=>{const d=Math.hypot(x,z),m=Math.min(1,Math.max(0,(d-170)/320));return m*m*(3-2*m)*fbm(x/200,z/200)*70+(fbm(x/45,z/45)-.44)*1.4*Math.min(1,d/70)};
-const onGround=()=>S.p.y<gh(S.p.x,S.p.z)+.06;
+/* the surface the drone stands on: terrain, plus the raised NIST launch/land platform when that lane is set up */
+let padTop=0;const floorH=(x,z)=>gh(x,z)+(padTop&&Math.abs(x)<.61&&Math.abs(z)<.61?padTop:0);
+const onGround=()=>S.p.y<floorH(S.p.x,S.p.z)+.06;
 
 /* terrain with color patches and fine grass detail */
 {const g=new THREE.PlaneGeometry(4000,4000,320,320);g.rotateX(-Math.PI/2);const P=g.attributes.position,C=new Float32Array(P.count*3),c=new THREE.Color();
@@ -341,7 +343,7 @@ const onGround=()=>S.p.y<gh(S.p.x,S.p.z)+.06;
 
 const pad=new THREE.Mesh(new THREE.CircleGeometry(1,48),mat(0xffffff,{map:tex(256,256,(g)=>{g.fillStyle='#2d3440';g.beginPath();g.arc(128,128,127,0,7);g.fill();
   g.strokeStyle='#ffcc33';g.lineWidth=8;g.beginPath();g.arc(128,128,108,0,7);g.stroke();g.fillStyle='#fff';g.font='bold 150px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('H',128,138)}),transparent:true,roughness:.7}));
-pad.rotation.x=-Math.PI/2;pad.position.y=gh(0,0)+.04;pad.receiveShadow=true;scene.add(pad);
+pad.rotation.x=-Math.PI/2;pad.position.y=gh(0,0)+.004;pad.material.polygonOffset=true;pad.material.polygonOffsetFactor=-2;pad.receiveShadow=true;scene.add(pad);
 
 /* trees: pines and leafy trees with color variety */
 const obs=[];
@@ -510,9 +512,9 @@ function hit(p,list){for(const o of list||obs){if(o.t==='b'){if(p.x>o.x0-.15&&p.
 /* ---------- flight model ---------- */
 function step(dt,i){
   const md=MODES[S.mode];
-  const fl=gh(S.p.x,S.p.z);
+  const fl=floorH(S.p.x,S.p.z);
   if(S.crash){if(S.p.y>fl){S.v.y-=9.8*dt;S.p.addScaledVector(S.v,dt);if(S.p.y<=fl){S.p.y=fl;S.v.set(0,0,0)}}return}
-  if(!S.armed){S.v.set(0,0,0);S.tp*=.9;S.tr*=.9;return}
+  if(!S.armed){S.v.set(0,0,0);S.p.y=fl;S.tp*=.9;S.tr*=.9;return}
   const fx=-Math.sin(S.yaw),fz=-Math.cos(S.yaw),rx=Math.cos(S.yaw),rz=-Math.sin(S.yaw),air=S.p.y>fl+.05;
   let tvx=0,tvz=0,tvy=0;
   if(S.auto==='takeoff'){tvy=1.5;if(S.p.y>=fl+1.2){S.auto='';toast('Hovering. You have control')}}
@@ -562,7 +564,7 @@ function step(dt,i){
   /* wind: GPS hold rejects most of it, gusts still nudge the drone */
   const drift=air&&!S.atti?.03+.12*Math.max(0,(g-.6)/.4):0;
   /* turbulence: quick small bumps that grow with wind; prop wash wobble close to the ground */
-  const tb=air?ws*.06+(agl1<.6?.03:0):0,tbx=tb*(Math.sin(t*5.3)+.6*Math.sin(t*8.9+1.7)),tbz=tb*(Math.sin(t*4.7+2.1)+.6*Math.sin(t*9.7+.4)),tby=tb*.5*(Math.sin(t*6.1+.9)+.5*Math.sin(t*11.3));
+  const tb=air?ws*.06+(agl1>.05&&agl1<.6?.015:0):0,tbx=tb*(Math.sin(t*5.3)+.6*Math.sin(t*8.9+1.7)),tbz=tb*(Math.sin(t*4.7+2.1)+.6*Math.sin(t*9.7+.4)),tby=tb*.5*(Math.sin(t*6.1+.9)+.5*Math.sin(t*11.3));
   S.p.x+=(S.v.x+wx*drift+tbx)*dt;S.p.z+=(S.v.z+wz*drift+tbz)*dt;S.p.y+=(S.v.y+tby)*dt;
   /* tilt the body like a real quad: accel plus drag against the moving air */
   const axr=S.v.x-wx,azr=S.v.z-wz,c=.4,tp=Math.atan((ax*fx+az*fz+c*(axr*fx+azr*fz))/9.8),tr=Math.atan((ax*rx+az*rz+c*(axr*rx+azr*rz))/9.8);
@@ -862,7 +864,7 @@ updGal();setInterval(updGal,10*60e3);
 const zg=new THREE.Group();scene.add(zg);
 const basic=(c,o)=>new THREE.MeshBasicMaterial(Object.assign({color:c},o||{}));
 const ft=m=>Math.round(m*FT)+' ft',mph=ms=>(ms*MPH).toFixed(1)+' mph',mmss=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
-function clearZone(){zPoles=[];if(typeof zObs!=='undefined'){zObs.forEach(o=>{const i=obs.indexOf(o);if(i>=0)obs.splice(i,1)});zObs=[]}zg.children.slice().forEach(o=>{zg.remove(o);o.traverse(x=>{if(x.geometry)x.geometry.dispose()})})}
+function clearZone(){padTop=0;zPoles=[];if(typeof zObs!=='undefined'){zObs.forEach(o=>{const i=obs.indexOf(o);if(i>=0)obs.splice(i,1)});zObs=[]}zg.children.slice().forEach(o=>{zg.remove(o);o.traverse(x=>{if(x.geometry)x.geometry.dispose()})})}
 function mkGate(x,y,z,h){const m=new THREE.Mesh(new THREE.TorusGeometry(2,.13,8,40),basic(0x9aa3ad));m.position.set(x,y,z);m.rotation.y=h;zg.add(m);return{m,h,pos:new THREE.Vector3(x,y,z),n:new THREE.Vector3(Math.sin(h),0,Math.cos(h)),r:2}}
 let zPoles=[];function mkPole(x,z){zPoles.push({x,z});const y=gh(x,z),g=new THREE.Group();for(let i=0;i<8;i++){const s=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,1.5,10),mat(i%2?0xffffff:0xff5a1f));s.position.y=y+.75+i*1.5;s.castShadow=true;g.add(s)}g.position.set(x,0,z);zg.add(g)}
 function mkCyl(x,z,r,y,h,col,op){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,40,1,true),basic(col,{transparent:true,opacity:op||.2,side:THREE.DoubleSide,depthWrite:false}));m.position.set(x,y,z);zg.add(m);return m}
@@ -870,7 +872,7 @@ function mkRing(x,z,r1,r2,col){const m=new THREE.Mesh(new THREE.RingGeometry(r1,
 function mkBox(x,y,z,s){const e=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(s,s,s)),new THREE.LineBasicMaterial({color:0xffc531}));e.position.set(x,y,z);zg.add(e);
   const f=new THREE.Mesh(new THREE.BoxGeometry(s,s,s),basic(0xffc531,{transparent:true,opacity:.1,depthWrite:false}));f.position.set(x,y,z);zg.add(f);return{e,f,x,y,z,s}}
 let cur=null,saved={wind:0,atti:false};
-const agl=()=>S.p.y-gh(S.p.x,S.p.z),say=t=>{if($('oS').textContent!==t)$('oS').textContent=t},prog=t=>{$('oP').textContent=t};
+const agl=()=>S.p.y-floorH(S.p.x,S.p.z),say=t=>{if($('oS').textContent!==t)$('oS').textContent=t},prog=t=>{$('oP').textContent=t};
 const nextStep=m=>{cur.step++;if(m)toast(m)},yawFor=h=>Math.atan2(-Math.sin(h),-Math.cos(h)),headErr=(tx,tz)=>Math.abs(wrap(Math.atan2(-(tx-S.p.x),-(tz-S.p.z))-S.yaw))/D;
 function autoOK(){if(S.atti){toast('Needs GPS. ATTI mode is on','warn');return false}if(cur&&!cur.done&&cur.def.manual){toast('Fly this one by hand','warn');return false}return true}
 function setView(v){view=(v+2)%3;nextView()}
@@ -985,7 +987,7 @@ function mkTape(len){const L=len*.3048,y=z=>gh(0,z)+.02;const st=new THREE.Mesh(
 const markTxt=(x,z)=>{const m=Math.max(0,Math.round(-z*FT)),sd=Math.round(Math.abs(x)*FT);return(sd<1?'over the string':sd+' ft '+(x<0?'left':'right')+' of the string')+' at the '+m+' ft mark'};
 /* lane (NIST fabrication guide and pocket guide): 48 in launch/land platform at 0 with a 12 in radius circle, stands 1-3 at S spacing, stand 4 at 8(S) (recon: 5 laps = 80(S)), pilot flight line S behind, tape 10(S).
    omni stand: 4x4x6 in center post (3.5 in actual), four 2x4x12 in legs flush with the top of the post, so the top bucket sits 12 in up; 2-gallon buckets with 8 in bottoms */
-function mkLane(n){mkTape(n>3?9*laneFt:n*laneFt+2*laneFt);const T={},up=new THREE.Vector3(0,1,0),gp=gh(0,0);
+function mkLane(n){padTop=.08;mkTape(n>3?9*laneFt:n*laneFt+2*laneFt);const T={},up=new THREE.Vector3(0,1,0),gp=gh(0,0);
   const plat=new THREE.Mesh(new THREE.BoxGeometry(1.22,.04,1.22),mat(0x3a3f46));plat.position.set(0,gp+.06,0);plat.receiveShadow=true;zg.add(plat);
   const top=new THREE.Mesh(new THREE.PlaneGeometry(1.2,1.2),mat(0xffffff,{map:landTex()}));top.rotation.x=-Math.PI/2;top.position.set(0,gp+.081,0);zg.add(top);
   const lst=new THREE.Mesh(new THREE.CircleGeometry(.1016,40),mat(0xffffff,{map:stkTex('L')}));lst.rotation.x=-Math.PI/2;lst.position.set(0,gp+.083,0);zg.add(lst);
