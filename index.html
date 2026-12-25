@@ -1261,21 +1261,21 @@ function sarCan(t,ir){const P=new THREE.Vector3(t.x,t.y,t.z),d=cam.position.dist
   if(tod==='night')return'Too dark to confirm with the normal camera. Switch to thermal (I).';
   const need=(t.camo?.03:.018)*(tod==='dusk'?1.4:1);if(frac<need)return t.camo?'Hard to make out: dull clothing blends into the ground. Get closer, zoom in, or try thermal.':'Too small to identify. Get closer or zoom in (Z).';return''}
 function sarMark(){const c=cur;if(!c||c.done||!c.sar){toast('Mark is used in the search and rescue scenarios');return}
-  if(view!==1){toast('Switch to the camera view first (C), then put the crosshair on what you found','warn');return}
+  if(view!==1){toast('Switch to the camera view (C) to mark','warn');return}
   const h=camHit();if(!h){toast('Put the crosshair on the ground or on what you see','warn');return}
   const s=c.sar,near=L=>{let b=null,bd=1e9;L.forEach(t=>{const d=Math.hypot(t.x-h.p.x,t.z-h.p.z),tol=Math.max(t.size*.7+1.7,h.d*.05);if(d<tol&&d<bd){b=t;bd=d}});return b};
   const t=near(s.T.filter(t=>!t.found));
-  if(t){const why=sarCan(t,thermal);if(why){toast(why,'warn');return}
+  if(t){const why=sarCan(t,thermal);if(why){toast('Can\u2019t confirm yet','warn');coach(why);return}
     t.found=true;t.at=c.t;t.how=thermal?'thermal':'normal camera';s.nF++;sarPin(t.x,t.z,0x37d67a);
-    toast('Find confirmed: '+t.desc+(tod!=='night'&&t.kind!=='heat'?'. Now take a normal photo of it to document it.':'.'));if(s.onFind)s.onFind(c,t);return}
+    toast('Find confirmed');coach('Confirmed: '+t.desc+'.'+(tod!=='night'&&t.kind!=='heat'?' Now take a normal photo of it (shutter) to document it.':''),true);if(s.onFind)s.onFind(c,t);return}
   if(near(s.T.filter(t=>t.found))){toast('Already marked');return}
   const d=near(s.D);
-  if(d){if(d.clue){if(!d.got){d.got=true;s.clues++;sarPin(d.x,d.z,0xffd23a)}toast(d.tip);return}if(!d.hit){d.hit=true;s.fm++;sarPin(d.x,d.z,0x8a9099)}toast(d.tip,'warn');return}
-  s.fm++;sarPin(h.p.x,h.p.z,0x8a9099);toast('Nothing to confirm there. Mark only what you can identify: a false mark sends ground teams the wrong way.','warn')}
-function sarShot(c){if(view!==1){toast('Photo taken');return}if(thermal){toast('Thermal photo taken. A normal photo is what documents a find.');return}
+  if(d){if(d.clue){if(!d.got){d.got=true;s.clues++;sarPin(d.x,d.z,0xffd23a)}toast('Clue marked');coach(d.tip,true);return}if(!d.hit){d.hit=true;s.fm++;sarPin(d.x,d.z,0x8a9099)}toast('False mark','warn');coach(d.tip);return}
+  s.fm++;sarPin(h.p.x,h.p.z,0x8a9099);toast('False mark','warn');coach('Nothing to confirm there. Mark only what you can identify: a false mark sends ground teams the wrong way.')}
+function sarShot(c){if(view!==1){toast('Photo taken');return}if(thermal){toast('Thermal photo taken');return}
   let n=0;c.sar.T.forEach(t=>{if(!t.found||t.doc||t.kind==='heat')return;const P=new THREE.Vector3(t.x,t.y,t.z),v=P.clone().project(cam);if(v.z>1||Math.abs(v.x)>.9||Math.abs(v.y)>.9)return;
     const d=cam.position.distanceTo(P);if(t.size/d/(cam.fov*D)<.03||!sarSeen(t,P,d))return;t.doc=true;n++});
-  toast(n?'Find documented with a clear photo':'Photo taken. To document a find, get it large in the frame first.')}
+  toast(n?'Find documented':'Photo taken');if(n)coach('Find documented. Keep searching.',true);if(!n&&c.sar.T.some(t=>t.found&&!t.doc&&t.kind!=='heat'))coach('That photo doesn\u2019t document the find yet. Get closer or zoom in so the person fills more of the frame, then take it again.')}
 /* coverage: ground the payload camera could search well enough to spot a person */
 function covInit(c,A){const cs=10,x0=A.t==='rect'?A.x0:A.x-A.r,x1=A.t==='rect'?A.x1:A.x+A.r,z0=A.t==='rect'?A.z0:A.z-A.r,z1=A.t==='rect'?A.z1:A.z+A.r,nx=Math.ceil((x1-x0)/cs),nz=Math.ceil((z1-z0)/cs),inA=new Uint8Array(nx*nz);let n=0;
   for(let j=0;j<nz;j++)for(let i=0;i<nx;i++)if(sarInA(A,x0+(i+.5)*cs,z0+(j+.5)*cs)){inA[j*nx+i]=1;n++}
@@ -1298,7 +1298,7 @@ function sarWps(c,out){const s=c.sar;
   if(s.nF>=s.T.length&&(!s.wps||s.wi>=s.wps.length))out.push({x:0,z:0,label:'H',state:'next'});
   const A=s.area;if(A)(A.t==='rect'?[[A.x0,A.z0],[A.x1,A.z1]]:[[A.x-A.r,A.z-A.r],[A.x+A.r,A.z+A.r]]).forEach(([x,z])=>out.push({x,z,label:'',state:'hid'}))}
 /* live coaching: one tip at a time, each at most twice */
-function sarCoach(c,dt){const s=c.sar;s.cd-=dt;if(s.cd>0||onGround())return;const a=agl(),sp=Math.hypot(S.v.x,S.v.z),inA=s.area?sarInA(s.area,S.p.x,S.p.z):Math.hypot(S.p.x-s.lkp.x,S.p.z-s.lkp.z)<40;let m='';
+function sarCoach(c,dt){const s=c.sar;s.cd-=dt;if(s.cd>0||onGround())return;const a=agl(),sp=Math.hypot(S.v.x,S.v.z),inA=s.area?sarInA(s.area,S.p.x,S.p.z):Math.hypot(S.p.x-s.lkp.x,S.p.z-s.lkp.z)<40;if(s.hold>0){s.hold-=dt;return}let m='';
   const once=(k,t)=>{if(!m&&(s.said[k]||0)<2){s.said[k]=(s.said[k]||0)+1;m=t}};
   if(inA&&s.nF<s.T.length){
     if(tod==='night'&&!thermal)once('ir','It is dark. Turn on thermal (I) to search. The normal camera only helps up close.');
@@ -1309,17 +1309,19 @@ function sarCoach(c,dt){const s=c.sar;s.cd-=dt;if(s.cd>0||onGround())return;cons
     if(a>75)once('high','You are above about 250 ft. A person is only a few pixels from here. Come down to 100 to 150 ft, or zoom in.');
     if(a<12&&!s.low)once('low','Very low. You see a narrow strip and the trees block the view. Climb to about 100 ft to search.');
     if(c.cov&&c.t>s.limit*.5&&covPct(c)<35)once('cov','Half the time is gone and less than a third of the area is green. Fly straight, evenly spaced legs instead of wandering.')}
-  if(m){toast(m);s.cd=14}}
+  if(m){coach(m);s.cd=25}}
+/* longer guidance goes in the mission panel, not in pop-ups; it stays long enough to read */
+let coachT=null;function coach(m,ok){const e=$('oH');e.textContent=m;e.className=ok?'ok':'';e.style.display='block';if(cur&&cur.sar)cur.sar.hold=Math.max(10,m.length*.07);clearTimeout(coachT);coachT=setTimeout(()=>{e.style.display='none'},Math.max(10000,m.length*70))}
 function sarBegin(c,o){sarOn=true;document.body.classList.add('sar');subjects.forEach(sb=>sb.g.visible=false);setTOD(o.tod||'day');
-  c.sar=Object.assign({T:[],D:[],pins:[],nF:0,fm:0,clues:0,cd:6,said:{},wi:0},o);if(o.area)covInit(c,o.area);
-  $('oNext').style.display='';$('oNext').textContent='Mark (F)';if(o.intro)setTimeout(()=>{if(cur===c)toast(o.intro)},900)}
+  c.sar=Object.assign({T:[],D:[],pins:[],nF:0,fm:0,clues:0,cd:20,hold:0,said:{},wi:0},o);$('oT').textContent=c.def.title+' \u00b7 '+TODS[tod].n;if(o.area)covInit(c,o.area);
+  $('oNext').style.display='';$('oNext').textContent='Mark (F)';if(o.intro)coach(o.intro)}
 function sarEnd(){sarOn=false;document.body.classList.remove('sar');subjects.forEach(sb=>sb.g.visible=true);setTOD('day');$('oNext').textContent='Next step'}
 function sarRun(c,dt){const s=c.sar;covTick(c,dt);sarCoach(c,dt);if(s.tick)s.tick(c,dt);if(c.done)return;
   const left=s.limit-c.t,nT=s.T.length,all=s.nF>=nT&&(!s.wps||s.wi>=s.wps.length);
   prog((s.stat?s.stat(c):'Found '+s.nF+' of '+nT+(s.D.some(d=>d.clue)?' · clues '+s.clues:''))+(c.cov?' · searched '+covPct(c)+'%':'')+' · '+mmss(Math.max(0,left))+' left'+(s.fm?' · false marks '+s.fm:''));
-  if(s.lkp&&!s.atA&&Math.hypot(S.p.x-s.lkp.x,S.p.z-s.lkp.z)<30){s.atA=true;if(s.atMsg)toast(s.atMsg)}
-  say(all?'Search complete. Fly back and land on the H to report.':s.lkp&&!s.atA?(s.goMsg||'Climb to about 100 ft and fly to the yellow X on the map, the last known position.'):s.hint(c));
-  if(c.touch&&!c.endChk){c.endChk=true;if(Math.hypot(S.p.x,S.p.z)<12){sarFinish(c,false);return}toast('Land back on the H when you are ready to end the search')}
+  if(s.lkp&&!s.atA&&Math.hypot(S.p.x-s.lkp.x,S.p.z-s.lkp.z)<30){s.atA=true;if(s.atMsg)coach(s.atMsg)}
+  say(all?'Done. Fly back and land on the H.':s.lkp&&!s.atA?(s.goMsg||'Climb to 100 ft. Fly to the yellow X on the map.'):s.hint(c));
+  if(c.touch&&!c.endChk){c.endChk=true;if(Math.hypot(S.p.x,S.p.z)<12){sarFinish(c,false);return}toast('Land on the H to end the search')}
   if(!onGround())c.endChk=false;if(left<=0)sarFinish(c,true)}
 function sarFinish(c,timeUp){const s=c.sar;if(s.fin){s.fin(c,timeUp);return}
   const nT=s.T.length,fShare=s.nF/nT,docable=tod==='night'?[]:s.T.filter(t=>t.found&&t.kind!=='heat'),doc=docable.filter(t=>t.doc).length,cov=c.cov?covPct(c):null;
@@ -1349,9 +1351,9 @@ SCEN.push(
  setup(c){const C=pickCenter(55,95),a0=rr(0,6.283),B=[],black=[0,1,2,3,4,5,6,7].map(i=>i%2===0),warmN=1+(Math.random()*3|0),order=[0,2,4,6].sort(()=>Math.random()-.5).slice(0,warmN);
    for(let i=0;i<8;i++){const r=i>>2,k=i%4,u=(k-1.5)*8+rr(-1.5,1.5),v=(r-.5)*10+rr(-1.5,1.5),x=C.x+Math.cos(a0)*u-Math.sin(a0)*v,z=C.z+Math.sin(a0)*u+Math.cos(a0)*v;B.push(mkStand(x,z,black[i],order.includes(i),rr(0,6.283)))}
    sarBegin(c,{tod:'day',lkp:C,refName:'group of buckets',limit:420,low:true,B,T:B.filter(b=>b.warm),D:B.filter(b=>!b.warm),checks:()=>B.filter(b=>b.chk).length,
-     stat:()=>'Checked '+B.filter(b=>b.chk).length+' of 8 · marked '+c.sar.nF,goMsg:'Take off and fly to the yellow X on the map. The buckets are there.',atMsg:'Camera view (C), camera down about 45°, thermal on (I). Fly around each bucket until you look into it.',
+     stat:()=>'Checked '+B.filter(b=>b.chk).length+' of 8 · marked '+c.sar.nF,goMsg:'Take off. Fly to the yellow X on the map.',atMsg:'Camera view (C), camera down about 45°, thermal on (I). Fly around each bucket until you look into it.',
      intro:'Some black buckets hold a hand warmer. Find them with thermal.',
-     hint:()=>{const n=B.filter(b=>b.chk).length;return !thermal?'Turn on thermal (I) in the camera view (C).':n<8?'Look straight into each bucket in thermal. Mark (F) the ones with a bright spot inside. Checked '+n+' of 8.':'All eight checked. Mark any warm ones you have not marked, then land on the H.'},
+     hint:()=>{const n=B.filter(b=>b.chk).length;return !thermal?'Camera view (C), then thermal on (I).':n<8?'Look into each bucket. Mark (F) bright ones.':'All checked. Land on the H.'},
      tick(c){if(!thermal||view!==1)return;B.forEach(b=>{if(b.chk)return;const P=new THREE.Vector3(b.x,b.y,b.z),d=cam.position.distanceTo(P);if(d>16)return;const v=P.clone().project(cam);if(v.z>1||Math.abs(v.x)>.8||Math.abs(v.y)>.8)return;
        if(Math.acos(Math.max(-1,Math.min(1,cam.position.clone().sub(P).normalize().dot(b.ax))))/D<45){b.chk=true;toast('Bucket checked ('+B.filter(b=>b.chk).length+' of 8)')}})},
      tips:['Real-world tie-in: a person half under a tarp, debris, or brush is like the bucket. You only see the heat from the right angle, so plan passes from more than one side.']})},
@@ -1368,7 +1370,7 @@ SCEN.push(
    for(let i=0;i<2+(Math.random()*2|0);i++){const q=spotIn(A,(x,z)=>openSpot(x,z)&&Math.hypot(x-p.x,z-p.z)>10);Dd.push(mkRock(q.x,q.z))}
    if(Math.random()<.5){const q=spotIn({t:'circ',x:p.x,z:p.z,r:25},(x,z)=>openSpot(x,z)&&Math.hypot(x-p.x,z-p.z)>8);Dd.push(mkFire(q.x,q.z))}
    const intro={midday:'Conditions: midday heat. The ground is about as warm as a person (thermal crossover). Search with the normal camera.',dusk:'Conditions: dusk. The light is fading and the ground is cooling. Thermal starts to work; rocks still hold heat.',night:'Conditions: night. The normal camera is nearly useless. Search in thermal, and check the shape of every warm spot.'}[k];
-   sarBegin(c,{tod:k,lkp:C,area:A,limit:600,T,D:Dd,intro,covGoal:65,atMsg:intro,hint:()=>tod==='night'?'Search the circle in thermal. Check each warm spot\u2019s shape before you mark (F).':tod==='midday'?'Search the circle with the normal camera. Look for color and a body shape. Check under the trees.':'Search the circle. Try thermal and the normal camera. Mark (F) only what you can identify.',
+   sarBegin(c,{tod:k,lkp:C,area:A,limit:600,T,D:Dd,intro,covGoal:65,atMsg:intro,hint:()=>tod==='night'?'Search the circle in thermal. Check shapes.':tod==='midday'?'Search the circle with the normal camera.':'Search the circle. Try both cameras.',
      tips:[{midday:'Midday lesson: when the ground heats up to body temperature, thermal goes flat. Plan thermal searches for early morning, evening, and night.',dusk:'Dusk lesson: as the ground cools, people start to stand out in thermal, but rocks and pavement stay warm for hours.',night:'Night lesson: thermal finds every warm thing. Shape, size, and movement tell you which one is a person.'}[k]]})},
  tick(c,dt){sarRun(c,dt)},onShot:sarShot,skip(){sarMark()}},
 {id:'sarpat',sarS:true,title:'Search pattern drill',level:'SAR 3',mins:9,limit:9999,
@@ -1388,7 +1390,7 @@ SCEN.push(
    const T=[];for(let i=0;i<(Math.random()<.5?1:2);i++){const ut=Math.random()<.3?underTree(A):null,q=ut||spotIn(A,openSpot);T.push(Object.assign(mkFig(q.x,q.z,{pose:pick(POSES),camo:Math.random()<.35}),{under:!!ut}))}
    const st={xte:0,xt:0,alt:0,altT:0};
    sarBegin(c,{tod:'day',lkp:null,area:A,limit:720,T,wps:W,refName:'search area center',ref:C,intro:name+': '+desc,
-     hint:()=>{const s=c.sar;if(s.wi>=W.length)return s.nF<T.length?'Pattern flown. Land on the H, or look again for anyone you saw.':'Pattern done. Land on the H.';return name+' \u2013 fly to turn point '+(s.wi+1)+' of '+W.length+' (the orange dot). 100 to 150 ft, camera down, 15 mph or less.'},
+     hint:()=>{const s=c.sar;if(s.wi>=W.length)return s.nF<T.length?'Pattern done. Land on the H.':'Pattern done. Land on the H.';return 'Fly to turn point '+(s.wi+1)+' (orange dot). 100\u2013150 ft, camera down.'},
      stat:()=>'Turn point '+Math.min(c.sar.wi+1,W.length)+' of '+W.length+' · found '+c.sar.nF,
      tick(c,dt){const s=c.sar;if(s.wi<W.length){const w=W[s.wi];if(Math.hypot(S.p.x-w.x,S.p.z-w.z)<12&&!onGround()){s.wi++;toast(s.wi<W.length?'Turn point '+s.wi+' reached. Turn toward point '+(s.wi+1):'Last turn point reached. Land on the H.')}}
        if(!onGround()&&s.wi>0&&s.wi<W.length){const a=W[s.wi-1],b=W[s.wi],ux=b.x-a.x,uz=b.z-a.z,L2=ux*ux+uz*uz||1,u=Math.max(0,Math.min(1,((S.p.x-a.x)*ux+(S.p.z-a.z)*uz)/L2));
@@ -1415,8 +1417,8 @@ SCEN.push(
    const Dd=[];if(k!=='day')for(let i=0;i<2;i++){const q=spotIn(A,openSpot);Dd.push(mkRock(q.x,q.z))}if(Math.random()<.6){const q=spotIn(A,(x,z)=>openSpot(x,z)&&Math.hypot(x-w.x,z-w.z)>40);Dd.push(mkDeer(q.x,q.z))}
    const s={tod:k,lkp:L,area:A,limit:900,T,D:Dd,need:T.length>=4?T.length-1:T.length,refName:'wreck',ref:w,intro:'Crash reported: last radar position is the yellow X. Conditions: '+TODS[k].n.toLowerCase()+'. Survivors: unknown.',
      atMsg:'At the last radar position. Fly an expanding square outward from here and watch for wreckage.',
-     hint:()=>!w.found?'Search outward from the X in growing squares. The wreck is big, bright in daylight and warm in thermal.':'Wreck found. Search in rings around it, out to about 300 ft, and look under the trees at an angle. '+(c.sar.nF-1)+' survivor'+(c.sar.nF===2?'':'s')+' found.',
-     onFind:(c,t)=>{if(t===w)setTimeout(()=>toast('Wreck marked. Survivors are usually close: thrown clear, or sheltering under trees. Search around it.'),3200)},
+     hint:()=>!w.found?'Expanding square from the X. Find the wreck.':'Search in rings around the wreck for survivors.',
+     onFind:(c,t)=>{if(t===w)coach('Wreck marked. Survivors are usually close: thrown clear, or sheltering under trees. Search in rings around it.',true)},
      tips:['NIST tie-in: their open scenarios score each find and the time to find it. A methodical first pass beats darting at the first thing you see.']};
    sarBegin(c,s)},
  tick(c,dt){sarRun(c,dt)},onShot:sarShot,skip(){sarMark()}},
@@ -1430,7 +1432,7 @@ SCEN.push(
    const pq=spotIn({t:'circ',x:(L.x+p.x)/2,z:(L.z+p.z)/2,r:12},openSpot);Dd.push(mkPack(pq.x,pq.z));
    for(let i=0;i<2;i++){const q=spotIn(A,(x,z)=>openSpot(x,z)&&Math.hypot(x-p.x,z-p.z)>20);Dd.push(mkDeer(q.x,q.z))}for(let i=0;i<2;i++){const q=spotIn(A,openSpot);Dd.push(mkRock(q.x,q.z))}
    sarBegin(c,{tod:k,lkp:L,area:A,limit:900,T:[h],D:Dd,intro:'Overdue hiker, last seen at the yellow X. Conditions: '+TODS[k].n.toLowerCase()+'.',atMsg:'At the last known position. Search outward. Any clue you find shows the direction they went.',
-     hint:()=>c.sar.clues?'Clue found. Search farther in the same direction, especially in shade and under trees.':'Search outward from the X. Look in shade and at the edge of the trees, where people sit down to rest.'})},
+     hint:()=>c.sar.clues?'Search farther past the clue, in shade and trees.':'Search outward from the X. Check shade and tree edges.'})},
  tick(c,dt){sarRun(c,dt)},onShot:sarShot,skip(){sarMark()}},
 {id:'sarchild',sarS:true,title:'Mission: lost child',level:'SAR 6',mins:12,limit:9999,
  summary:'A young child wandered off near a building. Children are small and often hide. Search close in, carefully.',
@@ -1445,7 +1447,7 @@ SCEN.push(
    {const q=spotIn(A,(x,z)=>openSpot(x,z)&&Math.hypot(x-p.x,z-p.z)>20);Dd.push(mkDeer(q.x,q.z))}for(let i=0;i<2;i++){const q=spotIn(A,openSpot);Dd.push(mkRock(q.x,q.z))}
    sarBegin(c,{tod:k,lkp:L,area:A,limit:720,low:true,T:[ch],D:Dd,covGoal:60,intro:'A 5-year-old wandered away from the building at the yellow X. Conditions: '+TODS[k].n.toLowerCase()+'.',atMsg:'Start close: walls, corners and trees near the building, then spiral outward.',
      tips:['Children hide. A child may not answer or come out, so the drone may be the only way to spot them. Look into every shadow from an angle.'],
-     hint:()=>'Search close to the building first, then outward. Fly lower and slower: a child is half the size of an adult.'})},
+     hint:()=>'Search close to the building first, then outward. Low and slow.'})},
  tick(c,dt){sarRun(c,dt)},onShot:sarShot,skip(){sarMark()}},
 {id:'sarnight',sarS:true,title:'Mission: night search',level:'SAR 7',mins:15,limit:9999,
  summary:'A missing person at night. The normal camera sees almost nothing. Search in thermal and sort people from deer and warm rocks.',
@@ -1457,7 +1459,7 @@ SCEN.push(
    for(let i=0;i<3;i++){const q=spotIn(A,(x,z)=>openSpot(x,z)&&Math.hypot(x-p.x,z-p.z)>20);Dd.push(mkDeer(q.x,q.z))}for(let i=0;i<2;i++){const q=spotIn(A,openSpot);Dd.push(mkRock(q.x,q.z))}
    if(Math.random()<.35){const q=spotIn({t:'circ',x:p.x,z:p.z,r:25},(x,z)=>openSpot(x,z)&&Math.hypot(x-p.x,z-p.z)>8);Dd.push(mkFire(q.x,q.z))}
    sarBegin(c,{tod:'night',lkp:L,area:A,limit:900,T,D:Dd,intro:'Night search. A person is missing near the yellow X. Thermal is your main tool.',atMsg:'At the last known position. Thermal on (I), camera down, and fly even legs across the circle.',
-     hint:()=>!thermal?'Turn on thermal (I) in the camera view (C).':'Fly even legs across the circle in thermal. Check the shape of every warm spot before you mark (F).'})},
+     hint:()=>!thermal?'Camera view (C), then thermal on (I).':'Fly even legs across the circle. Check shapes.'})},
  tick(c,dt){sarRun(c,dt)},onShot:sarShot,skip(){sarMark()}},
 {id:'sarcar',sarS:true,title:'Mission: vehicle off the road',level:'SAR 8',mins:12,limit:9999,
  summary:'A driver never arrived. Their car left the road somewhere along a stretch of highway. Find the car, and the driver if they walked away.',
@@ -1469,15 +1471,15 @@ SCEN.push(
    const inside=Math.random()<.55,car=mkCrashCar(p.x,p.z,inside),T=[car];
    if(!inside){const ut=Math.random()<.5?underTree({t:'circ',x:p.x,z:p.z,r:90}):null,q=ut||spotIn({t:'circ',x:p.x,z:p.z,r:80},(x,z)=>openSpot(x,z)&&Math.hypot(x-p.x,z-p.z)>25);T.push(Object.assign(mkFig(q.x,q.z,{pose:pick(['sit','lie'])}),{under:!!ut}))}
    const Dd=[];if(Math.random()<.6){const q=spotIn(A,openSpot);Dd.push(mkDeer(q.x,q.z))}
-   sarBegin(c,{tod:k,lkp:{x:xc,z:-160},area:A,limit:720,T,D:Dd,refName:'car',ref:car,intro:'Overdue driver. The car left the road somewhere in the yellow box. Conditions: '+TODS[k].n.toLowerCase()+'.',goMsg:'Climb to about 100 ft and fly to the yellow X on the road.',
+   sarBegin(c,{tod:k,lkp:{x:xc,z:-160},area:A,limit:720,T,D:Dd,refName:'car',ref:car,intro:'Overdue driver. The car left the road somewhere in the yellow box. Conditions: '+TODS[k].n.toLowerCase()+'.',goMsg:'Climb to 100 ft. Fly to the yellow X on the road.',
      atMsg:'On the road. Fly a creeping line: short legs across the road, moving along it. Check the trees on both sides.',
-     onFind:(c,t)=>{if(t===car&&!inside)setTimeout(()=>toast('The car is empty. The driver walked away. Search in rings around the car, under trees too.'),3200)},
-     hint:()=>!car.found?'Creeping line along the road: short legs across it, moving along. Look into the trees on both sides.':c.sar.nF<T.length?'The driver left the car. Search in rings around it.':'Done. Fly back and land on the H.'})},
+     onFind:(c,t)=>{if(t===car&&!inside)coach('The car is empty: the driver walked away. Search in rings around the car, under trees too.',true)},
+     hint:()=>!car.found?'Creeping line along the road. Check the trees both sides.':c.sar.nF<T.length?'Search in rings around the car for the driver.':'Done. Fly back and land on the H.'})},
  tick(c,dt){sarRun(c,dt)},onShot:sarShot,skip(){sarMark()}});
 
 function endScen(quiet){if(!cur)return;if(sarOn)sarEnd();pilotZ=6;wind.mph=saved.wind;S.atti=false;cur=null;clearZone();document.body.classList.remove('scen','nist');placeMap();$('oH').style.display='none';$('oNext').style.display='none';if(!quiet)toast('Back to free flight')}
 function startScen(def){if(cur)endScen(true);saved={wind:wind.mph,atti:S.atti};closeAll();reset();S.mode=1;wind.mph=def.wind||0;if(def.windDir!=null)wind.dir=def.windDir;S.atti=false;
-  cur={def,t:0,step:0,prev:S.p.clone(),wasAir:false,vy:0,touch:null};def.setup(cur);cur.prev.copy(S.p);$('oT').textContent=def.title;document.body.classList.add('scen');placeMap();document.body.classList.toggle('nist',!!def.nist);toast(def.title)}
+  cur={def,t:0,step:0,prev:S.p.clone(),wasAir:false,vy:0,touch:null};def.setup(cur);cur.prev.copy(S.p);$('oT').textContent=def.title+(cur.sar?' \u00b7 '+TODS[tod].n:'');document.body.classList.add('scen');placeMap();document.body.classList.toggle('nist',!!def.nist);toast(def.title)}
 function scenTick(dt){const c=cur;if(!c||c.done)return;c.t+=dt;
   if(!onGround()){c.wasAir=true;c.vy=S.v.y;c.touch=null}else if(c.wasAir){c.wasAir=false;c.touch={off:Math.hypot(S.p.x,S.p.z),vs:Math.max(0,-c.vy)}}
   if(S.crash){finish(false,0,[['Time',mmss(c.t)]],['Crashes usually come from flying faster than you can react. Try Cine mode (Menu) and slow, small stick movements.','Watch the obstacle warnings, and use the chase view to see around the drone.'],'The drone crashed.');return}
