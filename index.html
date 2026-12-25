@@ -94,7 +94,7 @@ body.scen #obj{display:block}#map.inbar{position:static;width:96px;height:96px}b
 body.hudA.scen #map{display:block;top:auto;bottom:14px;left:max(12px,env(safe-area-inset-left));width:96px;height:96px}body.hudA.scen.sticks #map{left:max(146px,calc(env(safe-area-inset-left) + 134px))}
 #oH{display:none;font-size:13px;line-height:1.35;margin-top:5px;padding:5px 7px;border-radius:8px;background:rgba(255,197,49,.14);color:#ffe3a3}#oH.ok{background:rgba(71,224,124,.16);color:#bff5cf}#oH b{font-weight:600}#oH i{font-style:normal;opacity:.85;font-size:12px}
 #oN{display:none;font-size:11.5px;color:var(--warn);margin-top:4px}body.nist #oN{display:block}#oNext{display:none;min-height:30px;height:30px;padding:0 10px;font-size:13px}body.sar #oNext{display:inline-block!important;background:#ff8a1f;color:#111;font-weight:700}
-.nistb{border:1px solid var(--warn);color:#ffe3a3;border-radius:10px;padding:8px 12px;font-size:13.5px;margin:6px 0 12px}.tsec{font-size:14px;color:var(--mute);margin:14px 0 6px;font-weight:600}.tgrp{border:1px solid var(--line);border-radius:12px;margin:0 0 10px;padding:0 10px}.tgrp summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:13px 4px;font-weight:600;font-size:16px}.tgrp summary::-webkit-details-marker{display:none}.tgrp summary small{margin-left:auto;color:var(--mute);font-weight:400;font-size:13px}.tgrp summary::after{content:'\25B8';color:var(--mute);transition:transform .15s}.tgrp[open] summary::after{transform:rotate(90deg)}.tgrp .tlist{padding-bottom:10px}
+.nistb{border:1px solid var(--warn);color:#ffe3a3;border-radius:10px;padding:8px 12px;font-size:13.5px;margin:6px 0 12px}.wnNew{font-size:11px;font-weight:700;background:#ff8a1f;color:#111;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px}#wnBody h3{margin:14px 0 4px}#wnBody ul{margin:0;padding-left:20px}#wnBody li{margin:3px 0}.tsec{font-size:14px;color:var(--mute);margin:14px 0 6px;font-weight:600}.tgrp{border:1px solid var(--line);border-radius:12px;margin:0 0 10px;padding:0 10px}.tgrp summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:13px 4px;font-weight:600;font-size:16px}.tgrp summary::-webkit-details-marker{display:none}.tgrp summary small{margin-left:auto;color:var(--mute);font-weight:400;font-size:13px}.tgrp summary::after{content:'\25B8';color:var(--mute);transition:transform .15s}.tgrp[open] summary::after{transform:rotate(90deg)}.tgrp .tlist{padding-bottom:10px}
 #oT{font-size:13px;color:var(--mute);font-weight:500}#oS{font-size:16px;font-weight:600;margin:3px 0 4px;line-height:1.3}body.nist #oS{font-size:18px;color:#fff}#oP{font-size:12.5px;color:var(--mute)}
 .orow{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-variant-numeric:tabular-nums}#oEnd{min-height:30px;height:30px;padding:0 12px;font-size:13px}
 .tlist{display:grid;gap:8px}.titem{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}.titem b{font-size:16px}.titem small{color:var(--mute);font-size:13px}
@@ -185,7 +185,7 @@ button.x{min-width:40px;padding:0 10px}
   <h3>View</h3><div class="seg" id="segV"><button data-v="0">Chase</button><button data-v="1">Camera</button><button data-v="2">From the pad</button></div>
   <h3>Screen layout</h3><div class="seg" id="segH"><button data-h="0">Camera drone</button><button data-h="1">Autonomous</button></div>
   <h3>Flight mode</h3><div class="seg" id="segM"><button data-m="0">Cine</button><button data-m="1">Normal</button><button data-m="2">Sport</button></div>
-  <div class="acts" style="justify-content:flex-start;margin-top:18px"><button id="mTrainB" class="pri">Training scenarios</button><button id="mLogB">Flight log</button><button id="mPicsB">Photos</button><button id="mSetB">Settings</button><button id="mHelpB">Controls help</button><button id="mTourB">Toolbar guide</button><button id="mReset">Reset drone</button><button id="mInstall" style="display:none">Install app</button></div>
+  <div class="acts" style="justify-content:flex-start;margin-top:18px"><button id="mTrainB" class="pri">Training scenarios</button><button id="mLogB">Flight log</button><button id="mPicsB">Photos</button><button id="mSetB">Settings</button><button id="mHelpB">Controls help</button><button id="mTourB">Toolbar guide</button><button id="mWnB">What’s new</button><button id="mReset">Reset drone</button><button id="mInstall" style="display:none">Install app</button></div>
   <div class="acts"><button class="pri" data-close>Close</button></div>
 </div></div>
 
@@ -199,6 +199,7 @@ button.x{min-width:40px;padding:0 10px}
   <div class="acts"><button class="pri" id="ackGo">Start flying</button></div>
 </div></div>
 
+<div class="modal" id="mWn"><div class="card"><h2>What’s new</h2><p class="lvl">Changes that are live in the sim. Each one stays here for a week after you first see it.</p><div id="wnBody"></div><div class="acts"><button id="wnGo" class="pri">Got it</button></div></div></div>
 <div class="modal" id="mTour"><div class="card tour">
   <h2>Your toolbar</h2>
   <p>The icons across the top of the screen run the drone. Tap or click an icon, or use the key or controller button listed with it.</p>
@@ -809,8 +810,24 @@ function buildTour(){$('tourT').innerHTML=TOUR.map(([id,n,d,k])=>{const el=$(id)
   '<tr><td><span class="ti">◉</span></td><td><b>Shutter (camera view)</b>Takes a photo. Zoom and the ▲ ▼ tilt buttons sit beside it. The square under it opens your photos, kept for 2 days.<small>P · controller RT · zoom Z / X · tilt [ ] or D-pad</small></td></tr>'+
   '<tr><td></td><td><small>Autonomous layout: Return to home, Track and Orbit move to the round buttons on the right side of the screen.</small></td></tr>'}
 const showTour=()=>{buildTour();open('mTour')};
-$('mTourB').onclick=showTour;$('tourGo').onclick=()=>{store.set('tour',1);closeAll()};
-if(store.get('ack',0)&&!store.get('tour',0))setTimeout(showTour,400);
+/* ---------- what's new: newest first; add an entry with every update ---------- */
+const WN=[
+ {id:'2026-12-25c',d:'December 25',t:['What\u2019s new: this window. It opens after each update and lists what changed. Open it any time from the Menu.','Sharper thermal up close: the thermal picture gets more detailed when what is under the crosshair is near, and surfaces show their shape and edges.','Training list grouped into folding sections (Flight skills, Search and rescue, NIST-based courses), with less scrolling.']},
+ {id:'2026-12-25b',d:'December 25',t:['New: Search and rescue training, 8 scenarios: Heat check (black buckets), Thermal conditions (day, dusk, night), Search pattern drill, Crash site search, and missions for a lost hiker, a lost child, a night search and a vehicle off the road.','Every SAR run is random: people, clues, decoys and the time of day change each time.','Mark a find with F, controller D-pad left, or the orange Mark button. Take a normal photo to document it. The minimap turns green where you have searched well.','SAR guidance shows in the mission panel instead of pop-ups, with short instructions and fewer interruptions.']},
+ {id:'2026-12-24',d:'December 24',t:['New: thermal camera in the camera view. Press I (or the controller View button) to cycle white-hot, black-hot, ironbow and off. The temperature under the crosshair shows in \u00b0F.','Simpler controller layout: Menu button resets.']},
+ {id:'2026-12-23',d:'December 23',t:['More realistic graphics: grass, trees, buildings, road, sky, clouds and camera exposure. Graphics setting (High or Standard) in Settings.','Better physics: smoother momentum, wind that gusts and gets stronger with height, ground effect, bounces, and hard landings that tip the drone over.','The drone now stands on the home pad and the NIST platform instead of sinking into them.']},
+ {id:'2026-12-20',d:'December 20',t:['More realistic drone and NIST buckets, built to the same measurements.']},
+ {id:'2026-12-19',d:'December 19',t:['NIST courses back to the earlier version, with the movements and photo order matched to the NIST scoresheet.','NIST bucket labels use the official NIST sticker art.','Orientation square: keep the nose on a pole in the middle of the square.','Removed the hover, nose-in and low battery scenarios.','Wind now varies and never goes above the speed you set.']},
+ {id:'2026-12-16',d:'December 16',t:['Pilot flight log and pilot picker. Photos are kept for 2 days.']},
+ {id:'2026-12-12',d:'December 12',t:['Toolbar guide on first launch, explaining each icon and its shortcut. Open it again from the Menu.']}];
+const WEEK=7*864e5,wnSeen=()=>store.get('wnSeen',{}),wnLive=()=>{const s=wnSeen(),n=Date.now();return WN.filter(e=>!s[e.id]||n-s[e.id]<WEEK)};
+function showWn(){const s=wnSeen(),live=wnLive(),L=live.length?live:WN,n=Date.now();
+  $('wnBody').innerHTML=(live.length?'':'<p class="lvl">You\u2019re up to date. Here is everything from the last two weeks.</p>')+L.map(e=>`<h3>${e.d}${s[e.id]?'':'<span class="wnNew">New</span>'}</h3><ul>${e.t.map(x=>`<li>${x}</li>`).join('')}</ul>`).join('');
+  WN.forEach(e=>{if(!s[e.id])s[e.id]=n});store.set('wnSeen',s);open('mWn')}
+const wnDue=()=>WN.some(e=>!wnSeen()[e.id]);
+$('mWnB').onclick=showWn;$('wnGo').onclick=closeAll;
+$('mTourB').onclick=showTour;$('tourGo').onclick=()=>{store.set('tour',1);closeAll();if(wnDue())setTimeout(showWn,300)};
+if(store.get('ack',0)&&!store.get('tour',0))setTimeout(showTour,400);else if(store.get('ack',0)&&wnDue())setTimeout(showWn,600);
 if(!store.get('ack',0))$('mAck').classList.add('on');
 $('ackGo').onclick=()=>{if(!$('ackBox').checked){$('ackErr').textContent='Check the box to agree before flying.';return}store.set('ack',1);$('mAck').classList.remove('on');if(!store.get('tour',0))showTour()};
 $('ackBox').onchange=()=>{$('ackErr').textContent=''};
@@ -1524,9 +1541,27 @@ function tempOf(o,m){if(o.userData.temp!=null)return o.userData.temp;let p=o.par
   const c=m&&m.color?m.color:new THREE.Color(1,1,1),l=.2126*c.r+.7152*c.g+.0722*c.b;return 68+(1-Math.min(1,l))*26}
 const irNoise=tex(256,256,(x)=>{x.fillStyle='#eee';x.fillRect(0,0,256,256);for(let i=0;i<60;i++){const cx=Math.random()*256,cy=Math.random()*256,r=10+Math.random()*40,v=Math.random()<.5?0:255;for(const ox of[-256,0,256])for(const oy of[-256,0,256]){const g=x.createRadialGradient(cx+ox,cy+oy,0,cx+ox,cy+oy,r);g.addColorStop(0,`rgba(${v},${v},${v},.22)`);g.addColorStop(1,`rgba(${v},${v},${v},0)`);x.fillStyle=g;x.fillRect(cx+ox-r,cy+oy-r,r*2,r*2)}}
   for(let i=0;i<6000;i++){const v=180+Math.random()*75|0;x.fillStyle=`rgba(${v},${v},${v},.5)`;x.fillRect(Math.random()*256,Math.random()*256,2+Math.random()*3,2+Math.random()*3)}},[160,160]);
+/* thermal surfaces seen at a grazing angle read slightly cooler (closer to the background), which gives shapes their edges and form up close */
+const irBgC=new THREE.Color();
+const IRVS=`varying vec3 vN;varying vec3 vV;
+#include <fog_pars_vertex>
+void main(){vec4 p=vec4(position,1.);vec3 nn=normal;
+#ifdef USE_INSTANCING
+p=instanceMatrix*p;nn=mat3(instanceMatrix)*nn;
+#endif
+vec4 mvPosition=modelViewMatrix*p;vN=normalize(normalMatrix*nn);vV=-mvPosition.xyz;gl_Position=projectionMatrix*mvPosition;
+#include <fog_vertex>
+}`,IRFS=`uniform vec3 col;uniform vec3 bg;varying vec3 vN;varying vec3 vV;
+#include <fog_pars_fragment>
+void main(){float c=abs(dot(normalize(vN),normalize(vV)));gl_FragColor=vec4(mix(bg,col,.62+.38*c),1.);
+#include <encodings_fragment>
+#include <fog_fragment>
+}`;
+function irShadeMat(col){const k=new THREE.ShaderMaterial({uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{col:{value:new THREE.Color()},bg:{value:irBgC}}]),vertexShader:IRVS,fragmentShader:IRFS,fog:true,side:THREE.DoubleSide,toneMapped:false});
+  k.uniforms.bg.value=irBgC;k.color=k.uniforms.col.value;k.color.copy(col);return k}
 function irMat(t,m){const T=Math.round(t);
   if(m&&(m.alphaTest>0||(m.transparent&&m.map))){const k=new THREE.MeshBasicMaterial({color:palColor(T),map:m.map,alphaTest:m.alphaTest||.3,transparent:m.transparent,opacity:m.opacity,side:m.side,toneMapped:false,depthWrite:m.depthWrite});k.userData.T=T;irSpecial.push(k);return k}
-  if(!irMats.has(T)){const k=new THREE.MeshBasicMaterial({color:palColor(T),toneMapped:false,side:THREE.DoubleSide});k.userData.T=T;irMats.set(T,k)}return irMats.get(T)}
+  if(!irMats.has(T)){const k=irShadeMat(palColor(T));k.userData.T=T;irMats.set(T,k)}return irMats.get(T)}
 let irGround=null;
 function irConvert(){scene.traverse(o=>{if(!o.isMesh||o.userData.irDone||o===skyMesh||o===clouds||o.isSprite)return;o.userData.m0=o.material;
   if(o.userData.ir==='ground'){if(!irGround)irGround=new THREE.MeshBasicMaterial({color:palColor(gT()),map:irNoise,toneMapped:false});o.material=irGround}
@@ -1534,24 +1569,26 @@ function irConvert(){scene.traverse(o=>{if(!o.isMesh||o.userData.irDone||o===sky
   if(o.isInstancedMesh&&o.instanceColor){o.userData.ic=o.instanceColor;o.instanceColor=null}o.userData.irDone=true})}
 function irRestore(){scene.traverse(o=>{if(!o.userData.irDone)return;o.material=o.userData.m0;if(o.userData.ic){o.instanceColor=o.userData.ic;o.userData.ic=null}o.userData.irDone=false})}
 const fog0=scene.fog.color.clone();
-function irRecolor(){irMats.forEach(k=>k.color.copy(palColor(k.userData.T)));irSpecial.forEach(k=>k.color.copy(palColor(k.userData.T)));if(irGround)irGround.color.copy(palColor(gT()));scene.background=palColor(-10);scene.fog.color.copy(palColor(58));
+function irRecolor(){irBgC.copy(palColor(gT()));irMats.forEach(k=>k.color.copy(palColor(k.userData.T)));irSpecial.forEach(k=>k.color.copy(palColor(k.userData.T)));if(irGround)irGround.color.copy(palColor(gT()));scene.background=palColor(-10);scene.fog.color.copy(palColor(58));
   $('palB').textContent=PALK[palIx];$('irTag').textContent='IR · '+PALS[palIx]}
 function setThermal(on){thermal=on;document.body.classList.toggle('ir',on);
-  if(on){irConvert();irRecolor();if(skyMesh)skyMesh.visible=false;if(clouds)clouds.visible=false;R.setPixelRatio(.42);size();toast('Thermal camera: '+PALS[palIx])}
+  if(on){irConvert();irRecolor();if(skyMesh)skyMesh.visible=false;if(clouds)clouds.visible=false;irPR=.42;R.setPixelRatio(.42);size();toast('Thermal camera: '+PALS[palIx])}
   else{irRestore();applySky();R.setPixelRatio(Math.min(devicePixelRatio,HI?2:1.5));size()}}
 function nextPal(){palIx=(palIx+1)%3;store.set('irPal',palIx);if(thermal)irRecolor();else $('palB').textContent=PALK[palIx];toast('Thermal colors: '+PALS[palIx])}
 /* one button does it all: off, white-hot, black-hot, ironbow, off */
 function irCycle(){if(view!==1){while(view!==1)nextView()}if(!thermal){palIx=0;store.set('irPal',0);$('palB').textContent=PALK[0];setThermal(true)}else if(palIx<2)nextPal();else setThermal(false)}
 $('irB').onclick=()=>setThermal(!thermal);$('palB').onclick=nextPal;$('palB').textContent=PALK[palIx];
 /* temperature at the crosshair */
-const irRay=new THREE.Raycaster(),irDir=new THREE.Vector3();let irT=0,irConv=0;
+const irRay=new THREE.Raycaster(),irDir=new THREE.Vector3();let irT=0,irConv=0,irDist=999,irPR=.42,irPRt=0;
 function irRead(){irDir.set(0,0,-1).applyQuaternion(cam.quaternion);const o=cam.position;
   let gd=null;for(let d=.5;d<1500;d*=1.04){const x=o.x+irDir.x*d,y=o.y+irDir.y*d,z=o.z+irDir.z*d;if(y<=gh(x,z)){gd=d;break}}
   irRay.set(o,irDir);irRay.far=gd||2000;const list=scene.children.filter(c=>c!==groundMesh&&c!==skyMesh&&c!==clouds&&c!==grassMesh&&c!==drone);
   const h=irRay.intersectObjects(list,true).find(i=>i.object.visible&&i.object.isMesh);
-  let t;if(h)t=envOf(h.object,tempOf(h.object,h.object.userData.m0?(Array.isArray(h.object.userData.m0)?h.object.userData.m0[0]:h.object.userData.m0):h.object.material));else if(gd){const p=o.clone().addScaledVector(irDir,gd);t=envOf(null,74+(fbm(p.x/6,p.z/6)-.5)*6)}
+  irDist=h?h.distance:gd||999;let t;if(h)t=envOf(h.object,tempOf(h.object,h.object.userData.m0?(Array.isArray(h.object.userData.m0)?h.object.userData.m0[0]:h.object.userData.m0):h.object.material));else if(gd){const p=o.clone().addScaledVector(irDir,gd);t=envOf(null,74+(fbm(p.x/6,p.z/6)-.5)*6)}
   $('irT').textContent=t==null?'Sky':Math.round(t+(Math.random()-.5)*.6)+'°F'}
-function irTick(dt){if(!thermal)return;irConv+=dt;if(irConv>1){irConv=0;irConvert()}irT+=dt;if(irT>.25){irT=0;try{irRead()}catch(e){}}}
+function irTick(dt){if(!thermal)return;irConv+=dt;if(irConv>1){irConv=0;irConvert()}irT+=dt;if(irT>.25){irT=0;try{irRead()}catch(e){}}
+  /* a thermal sensor has a fixed resolution, so a close subject fills more of it: render sharper when what is under the crosshair is near */
+  const e=irDist/zoom,want=Math.min(devicePixelRatio,e<12?.85:e<30?.62:.42);if(want!==irPR){irPRt+=dt;if(irPRt>.6){irPR=want;irPRt=0;R.setPixelRatio(irPR);size()}}else irPRt=0}
 /* ---------- loop ---------- */
 let rotHint=false;function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();fitCanvas(mc,mx);fitCanvas(ac,ax);fitCanvas(rc,rx);if(h>w&&coarse&&!rotHint){rotHint=true;setTimeout(()=>toast('Turn your phone sideways for the best view'),600)}}
 addEventListener('resize',size);size();
