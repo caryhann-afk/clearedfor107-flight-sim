@@ -223,14 +223,15 @@ button.x{min-width:40px;padding:0 10px}
     <tr><td>Return to home</td><td>H</td><td>B</td></tr>
     <tr><td>Track a subject</td><td>T</td><td>LT</td></tr>
     <tr><td>Orbit the point ahead</td><td>O</td><td>D-pad right</td></tr>
-    <tr><td>Switch screen layout</td><td>U</td><td>Menu</td></tr>
+    <tr><td>Switch screen layout</td><td>U</td><td></td></tr>
     <tr><td>Gimbal down / up</td><td>Q / E</td><td>LB / RB</td></tr>
     <tr><td>Gimbal 1° steps</td><td>[ / ]</td><td>D-pad down / up</td></tr>
     <tr><td>Take photo / start video</td><td>P</td><td>RT</td></tr>
     <tr><td>Zoom in / out (camera view)</td><td>Z / X or mouse wheel</td><td>Right / left stick click</td></tr>
     <tr><td>Change view</td><td>C</td><td>Y</td></tr>
     <tr><td>Flight mode</td><td>M</td><td>X</td></tr>
-    <tr><td>Reset</td><td>R</td><td>Start</td></tr>
+    <tr><td>Thermal camera: press to turn on, again for the next colors (white-hot, black-hot, ironbow), then off</td><td>I</td><td>View (two squares)</td></tr>
+    <tr><td>Reset</td><td>R</td><td>Menu (three lines)</td></tr>
     <tr><td>Flight log</td><td>L</td><td></td></tr>
     <tr><td>Photos</td><td>G</td><td></td></tr>
   </table>
@@ -493,7 +494,7 @@ function readInput(dt){
   const g=getPad();
   if(g){for(const c in map){const v=g.axes[map[c].a]||0;o[c]+=dz(map[c].i?-v:v)}
     const b=g.buttons.map(x=>x.pressed),edge=i=>b[i]&&!prevB[i];
-    if(edge(0))takeoffLand();if(edge(11))setZoom(zoom+.5);if(edge(10))setZoom(zoom-.5);if(edge(7))shoot();if(edge(1))rth();if(edge(6)||edge(14))track();if(edge(15))orbit();if(edge(3))nextView();if(edge(2))nextMode();if(edge(9)||edge(8))reset();
+    if(edge(0))takeoffLand();if(edge(11))setZoom(zoom+.5);if(edge(10))setZoom(zoom-.5);if(edge(7))shoot();if(edge(1))rth();if(edge(6)||edge(14))track();if(edge(15))orbit();if(edge(3))nextView();if(edge(2))nextMode();if(edge(9))reset();if(edge(8))irCycle();
     if(b[4])S.gim=Math.max(-90,S.gim-sens.g*.6*dt);if(b[5])S.gim=Math.min(20,S.gim+sens.g*.6*dt);if(edge(13))nudgeGim(-1);if(edge(12))nudgeGim(1);
     prevB=b;
     if(lastPad!==g.id){lastPad=g.id;$('ctl').classList.remove('off');toast('Controller connected')}
@@ -505,7 +506,7 @@ function readInput(dt){
 addEventListener('gamepaddisconnected',()=>{lastPad='';$('ctl').classList.add('off');toast('Controller disconnected','warn')});
 addEventListener('keydown',e=>{if(document.querySelector('.modal.on')){if(e.code==='Escape')closeAll();return}
   keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.repeat)return;
-  if(e.code==='KeyI'){if(e.shiftKey)nextPal();else if(view===1)setThermal(!thermal);else toast('Switch to the camera view to use the thermal camera')}if(e.code==='Space')takeoffLand();if(e.code==='KeyC')nextView();if(e.code==='KeyM')nextMode();if(e.code==='KeyR')reset();if(e.code==='KeyH')rth();if(e.code==='KeyT')track();if(e.code==='KeyO')orbit();if(e.code==='KeyU')setHud(!hudA);if(e.code==='Slash')open('mHelp');if(e.code==='KeyP')shoot();if(e.code==='KeyL')showLog();if(e.code==='KeyG')showPics();if(e.code==='BracketLeft')nudgeGim(-1);if(e.code==='BracketRight')nudgeGim(1);if(e.code==='KeyZ')setZoom(zoom+.5);if(e.code==='KeyX')setZoom(zoom-.5)});
+  if(e.code==='KeyI')irCycle();if(e.code==='Space')takeoffLand();if(e.code==='KeyC')nextView();if(e.code==='KeyM')nextMode();if(e.code==='KeyR')reset();if(e.code==='KeyH')rth();if(e.code==='KeyT')track();if(e.code==='KeyO')orbit();if(e.code==='KeyU')setHud(!hudA);if(e.code==='Slash')open('mHelp');if(e.code==='KeyP')shoot();if(e.code==='KeyL')showLog();if(e.code==='KeyG')showPics();if(e.code==='BracketLeft')nudgeGim(-1);if(e.code==='BracketRight')nudgeGim(1);if(e.code==='KeyZ')setZoom(zoom+.5);if(e.code==='KeyX')setZoom(zoom-.5)});
 addEventListener('keyup',e=>{keys[e.code]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 document.querySelectorAll('.stick').forEach(el=>{const k=el.dataset.k,nub=el.querySelector('.nub');let id=null;
@@ -1226,9 +1227,11 @@ const fog0=scene.fog.color.clone();
 function irRecolor(){irMats.forEach(k=>k.color.copy(palColor(k.userData.T)));irSpecial.forEach(k=>k.color.copy(palColor(k.userData.T)));if(irGround)irGround.color.copy(palColor(76));scene.background=palColor(-10);scene.fog.color.copy(palColor(58));
   $('palB').textContent=PALK[palIx];$('irTag').textContent='IR · '+PALS[palIx]}
 function setThermal(on){thermal=on;document.body.classList.toggle('ir',on);
-  if(on){irConvert();irRecolor();if(skyMesh)skyMesh.visible=false;if(clouds)clouds.visible=false;R.setPixelRatio(.42);size();toast('Thermal camera ('+PALS[palIx]+'). Press IR again for the color camera')}
+  if(on){irConvert();irRecolor();if(skyMesh)skyMesh.visible=false;if(clouds)clouds.visible=false;R.setPixelRatio(.42);size();toast('Thermal camera: '+PALS[palIx])}
   else{irRestore();if(skyMesh)skyMesh.visible=true;if(clouds)clouds.visible=true;scene.background=null;scene.fog.color.copy(fog0);R.setPixelRatio(Math.min(devicePixelRatio,HI?2:1.5));size()}}
 function nextPal(){palIx=(palIx+1)%3;store.set('irPal',palIx);if(thermal)irRecolor();else $('palB').textContent=PALK[palIx];toast('Thermal colors: '+PALS[palIx])}
+/* one button does it all: off, white-hot, black-hot, ironbow, off */
+function irCycle(){if(view!==1){while(view!==1)nextView()}if(!thermal){palIx=0;store.set('irPal',0);$('palB').textContent=PALK[0];setThermal(true)}else if(palIx<2)nextPal();else setThermal(false)}
 $('irB').onclick=()=>setThermal(!thermal);$('palB').onclick=nextPal;$('palB').textContent=PALK[palIx];
 /* temperature at the crosshair */
 const irRay=new THREE.Raycaster(),irDir=new THREE.Vector3();let irT=0,irConv=0;
