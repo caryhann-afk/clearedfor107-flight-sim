@@ -185,7 +185,7 @@ button.x{min-width:40px;padding:0 10px}
   <h3>View</h3><div class="seg" id="segV"><button data-v="0">Chase</button><button data-v="1">Camera</button><button data-v="2">From the pad</button></div>
   <h3>Screen layout</h3><div class="seg" id="segH"><button data-h="0">Camera drone</button><button data-h="1">Autonomous</button></div>
   <h3>Flight mode</h3><div class="seg" id="segM"><button data-m="0">Cine</button><button data-m="1">Normal</button><button data-m="2">Sport</button></div>
-  <div class="acts" style="justify-content:flex-start;margin-top:18px"><button id="mTrainB" class="pri">Training scenarios</button><button id="mPlanB">Mission planner</button><button id="mLogB">Flight log</button><button id="mPicsB">Photos</button><button id="mSetB">Settings</button><button id="mHelpB">Controls help</button><button id="mTourB">Toolbar guide</button><button id="mWnB">What’s new</button><button id="mReset">Reset drone</button><button id="mInstall" style="display:none">Install app</button></div>
+  <div class="acts" style="justify-content:flex-start;margin-top:18px"><button id="mTrainB" class="pri">Training scenarios</button><button id="mPlanB">Mission planner</button><button id="mCrashB">Add a crash scene</button><button id="mLogB">Flight log</button><button id="mPicsB">Photos</button><button id="mSetB">Settings</button><button id="mHelpB">Controls help</button><button id="mTourB">Toolbar guide</button><button id="mWnB">What’s new</button><button id="mReset">Reset drone</button><button id="mInstall" style="display:none">Install app</button></div>
   <div class="acts"><button class="pri" data-close>Close</button></div>
 </div></div>
 
@@ -917,6 +917,7 @@ function plDraw(){const cv=plCv(),r=cv.getBoundingClientRect();if(!r.width)retur
       orbPts().slice(0,O.n).forEach(p=>{const [X,Y]=plW2S(p.x,p.z);g.fillStyle='#4fd1ff';g.beginPath();g.arc(X,Y,2.2*dpr,0,7);g.fill()});g.fillStyle='#ffd23a';g.beginPath();g.arc(a,b,6*dpr,0,7);g.fill()}}
   else{const W=PL.wps;if(W.length){g.strokeStyle='#4fd1ff';g.lineWidth=lw;g.setLineDash([6*dpr,4*dpr]);g.beginPath();const [h0,h1]=plW2S(0,0);g.moveTo(h0,h1);W.forEach(p=>{const [a,b]=plW2S(p.x,p.z);g.lineTo(a,b)});g.stroke();g.setLineDash([]);
       W.forEach((p,i)=>{const [a,b]=plW2S(p.x,p.z);g.fillStyle=i===PL.sel?'#ffd23a':'#4fd1ff';g.beginPath();g.arc(a,b,9*dpr,0,7);g.fill();g.fillStyle='#0b1220';g.font='bold '+(11*dpr)+'px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(String(i+1),a,b+.5)})}}
+  if(CRASH){const [a,b]=plW2S(CRASH.x,CRASH.z);g.strokeStyle='#ff4b4b';g.lineWidth=3*dpr;g.beginPath();g.moveTo(a-7*dpr,b-7*dpr);g.lineTo(a+7*dpr,b+7*dpr);g.moveTo(a+7*dpr,b-7*dpr);g.lineTo(a-7*dpr,b+7*dpr);g.stroke()}
   {const [a,b]=plW2S(0,0);g.fillStyle='#fff';g.beginPath();g.arc(a,b,7*dpr,0,7);g.fill();g.fillStyle='#111';g.font='bold '+(10*dpr)+'px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('H',a,b+.5)}
   {const [a,b]=plW2S(S.p.x,S.p.z),fx=-Math.sin(S.yaw),fz=-Math.cos(S.yaw);g.fillStyle='#ff8a1f';g.beginPath();g.moveTo(a+fx*10*dpr,b+fz*10*dpr);g.lineTo(a-fz*6*dpr-fx*5*dpr,b+fx*6*dpr-fz*5*dpr);g.lineTo(a+fz*6*dpr-fx*5*dpr,b-fx*6*dpr-fz*5*dpr);g.fill()}
   {const sc=[10,20,50,100,200,500].find(v=>v*plV.k>60*dpr)||500;g.fillStyle='#fff';g.fillRect(12*dpr,cv.height-16*dpr,sc*plV.k,3*dpr);g.font=(11*dpr)+'px sans-serif';g.textAlign='left';g.textBaseline='bottom';g.fillText(Math.round(sc*FT)+' ft',12*dpr,cv.height-20*dpr)}}
@@ -930,7 +931,7 @@ function plPanel(){const t=PL.tab==='map',c=plCalc(),st=plStats(),el=$('plSide')
      <div class="row"><span>Line direction</span><input type="range" id="plAng" min="0" max="175" step="5" value="${PL.ang==null?Math.round(((plAutoAng()/D)%180+180)%180/5)*5:PL.ang}"><b>${PL.ang==null?'auto':PL.ang+'\u00b0'}</b></div>
      <p class="plst">Detail (GSD): <b>${(c.gsd/2.54).toFixed(2)} in/px</b> · photo every <b>${Math.round(c.intv*FT)} ft</b> · lines <b>${Math.round(c.spc*FT)} ft</b> apart<br>${PL.poly.length<3?'Place at least 3 corners.':`<b>${st.pts.length/2}</b> lines · about <b>${Math.round(st.pts.reduce((a,p,i)=>i%2?a+Math.hypot(p.x-st.pts[i-1].x,p.z-st.pts[i-1].z)/(c.intv||1)+1:a,0))}</b> photos · <b>${mmss(st.time)}</b> · about <b>${Math.round(st.bat)}%</b> battery`}</p>
      <div class="acts" style="justify-content:flex-start"><button id="plUndo">Undo corner</button><button id="plClr">Clear</button>${PL.ang!=null?'<button id="plAuto">Auto direction</button>':''}</div>`}
-  else if(PL.tab==='orb'){const O=PL.orb;el.innerHTML=`<p class="lvl">Tap the map to set the center (tap the house to circle it). The drone circles it with the nose and camera on the center and takes photos for a 3D model, then returns home.</p>
+  else if(PL.tab==='orb'){const O=PL.orb;el.innerHTML=`<p class="lvl">Tap the map to set the center (tap the house or a crash scene\u2019s red X to circle it). The drone circles it with the nose and camera on the center and takes photos for a 3D model, then returns home.</p>
      ${row('poR','Radius',30,250,5,O.r,' ft')}${row('poH','Height AGL',20,300,5,O.agl,' ft')}${row('poK','Rings',1,3,1,O.rings,'')}${row('poS','Ring spacing',10,80,5,O.step,' ft')}${row('poN','Photos per ring',12,60,2,O.n,'')}${row('poA','Aim height',0,60,2,O.aim,' ft')}${row('poV','Speed',3,20,1,O.spd,' mph')}
      <p class="plst">${O.c?`<b>${O.rings*O.n}</b> photos · photo every <b>${Math.round(360/O.n)}\u00b0</b> · <b>${mmss(st.time)}</b> · about <b>${Math.round(st.bat)}%</b> battery`:'Tap the map to set the center.'}</p>`}
   else{const w=PL.wps[PL.sel];
@@ -958,7 +959,7 @@ function showPlan(){if(cur&&!cur.done){toast('The mission planner is for free fl
   cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);plDown={x:e.clientX,y:e.clientY,vx:plV.x,vz:plV.z};plMoved=false});
   cv.addEventListener('pointermove',e=>{if(!plDown)return;const dx=e.clientX-plDown.x,dy=e.clientY-plDown.y;if(Math.hypot(dx,dy)>6)plMoved=true;if(plMoved){const dpr=cv.width/cv.getBoundingClientRect().width;plV.x=plDown.vx-dx*dpr/plV.k;plV.z=plDown.vz-dy*dpr/plV.k;plDraw()}});
   cv.addEventListener('pointerup',e=>{if(!plDown)return;const was=plMoved;plDown=null;if(was)return;const r=cv.getBoundingClientRect(),dpr=cv.width/r.width,[x,z]=plS2W((e.clientX-r.left)*dpr,(e.clientY-r.top)*dpr);
-    if(PL.tab==='map'){PL.poly.push({x,z})}else if(PL.tab==='orb'){PL.orb.c=Math.hypot(x-BLD.x,z-BLD.z)<12?{x:BLD.x,z:BLD.z}:{x,z}}else{const hit=PL.wps.findIndex(w=>Math.hypot(w.x-x,w.z-z)*plV.k<12*dpr);if(hit>=0)PL.sel=hit;else{const pv=PL.wps[PL.wps.length-1];PL.wps.push({x,z,agl:pv?pv.agl:120,gim:pv?pv.gim:-30,act:'photo',yaw:null});PL.sel=PL.wps.length-1}}plSave();plPanel();plDraw()});
+    if(PL.tab==='map'){PL.poly.push({x,z})}else if(PL.tab==='orb'){if(CRASH&&Math.hypot(x-CRASH.x,z-CRASH.z)<20){PL.orb.c={x:CRASH.x,z:CRASH.z};PL.orb.aim=3}else if(Math.hypot(x-BLD.x,z-BLD.z)<12){PL.orb.c={x:BLD.x,z:BLD.z};PL.orb.aim=12}else PL.orb.c={x,z}}else{const hit=PL.wps.findIndex(w=>Math.hypot(w.x-x,w.z-z)*plV.k<12*dpr);if(hit>=0)PL.sel=hit;else{const pv=PL.wps[PL.wps.length-1];PL.wps.push({x,z,agl:pv?pv.agl:120,gim:pv?pv.gim:-30,act:'photo',yaw:null});PL.sel=PL.wps.length-1}}plSave();plPanel();plDraw()});
   cv.addEventListener('wheel',e=>{e.preventDefault();plV.k=Math.max(.15,Math.min(8,plV.k*(e.deltaY<0?1.2:1/1.2)));plDraw()},{passive:false})}
 $('plZin').onclick=()=>{plV.k=Math.min(8,plV.k*1.4);plDraw()};$('plZout').onclick=()=>{plV.k=Math.max(.15,plV.k/1.4);plDraw()};$('plCtr').onclick=()=>{plV.x=S.p.x;plV.z=S.p.z;plDraw()};
 document.querySelectorAll('#plTabs button').forEach(b=>b.onclick=()=>{PL.tab=b.dataset.t;plSave();plPanel();plDraw()});
@@ -1081,8 +1082,48 @@ function show3D(){const shots=CAP3;if(shots.length<2){toast('Fly a mapping or or
     for(let j=0;j<M3.N;j++)L.push((M3.P[j*3]+M3.center.x).toFixed(3)+' '+(-(M3.P[j*3+2]+M3.center.z)).toFixed(3)+' '+(M3.P[j*3+1]+M3.center.y).toFixed(3)+' '+(Math.pow(M3.C[j*3],1/2.2)*255|0)+' '+(Math.pow(M3.C[j*3+1],1/2.2)*255|0)+' '+(Math.pow(M3.C[j*3+2],1/2.2)*255|0));
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([L.join('\n')],{type:'text/plain'}));a.download='3d-model-points.ply';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}}
 
+
+/* ---------- crash scene (free flight): a random multi-vehicle crash on the road to photograph and model in 3D ---------- */
+let CRASH=null;
+function crashCar(g,x,z,yaw,col,dmg,roll){const c=new THREE.Group();c.position.set(x,0,z);c.rotation.y=yaw;g.add(c);const b=new THREE.Group();c.add(b);if(roll){b.rotation.z=roll;b.position.y=roll>1?.95:.1}
+  const paint=mat(col,{roughness:.35,metalness:.55}),dark=mat(0x15181c,{roughness:.6}),glass=mat(0x223344,{roughness:.1,metalness:.6}),add=(geo,m,x,y,z,t)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;if(t!=null)o.userData.temp=t;b.add(o);return o};
+  const fl=4.4*(1-dmg*.28);add(new THREE.BoxGeometry(2.4,.75,1.85),paint,-.95,.72,0,90);const fr=add(new THREE.BoxGeometry(fl-2.4,.7*(1-dmg*.15),1.85*(1-dmg*.08)),paint,1.2-(4.4-fl)/2+(fl-2.4)/2-.25,.7,0,dmg>.3?120:90);fr.rotation.z=-dmg*.12;fr.rotation.y=dmg*(Math.random()-.5)*.35;
+  add(new THREE.BoxGeometry(2.1,.62,1.7),glass,-.7,1.38,0,dmg>.5?72:66);add(new THREE.BoxGeometry(2.15,.06,1.72),paint,-.7,1.71,0,84);
+  if(dmg>.3){const h=add(new THREE.BoxGeometry(1.1,.06,1.6),paint,1.2-(4.4-fl)*.4,1.2,0,130);h.rotation.z=.5+dmg*.3;h.userData.live=true}
+  [[1.35-(4.4-fl)*.5,.92],[1.35-(4.4-fl)*.5,-.92],[-1.45,.92],[-1.45,-.92]].forEach(([a,c2],i)=>{const t=add(new THREE.CylinderGeometry(.36,.36,.26,16),dark,a,.36,c2,95);t.rotation.x=Math.PI/2;t.userData.live=true;if(i<2&&dmg>.6)t.rotation.y=.4});
+  add(new THREE.BoxGeometry(.06,.18,1.5),mat(0xdddddd,{roughness:.3,metalness:.8}),-2.17,.65,0,80);[.6,-.6].forEach(o=>add(new THREE.BoxGeometry(.05,.14,.32),mat(0xb01818,{emissive:0x400000}),-2.18,.86,o,80));
+  return c}
+function crashFig(g,x,z,vest){const f=new THREE.Group();f.position.set(x,0,z);f.rotation.y=Math.random()*6.28;f.userData.live=true;g.add(f);const add=(geo,m,x,y,z,t)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.userData.temp=t;f.add(o)};
+  add(new THREE.CylinderGeometry(.14,.12,.85,8),mat(0x22262c),0,.43,0,86);add(new THREE.CylinderGeometry(.22,.18,.62,8),mat(vest?0xd8ff1e:0x2f5fa8,{emissive:vest?0x222800:0}),0,1.16,0,88);add(new THREE.SphereGeometry(.13,10,8),mat(0xd9a77c),0,1.6,0,97)}
+function placeCrash(){removeCrash();const g=new THREE.Group(),side=Math.random()<.5?-1:1;let x0=0;for(let i=0;i<40;i++){x0=(Math.random()-.5)*500;if(Math.abs(x0)>40)break}const gy=gh(x0,-160);g.position.set(x0,gy+.02,-160);scene.add(g);
+  const cols=[0xc8102e,0x1d3f8f,0xe9e9e9,0x2b2f36,0x8a8f96,0x0f5f3a,0xd7b000],pick2=a=>a.splice(Math.random()*a.length|0,1)[0],n=2+(Math.random()*3|0),cars=[];
+  /* first two hit each other near the middle; others piled in or swerved */
+  cars.push(crashCar(g,0,0,(Math.random()-.5)*.6,pick2(cols),.7+Math.random()*.3,0));cars.push(crashCar(g,4.2+Math.random(),side*(1.5+Math.random()*1.5),Math.PI/2+(Math.random()-.5)*.8,pick2(cols),.6+Math.random()*.4,Math.random()<.25?Math.PI/2:0));
+  for(let i=2;i<n;i++)cars.push(crashCar(g,-7-i*3-Math.random()*4,(Math.random()-.5)*5,(Math.random()-.5)*1.4,pick2(cols),.2+Math.random()*.5,0));
+  /* skid marks */
+  const sk=mat(0x101114,{roughness:1,transparent:true,opacity:.55,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
+  cars.slice(0,n).forEach((c,i)=>{const d=i%2?-1:1,len=8+Math.random()*14,cx=c.position.x,cz=Math.max(-4,Math.min(4,c.position.z)),z0=Math.max(-4,Math.min(4,cz+(Math.random()-.5)*4)),bend=(Math.random()-.5)*2.5,N=10;
+    for(const o of[-.8,.8]){let px=cx-d*len,pz=z0+o;for(let k=1;k<=N;k++){const t=k/N,x=cx-d*len*(1-t),z=Math.max(-5,Math.min(5,z0+(cz-z0)*t+bend*Math.sin(t*Math.PI)+o)),L=Math.hypot(x-px,z-pz),m=new THREE.Mesh(new THREE.PlaneGeometry(L+.05,.2),sk);
+      m.rotation.x=-Math.PI/2;m.rotation.z=-Math.atan2(z-pz,x-px);m.position.set((x+px)/2,.02,(z+pz)/2);m.userData.temp=96;g.add(m);px=x;pz=z}}});
+  /* glass, plastic parts and a fluid stain */
+  const gl=mat(0xbfe3f0,{roughness:.1,metalness:.3}),pl=mat(0x2a2a2a);for(let i=0;i<70;i++){const d=new THREE.Mesh(new THREE.BoxGeometry(.06+Math.random()*.1,.02,.06+Math.random()*.1),Math.random()<.7?gl:pl);d.position.set(2+(Math.random()-.5)*8,.03,(Math.random()-.5)*6);d.rotation.y=Math.random()*3;g.add(d)}
+  for(let i=0;i<5;i++){const d=new THREE.Mesh(new THREE.BoxGeometry(.4+Math.random()*.8,.08,.2+Math.random()*.3),mat(pick2([0xc8102e,0x1d3f8f,0xe9e9e9,0x333333,0x777777].slice())));d.position.set(1+(Math.random()-.5)*12,.05,(Math.random()-.5)*9);d.rotation.set(Math.random()*.3,Math.random()*3,Math.random()*.3);d.castShadow=true;g.add(d)}
+  {const st=new THREE.Mesh(new THREE.CircleGeometry(1.2+Math.random(),20),mat(0x16120e,{roughness:.2,metalness:.2}));st.rotation.x=-Math.PI/2;st.position.set(1.5,.02,.3);st.scale.y=.7;st.userData.temp=80;g.add(st)}
+  /* responders: police car with light bar, cones, people in hi-vis vests */
+  {const pcx=-18-n*3,pc=crashCar(g,pcx,-side*3,(Math.random()-.5)*.3,0x111111,0,0);[[0xff2020,.4],[0x2050ff,-.4]].forEach(([c,o])=>{const l=new THREE.Mesh(new THREE.BoxGeometry(.25,.12,.5),new THREE.MeshBasicMaterial({color:c}));l.position.set(-.7,1.8,o);l.userData.temp=110;pc.children[0].add(l)});
+    const door=new THREE.Mesh(new THREE.BoxGeometry(1.6,.5,.02),mat(0xf4f4f4));door.position.set(-.4,.75,.94);pc.children[0].add(door);const door2=door.clone();door2.position.z=-.94;pc.children[0].add(door2);cars.push(pc)}
+  const cone=mat(0xff6a00,{roughness:.6}),white=mat(0xffffff);for(let i=0;i<9;i++){const c=new THREE.Group();c.position.set(-12-n*3+i*1.8+(Math.random()-.5)*.4,0,side*(5.5+i*.25));const a=new THREE.Mesh(new THREE.ConeGeometry(.17,.7,12),cone);a.position.y=.35;a.castShadow=true;const w=new THREE.Mesh(new THREE.CylinderGeometry(.115,.13,.1,12),white);w.position.y=.42;const bs=new THREE.Mesh(new THREE.BoxGeometry(.4,.04,.4),mat(0x222222));bs.position.y=.02;c.add(a,w,bs);g.add(c)}
+  crashFig(g,-14-n*3,-side*4.5,true);crashFig(g,-2,side*4.5,true);if(Math.random()<.6)crashFig(g,6,-side*5,false);
+  g.traverse(o=>{if(o.isMesh&&o.userData.temp==null&&!o.material.isMeshBasicMaterial)o.userData.temp=82});
+  const ob=cars.map(c=>{const wx=x0+c.position.x,wz=-160+c.position.z;return{t:'b',x0:wx-2.3,x1:wx+2.3,z0:wz-2.3,z1:wz+2.3,b:gy-.5,top:gy+1.9}});ob.forEach(o=>obs.push(o));
+  CRASH={g,x:x0+2,z:-160,ob,n};const dx=CRASH.x-S.p.x,dz=CRASH.z-S.p.z;toast(n+'-vehicle crash on the road, about '+ft(Math.hypot(dx,dz))+' '+dir8(dx,dz)+' of the drone. Orbit (3D) in the Mission planner snaps to it.');updCrashB()}
+function removeCrash(){if(!CRASH)return;scene.remove(CRASH.g);CRASH.g.traverse(o=>{if(o.geometry)o.geometry.dispose()});CRASH.ob.forEach(o=>{const i=obs.indexOf(o);if(i>=0)obs.splice(i,1)});CRASH=null;scanNear();updCrashB()}
+function updCrashB(){$('mCrashB').textContent=CRASH?'Remove crash scene':'Add a crash scene'}
+$('mCrashB').onclick=()=>{if(cur&&!cur.done){toast('The crash scene is for free flight. End the scenario first.','warn');return}if(CRASH){removeCrash();toast('Crash scene removed')}else placeCrash();closeAll()};
+
 /* ---------- what's new: newest first; add an entry with every update ---------- */
 const WN=[
+ {id:'2026-12-26h',d:'December 26',t:['New: crash scene for 3D practice. Menu > Add a crash scene puts a random 2\u20134 vehicle crash on the road, with crumpled cars, skid marks, glass and debris, a fluid stain, a police car, cones and responders. It is different every time.','In the Mission planner\u2019s Orbit (3D) tab, tap the red X to circle the crash, then build the 3D model from your photos.']},
  {id:'2026-12-26g',d:'December 26',t:['Training list order: Flight skills, then NIST-based courses, then Search and rescue.']},
  {id:'2026-12-26f',d:'December 26',t:['New: a detailed two-story house in the meadow about 270 ft southwest of the pad to photograph and model.','New: Orbit (3D) missions in the Mission planner. Tap the house (or any spot) and the drone circles it in 1 to 3 rings with the nose and camera on it, taking a photo every few degrees.','New: 3D model from your photos. Mapping and orbit photos build a 3D point model you can turn, move and zoom, colored by the photos or by how many photos saw each spot. Download it as a PLY file.']},
  {id:'2026-12-26e',d:'December 26',t:['Mapping missions now make a map from your photos: after the flight, open the Mission planner and press \u201cView the map from these photos\u201d. Ground seen in 2 or more photos is clear, ground in only 1 photo is faded, and missed ground is blank, with the percentages for your area. You can zoom, show each photo\u2019s footprint, and download the map as a PNG.','Waypoint missions: choose what happens after the last waypoint: return to home and land, hover there, or land there.']},
@@ -1791,7 +1832,7 @@ SCEN.push(
  tick(c,dt){sarRun(c,dt)},onShot:sarShot,skip(){sarMark()}});
 
 function endScen(quiet){if(!cur)return;if(sarOn)sarEnd();pilotZ=6;wind.mph=saved.wind;S.atti=false;cur=null;clearZone();document.body.classList.remove('scen','nist');placeMap();$('oH').style.display='none';$('oNext').style.display='none';if(!quiet)toast('Back to free flight')}
-function startScen(def){if(cur)endScen(true);saved={wind:wind.mph,atti:S.atti};closeAll();reset();S.mode=1;wind.mph=def.wind||0;if(def.windDir!=null)wind.dir=def.windDir;S.atti=false;
+function startScen(def){if(cur)endScen(true);if(CRASH)removeCrash();saved={wind:wind.mph,atti:S.atti};closeAll();reset();S.mode=1;wind.mph=def.wind||0;if(def.windDir!=null)wind.dir=def.windDir;S.atti=false;
   cur={def,t:0,step:0,prev:S.p.clone(),wasAir:false,vy:0,touch:null};def.setup(cur);cur.prev.copy(S.p);$('oT').textContent=def.title+(cur.sar?' \u00b7 '+TODS[tod].n:'');document.body.classList.add('scen');placeMap();document.body.classList.toggle('nist',!!def.nist);toast(def.title)}
 function scenTick(dt){const c=cur;if(!c||c.done)return;c.t+=dt;
   if(!onGround()){c.wasAir=true;c.vy=S.v.y;c.touch=null}else if(c.wasAir){c.wasAir=false;c.touch={off:Math.hypot(S.p.x,S.p.z),vs:Math.max(0,-c.vy)}}
