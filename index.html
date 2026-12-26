@@ -41,7 +41,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke
 #warn.y{display:block;background:rgba(255,197,49,.94);color:#2a1d00}#warn.r{display:block;background:rgba(255,77,67,.94);color:#fff}
 #toast{position:fixed;left:50%;top:132px;transform:translateX(-50%);background:var(--glass);border:1px solid var(--line);border-radius:10px;padding:7px 16px;font-weight:600;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
 #toast.show{opacity:1}#toast.warn{color:var(--warn)}#toast.bad{color:var(--bad)}
-#mapZ{position:fixed;display:flex;flex-direction:column;gap:4px;z-index:6}#mapZ button{width:26px;height:26px;min-height:0;padding:0;border-radius:50%;font-size:16px;line-height:1;font-weight:700;background:rgba(15,20,28,.8);border:1px solid rgba(255,255,255,.25)}#map{position:fixed;left:max(10px,env(safe-area-inset-left));top:50px;width:118px;height:118px;border-radius:50%;cursor:pointer}
+#mapZ{position:fixed;display:flex;flex-direction:column;gap:4px;z-index:4}#mapZ button{width:26px;height:26px;min-height:0;padding:0;border-radius:50%;font-size:16px;line-height:1;font-weight:700;background:rgba(15,20,28,.8);border:1px solid rgba(255,255,255,.25)}#map{position:fixed;left:max(10px,env(safe-area-inset-left));top:50px;width:118px;height:118px;border-radius:50%;cursor:pointer}
 .bot{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:var(--glass);border:1px solid var(--line);border-radius:60px 16px 16px 60px;padding:4px 14px 4px 4px}
 #att{width:96px;height:96px;display:block}
 .tele #wArr{display:inline-block;color:#7cc8ff;transition:transform .3s}.tele{display:grid;grid-template-columns:repeat(3,auto);gap:2px 14px}body.sar #tAglC{color:#ffb35c}body.sar #tAglC b{color:#ffcf8a}
@@ -94,7 +94,7 @@ body.scen #obj{display:block}#map.inbar{position:static;width:96px;height:96px}b
 body.hudA.scen #map{display:block;top:auto;bottom:14px;left:max(12px,env(safe-area-inset-left));width:96px;height:96px}body.hudA.scen.sticks #map{left:max(146px,calc(env(safe-area-inset-left) + 134px))}
 #oH{display:none;font-size:13px;line-height:1.35;margin-top:5px;padding:5px 7px;border-radius:8px;background:rgba(255,197,49,.14);color:#ffe3a3}#oH.ok{background:rgba(71,224,124,.16);color:#bff5cf}#oH b{font-weight:600}#oH i{font-style:normal;opacity:.85;font-size:12px}
 #oN{display:none;font-size:11.5px;color:var(--warn);margin-top:4px}body.nist #oN{display:block}#oNext{display:none;min-height:30px;height:30px;padding:0 10px;font-size:13px}body.sar #oNext{display:inline-block!important;background:#ff8a1f;color:#111;font-weight:700}
-.nistb{border:1px solid var(--warn);color:#ffe3a3;border-radius:10px;padding:8px 12px;font-size:13.5px;margin:6px 0 12px}.wnNew{font-size:11px;font-weight:700;background:#ff8a1f;color:#111;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px}#wnBody h3{margin:14px 0 4px}#wnBody ul{margin:0;padding-left:20px}#wnBody li{margin:3px 0}.tsec{font-size:14px;color:var(--mute);margin:14px 0 6px;font-weight:600}.tgrp{border:1px solid var(--line);border-radius:12px;margin:0 0 10px;padding:0 10px}.tgrp summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:13px 4px;font-weight:600;font-size:16px}.tgrp summary::-webkit-details-marker{display:none}.tgrp summary small{margin-left:auto;color:var(--mute);font-weight:400;font-size:13px}.tgrp summary::after{content:'\25B8';color:var(--mute);transition:transform .15s}.tgrp[open] summary::after{transform:rotate(90deg)}.tgrp .tlist{padding-bottom:10px}
+.nistb{border:1px solid var(--warn);color:#ffe3a3;border-radius:10px;padding:8px 12px;font-size:13.5px;margin:6px 0 12px}.wnNew{font-size:11px;font-weight:700;background:#ff8a1f;color:#111;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px}#wnBody h3{margin:14px 0 4px}#wnBody ul{margin:0;padding-left:20px}#wnBody li{margin:3px 0}.card.plan{max-width:1150px;width:96vw;height:90vh;display:flex;flex-direction:column;gap:10px}.plHead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.plHead h2{margin:0;flex:1}.plBody{flex:1;display:grid;grid-template-columns:1fr 340px;gap:14px;min-height:0}.plMapW{position:relative;min-height:0}#plMap{width:100%;height:100%;border-radius:10px;touch-action:none;cursor:crosshair;display:block}#plSide{overflow:auto}#plSide .row{display:grid;grid-template-columns:100px 1fr 64px;align-items:center;gap:8px}#plSide select{width:100%}.plZ{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}.plZ button{width:36px;height:36px;min-height:0;padding:0;border-radius:50%;background:rgba(15,20,28,.85)}.plst{font-size:13.5px;color:var(--mute);line-height:1.5}.plw{color:#ffcf8a;font-size:13.5px}@media(max-width:760px){.plBody{grid-template-columns:1fr;grid-template-rows:52vh auto}.card.plan{height:auto;max-height:95vh}}.tsec{font-size:14px;color:var(--mute);margin:14px 0 6px;font-weight:600}.tgrp{border:1px solid var(--line);border-radius:12px;margin:0 0 10px;padding:0 10px}.tgrp summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:13px 4px;font-weight:600;font-size:16px}.tgrp summary::-webkit-details-marker{display:none}.tgrp summary small{margin-left:auto;color:var(--mute);font-weight:400;font-size:13px}.tgrp summary::after{content:'\25B8';color:var(--mute);transition:transform .15s}.tgrp[open] summary::after{transform:rotate(90deg)}.tgrp .tlist{padding-bottom:10px}
 #oT{font-size:13px;color:var(--mute);font-weight:500}#oS{font-size:16px;font-weight:600;margin:3px 0 4px;line-height:1.3}body.nist #oS{font-size:18px;color:#fff}#oP{font-size:12.5px;color:var(--mute)}
 .orow{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-variant-numeric:tabular-nums}#oEnd{min-height:30px;height:30px;padding:0 12px;font-size:13px}
 .tlist{display:grid;gap:8px}.titem{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}.titem b{font-size:16px}.titem small{color:var(--mute);font-size:13px}
@@ -185,7 +185,7 @@ button.x{min-width:40px;padding:0 10px}
   <h3>View</h3><div class="seg" id="segV"><button data-v="0">Chase</button><button data-v="1">Camera</button><button data-v="2">From the pad</button></div>
   <h3>Screen layout</h3><div class="seg" id="segH"><button data-h="0">Camera drone</button><button data-h="1">Autonomous</button></div>
   <h3>Flight mode</h3><div class="seg" id="segM"><button data-m="0">Cine</button><button data-m="1">Normal</button><button data-m="2">Sport</button></div>
-  <div class="acts" style="justify-content:flex-start;margin-top:18px"><button id="mTrainB" class="pri">Training scenarios</button><button id="mLogB">Flight log</button><button id="mPicsB">Photos</button><button id="mSetB">Settings</button><button id="mHelpB">Controls help</button><button id="mTourB">Toolbar guide</button><button id="mWnB">What’s new</button><button id="mReset">Reset drone</button><button id="mInstall" style="display:none">Install app</button></div>
+  <div class="acts" style="justify-content:flex-start;margin-top:18px"><button id="mTrainB" class="pri">Training scenarios</button><button id="mPlanB">Mission planner</button><button id="mLogB">Flight log</button><button id="mPicsB">Photos</button><button id="mSetB">Settings</button><button id="mHelpB">Controls help</button><button id="mTourB">Toolbar guide</button><button id="mWnB">What’s new</button><button id="mReset">Reset drone</button><button id="mInstall" style="display:none">Install app</button></div>
   <div class="acts"><button class="pri" data-close>Close</button></div>
 </div></div>
 
@@ -199,6 +199,9 @@ button.x{min-width:40px;padding:0 10px}
   <div class="acts"><button class="pri" id="ackGo">Start flying</button></div>
 </div></div>
 
+<div class="modal" id="mPlan"><div class="card plan"><div class="plHead"><h2>Mission planner</h2><div class="seg" id="plTabs"><button data-t="map">Mapping area</button><button data-t="wp">Waypoints</button></div><button id="plClose">Close</button></div>
+<div class="plBody"><div class="plMapW"><canvas id="plMap"></canvas><div class="plZ"><button id="plZin" aria-label="Zoom in">+</button><button id="plZout" aria-label="Zoom out">−</button><button id="plCtr" title="Center on the drone" aria-label="Center on the drone">◎</button></div></div><div id="plSide"></div></div>
+<div class="acts"><button id="plGo" class="pri">Fly this mission</button></div></div></div>
 <div class="modal" id="mWn"><div class="card"><h2>What’s new</h2><p class="lvl">Changes that are live in the sim. Each one stays here for a week after you first see it.</p><div id="wnBody"></div><div class="acts"><button id="wnGo" class="pri">Got it</button></div></div></div>
 <div class="modal" id="mTour"><div class="card tour">
   <h2>Your toolbar</h2>
@@ -526,16 +529,16 @@ function takeoffLand(){
   if(S.crash){toast('Press Reset to try again','bad');return}
   if(!S.armed){if(S.bat<10){toast('Battery too low to take off','bad');return}if(askPilotFirst())return;S.armed=true;S.auto='takeoff';S.hYaw=S.yaw;S.smart=false;S.low=false;toast('Taking off');return}
   if(onGround()&&!S.auto){S.armed=false;toast('Motors stopped');return}
-  S.auto=S.auto==='land'?'':'land';S.lp=null;toast(S.auto?'Landing':'Landing canceled')}
+  if(S.auto==='mission')missionStop('Mission stopped');S.auto=S.auto==='land'?'':'land';S.lp=null;toast(S.auto?'Landing':'Landing canceled')}
 function rth(){if(S.auto!=='rth'&&!autoOK())return;if(S.crash||!S.armed||onGround()){toast('Take off first');return}
-  if(S.auto==='rth'){S.auto='';toast('Return to home canceled');return}S.auto='rth';toast('Returning home')}
+  if(S.auto==='rth'){S.auto='';toast('Return to home canceled');return}if(S.auto==='mission')missionStop('Mission stopped');S.auto='rth';toast('Returning home')}
 function track(){if(S.auto!=='track'&&!autoOK())return;if(S.auto==='track'){S.auto='';S.track=null;toast('Tracking stopped');return}
   if(S.crash||!S.armed||onGround()){toast('Take off first');return}
   let best=null,bd=152;for(const sb of subjects){const d=Math.hypot(sb.pos.x-S.p.x,sb.pos.z-S.p.z);if(d<bd){bd=d;best=sb}}
   if(!best){toast('No subject within 500 ft','warn');return}
   Object.assign(S,{auto:'track',track:best,tD:Math.max(8,Math.min(30,bd)),tH:Math.max(5,Math.min(40,S.p.y-best.pos.y)),tA:0,tHd:S.yaw+Math.PI});toast('Tracking the '+best.name)}
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),turnTo=(y,rate,dt)=>{S.yaw+=Math.max(-rate*dt,Math.min(rate*dt,wrap(y-S.yaw)))};
-const oaOn=()=>oaSet&&(S.mode!==2||S.auto==='rth'||S.auto==='track'||S.auto==='orbit');
+const oaOn=()=>oaSet&&(S.mode!==2||S.auto==='rth'||S.auto==='mission'||S.auto==='track'||S.auto==='orbit');
 const probe=new THREE.Vector3();
 function clearDist(dx,dz,max){for(let d=.5;d<=max;d+=.5){probe.set(S.p.x+dx*d,S.p.y,S.p.z+dz*d);if(hit(probe,near))return d}return Infinity}
 function scanNear(){near=obs.filter(o=>{const x=o.t==='b'?(o.x0+o.x1)/2:o.x,z=o.t==='b'?(o.z0+o.z1)/2:o.z;return Math.abs(x-S.p.x)<75&&Math.abs(z-S.p.z)<75})}
@@ -549,7 +552,7 @@ function orbit(){if(S.auto!=='orbit'&&!autoOK())return;if(S.auto==='orbit'){S.au
   const fx=-Math.sin(S.yaw),fz=-Math.cos(S.yaw);S.oc={x:S.p.x+fx*15,z:S.p.z+fz*15};S.oR=15;S.oS=3;S.oA=Math.atan2(S.p.x-S.oc.x,S.p.z-S.oc.z);S.auto='orbit';S.track=null;toast('Orbiting the point ahead')}
 function nextView(){view=(view+1)%3;if(view!==1&&typeof thermal!=='undefined'&&thermal)setThermal(false);document.body.classList.toggle('camv',view===1);cam.fov=FOV[view]/(view===1?zoom:1);cam.updateProjectionMatrix();$('bView').title='View: '+VIEWS[view];toast(['Chase view','Camera view','View from the pad'][view])}
 function nextMode(){S.mode=(S.mode+1)%3;toast(MODES[S.mode].n+' mode'+(S.mode===2&&oaSet?'. Obstacle avoidance off':''),S.mode===2?'warn':'')}
-function reset(){endFlight('Reset');S.p.set(0,0,0);S.v.set(0,0,0);Object.assign(S,{yr:0,tfx:0,tfz:0,gim:0,smart:false,yaw:0,armed:false,auto:'',track:null,obs:Infinity,bat:100,crash:false,tp:0,tr:0,capMsg:false,low:false});chase.set(0,1,3);toast('Reset on the pad')}
+function reset(){endFlight('Reset');if(S.ms)missionStop();S.ms=null;S.p.set(0,0,0);S.v.set(0,0,0);Object.assign(S,{yr:0,tfx:0,tfz:0,gim:0,smart:false,yaw:0,armed:false,auto:'',track:null,obs:Infinity,bat:100,crash:false,tp:0,tr:0,capMsg:false,low:false});chase.set(0,1,3);toast('Reset on the pad')}
 function crash(){S.crash=true;S.armed=false;S.auto='';S.track=null;S.v.multiplyScalar(.2);toast('Crash! Press Reset (R or Start)','bad')}
 function hit(p,list){for(const o of list||obs){if(o.t==='b'){if(p.x>o.x0-.15&&p.x<o.x1+.15&&p.z>o.z0-.15&&p.z<o.z1+.15&&p.y>o.b&&p.y<o.top+.08)return true;continue}
   const d=Math.hypot(p.x-o.x,p.z-o.z);if(d>o.r+1||p.y>o.top||p.y<o.b)continue;const rr=p.y<o.cb?.3:o.k?o.r:o.r*(1-(p.y-o.cb)/(o.top-o.cb));if(d<rr+.15)return true}return false}
@@ -575,6 +578,7 @@ function step(dt,i){
     if(hd<1){S.auto='land';S.lp=null;toast('Home. Landing')}
     else if(S.p.y<want-1){tvy=4}
     else{const sp=Math.min(10,hd*.6+.4);tvx=hx/hd*sp;tvz=hz/hd*sp;if(S.obs<10){tvy=3}}}
+  else if(S.auto==='mission'){const o=missionStep(dt,fl);tvx=o.x;tvz=o.z;tvy=o.y;if(S.obs<10)tvy=Math.max(tvy,3);if(Math.abs(i.pitch)>.5||Math.abs(i.roll)>.5){missionStop('Mission stopped: you took control');S.auto=''}}
   else if(S.auto==='track'){const sb=S.track,sv=sb.vel,ss=Math.hypot(sv.x,sv.z);if(ss>.3)S.tHd=Math.atan2(sv.x,sv.z);
     S.tD=Math.max(6,Math.min(40,S.tD-i.pitch*6*dt));S.tH=Math.max(4,Math.min(60,S.tH+i.thr*3*dt));S.tA+=i.roll*.6*dt;
     const a=S.tHd+Math.PI+S.tA,gx=sb.pos.x+Math.sin(a)*S.tD,gz=sb.pos.z+Math.cos(a)*S.tD,gy=Math.max(sb.pos.y,gh(gx,gz))+S.tH;
@@ -601,8 +605,8 @@ function step(dt,i){
   S.wd=wd;const KB=100/(25*60),as=Math.hypot(S.v.x-wx,S.v.z-wz);S.bat=Math.max(0,S.bat-dt*KB*(air?1+as/25:.3));
   S.need=rthNeed(wx,wz);S.landNeed=landNeed();
   if(S.bat<=20&&!S.low){S.low=true;toast('Low battery','warn')}
-  if(air&&S.bat<=S.need&&!S.smart&&S.auto!=='rth'&&S.auto!=='land'){S.smart=true;S.atti=false;S.auto='rth';S.track=null;toast('Smart return: battery needed to get home','warn')}
-  if(air&&S.bat<=S.landNeed&&S.auto!=='land'){S.auto='land';S.lp=null;S.track=null;toast('Critical battery. Landing now','bad')}
+  if(air&&S.bat<=S.need&&!S.smart&&S.auto!=='rth'&&S.auto!=='land'){if(S.auto==='mission')missionStop();S.smart=true;S.atti=false;S.auto='rth';S.track=null;toast('Smart return: battery needed to get home','warn')}
+  if(air&&S.bat<=S.landNeed&&S.auto!=='land'){if(S.auto==='mission')missionStop();S.auto='land';S.lp=null;S.track=null;toast('Critical battery. Landing now','bad')}
   if(S.atti&&air&&!S.auto){tvx+=wx;tvz+=wz}
   /* the drone can only push so hard against the wind: ground speed = wind + air speed, capped at its top air speed */
   if(air&&!S.atti&&ws>.1){const AIR=S.mode===2?20:12,ax0=tvx-wx,az0=tvz-wz,am=Math.hypot(ax0,az0);if(am>AIR){tvx=wx+ax0*AIR/am;tvz=wz+az0*AIR/am;if(!S.windMsg&&am>AIR+1){S.windMsg=true;toast('Strong wind: the drone is at full power','warn')}}else if(am<AIR-2)S.windMsg=false}
@@ -699,6 +703,7 @@ function drawMap(){refit(mc,mx);{const b=mc.getBoundingClientRect(),z=$('mapZ');
   subjects.forEach(sb=>{const [a,b]=P(sb.pos.x,sb.pos.z);mx.fillStyle=sb.name==='car'?'#ff5a4e':'#ff9a2e';mx.beginPath();mx.arc(a,b,S.track===sb?5:3.5,0,7);mx.fill();if(S.track===sb){mx.strokeStyle='#47e07c';mx.lineWidth=2;mx.stroke()}});
   zPoles.forEach(p=>{const [a,b]=P(p.x,p.z);mx.fillStyle='#ff6a2e';mx.beginPath();mx.arc(a,b,3,0,7);mx.fill();mx.strokeStyle='#fff';mx.lineWidth=1;mx.stroke()});
   if(cur&&cur.sar)sarMap(P,k);
+  if(!cur&&S.ms&&!S.ms.done)missionMap(P,k);
   if(cur&&cur.def.id==='poi'){const [a,b]=P(0,-35);mx.strokeStyle='rgba(71,224,124,.6)';mx.lineWidth=Math.max(2,4*k);mx.beginPath();mx.arc(a,b,10*k,0,7);mx.stroke()}
   if(wps.length){const todo=wps.filter(w=>w.state!=='done'&&w.state!=='hid');mx.setLineDash([4,3]);mx.strokeStyle='rgba(255,255,255,.55)';mx.lineWidth=1.5;mx.beginPath();mx.moveTo(r,r);todo.forEach(w=>{const [a,b]=P(w.x,w.z);mx.lineTo(a,b)});mx.stroke();mx.setLineDash([]);
     if(nw){const [a,b]=P(nw.x,nw.z);mx.strokeStyle='#ffb020';mx.lineWidth=2.5;mx.beginPath();mx.moveTo(r,r);mx.lineTo(a,b);mx.stroke()}
@@ -738,7 +743,7 @@ function drawAtt(){refit(ac,ax);if(!ac.clientWidth)return;
   ax.font='600 11px Barlow,sans-serif';ax.fillStyle='#fff';ax.fillText(Math.round(hdg)+'°',r,r+ri+8)}
 function hud(dt){
   const st=$('st');let s,c='';
-  if(S.crash){s='Crashed';c='bad'}else if(!S.armed){s=onGround()?'Motors off':'Falling'}else if(S.auto==='takeoff')s='Taking off';else if(S.auto==='land')s='Landing';else if(S.auto==='rth'){s='Returning home';c='warn'}else if(S.auto==='track'){s='Tracking the '+S.track.name;c='ok'}else if(S.auto==='orbit'){s='Orbiting';c='ok'}else if(onGround()){s='Ready to fly ('+(S.atti?'ATTI':'GPS')+')';c='ok'}else{s='In flight ('+(S.atti?'ATTI':'GPS')+')';c='ok'}
+  if(S.crash){s='Crashed';c='bad'}else if(!S.armed){s=onGround()?'Motors off':'Falling'}else if(S.auto==='takeoff')s='Taking off';else if(S.auto==='land')s='Landing';else if(S.auto==='mission'){s='Mission '+Math.min(S.ms.i+1,S.ms.pts.length)+'/'+S.ms.pts.length;c='warn'}else if(S.auto==='rth'){s='Returning home';c='warn'}else if(S.auto==='track'){s='Tracking the '+S.track.name;c='ok'}else if(S.auto==='orbit'){s='Orbiting';c='ok'}else if(onGround()){s='Ready to fly ('+(S.atti?'ATTI':'GPS')+')';c='ok'}else{s='In flight ('+(S.atti?'ATTI':'GPS')+')';c='ok'}
   if(st.textContent!==s)st.textContent=s;st.className=c;
   $('mdc').textContent=MODES[S.mode].n[0];$('mdc').style.color=S.mode===2?'var(--warn)':'';$('mdc').title=MODES[S.mode].n+' mode';
   const oa=$('oa'),on=oaOn();oa.className='chip '+(!on?'warn':S.obs<6?'bad':S.obs<15?'warn':'ok');$('oaT').textContent=!on?'Off':S.obs<15?Math.round(S.obs*FT)+' ft':'On';
@@ -823,8 +828,111 @@ function buildTour(){$('tourT').innerHTML=TOUR.map(([id,n,d,k])=>{const el=$(id)
   '<tr><td><span class="ti">◉</span></td><td><b>Shutter (camera view)</b>Takes a photo. Zoom and the ▲ ▼ tilt buttons sit beside it. The square under it opens your photos, kept for 2 days.<small>P · controller RT · zoom Z / X · tilt [ ] or D-pad</small></td></tr>'+
   '<tr><td></td><td><small>Autonomous layout: Return to home, Track and Orbit move to the round buttons on the right side of the screen.</small></td></tr>'}
 const showTour=()=>{buildTour();open('mTour')};
+
+/* ---------- mission planner (free flight): mapping grid inside a boundary, or a waypoint mission ---------- */
+/* camera model for planning: a Mavic 3 Enterprise-class 4/3 camera (17.3 x 13 mm sensor, 12.3 mm lens, 5280 px wide) */
+const CAMP={hf:2*Math.atan(17.3/2/12.29),vf:2*Math.atan(13/2/12.29),sw:17.3,fl:12.29,px:5280};
+let PL=store.get('plan',null)||{tab:'map',poly:[],agl:200,fo:75,so:65,ang:null,spd:15,wps:[],wspd:15,sel:-1},plV={x:0,z:-40,k:1.1},plBase=null,plDown=null,plMoved=false,plLast=null,lastMap=null;
+const plSave=()=>store.set('plan',PL);
+function plBaseImg(){if(plBase)return plBase;const R0=700,N=700,cv=document.createElement('canvas');cv.width=cv.height=N;const g=cv.getContext('2d'),id=g.createImageData(N,N),m=2*R0/N;
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=-R0+(i+.5)*m,z=-R0+(j+.5)*m,f=forestD(x,z),n=fbm(x/40,z/40),hi=Math.min(1,Math.max(0,gh(x,z)/50)),o=(j*N+i)*4;
+    id.data[o]=(118+40*n+30*hi)*(1-f)+38*f;id.data[o+1]=(150+35*n)*(1-f)+70*f;id.data[o+2]=(78+20*n)*(1-f)+40*f;id.data[o+3]=255}
+  g.putImageData(id,0,0);const P=(x,z)=>[(x+R0)/m,(z+R0)/m];
+  g.fillStyle='rgba(20,48,24,.55)';obs.forEach(o=>{if(o.t)return;const [a,b]=P(o.x,o.z);g.beginPath();g.arc(a,b,Math.max(.8,o.r/m),0,7);g.fill()});
+  g.fillStyle='#55585e';{const [,y]=P(0,-160);g.fillRect(0,y-2.5,N,5)}g.fillStyle='#ff4040';{const [a,b]=P(140,60);g.fillRect(a-2,b-2,4,4)}
+  plBase={cv,R0,m};return plBase}
+const plCv=()=>$('plMap'),plCtx=()=>$('plMap').getContext('2d');
+const plW2S=(x,z)=>{const c=plCv();return[c.width/2+(x-plV.x)*plV.k,c.height/2+(z-plV.z)*plV.k]},plS2W=(a,b)=>{const c=plCv();return[plV.x+(a-c.width/2)/plV.k,plV.z+(b-c.height/2)/plV.k]};
+/* footprint and spacing for the chosen height and overlaps */
+function plCalc(){const h=PL.agl/FT,across=2*h*Math.tan(CAMP.hf/2),along=2*h*Math.tan(CAMP.vf/2),spc=across*(1-PL.so/100),intv=along*(1-PL.fo/100),gsd=CAMP.sw*h/(CAMP.fl*CAMP.px)*100;return{h,across,along,spc,intv,gsd}}
+function plAutoAng(){let best=0,bl=0;const P=PL.poly;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],l=Math.hypot(b.x-a.x,b.z-a.z);if(l>bl){bl=l;best=Math.atan2(b.z-a.z,b.x-a.x)}}return best}
+/* lawnmower lines across the boundary, turned to the grid angle */
+function plGrid(){const P=PL.poly;if(P.length<3)return[];const c=plCalc(),ang=PL.ang==null?plAutoAng():PL.ang*D,ca=Math.cos(-ang),sa=Math.sin(-ang),rot=(p,c1,s1)=>({x:p.x*c1-p.z*s1,z:p.x*s1+p.z*c1});
+  const Q=P.map(p=>rot(p,ca,sa)),z0=Math.min(...Q.map(p=>p.z)),z1=Math.max(...Q.map(p=>p.z)),out=[];let k=0;
+  for(let z=z0+c.spc/2;z<z1;z+=c.spc){const xs=[];for(let i=0;i<Q.length;i++){const a=Q[i],b=Q[(i+1)%Q.length];if((a.z<=z&&b.z>z)||(b.z<=z&&a.z>z))xs.push(a.x+(z-a.z)/(b.z-a.z)*(b.x-a.x))}
+    if(xs.length<2)continue;let xa=Math.min(...xs),xb=Math.max(...xs);if(k%2){const t=xa;xa=xb;xb=t}out.push(rot({x:xa,z},Math.cos(ang),Math.sin(ang)),rot({x:xb,z},Math.cos(ang),Math.sin(ang)));k++}
+  return out}
+function plStats(){const t=PL.tab==='map';let pts,d=0;if(t){pts=plGrid()}else pts=PL.wps;let prev={x:0,z:0};pts.forEach(p=>{d+=Math.hypot(p.x-prev.x,p.z-prev.z);prev=p});d+=Math.hypot(prev.x,prev.z);
+  const spd=(t?PL.spd:PL.wspd)/MPH,time=d/spd+(t?0:PL.wps.filter(w=>w.act==='hover').length*5)+30,bat=time/(25*60)*100*1.15;return{pts,d,time,bat}}
+function plDraw(){const cv=plCv(),r=cv.getBoundingClientRect();if(!r.width)return;const dpr=Math.min(2,devicePixelRatio||1);if(cv.width!==Math.round(r.width*dpr)){cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr)}
+  const g=plCtx(),B=plBaseImg();g.fillStyle='#1d2a20';g.fillRect(0,0,cv.width,cv.height);const [ox,oy]=plW2S(-B.R0,-B.R0);g.imageSmoothingEnabled=true;g.drawImage(B.cv,ox,oy,2*B.R0*plV.k,2*B.R0*plV.k);
+  /* last mapping flight: photo footprints; darker where they overlap more */
+  if(PL.tab==='map'&&lastMap&&lastMap.shots.length){g.fillStyle='rgba(255,220,80,.09)';g.strokeStyle='rgba(255,220,80,.25)';g.lineWidth=1;lastMap.shots.forEach(s=>{const a=s.h*Math.tan(CAMP.hf/2),b=s.h*Math.tan(CAMP.vf/2),fx=-Math.sin(s.yaw),fz=-Math.cos(s.yaw),rx=Math.cos(s.yaw),rz=-Math.sin(s.yaw);g.beginPath();[[1,1],[1,-1],[-1,-1],[-1,1]].forEach(([u,v],i)=>{const [X,Y]=plW2S(s.x+rx*a*u+fx*b*v,s.z+rz*a*u+fz*b*v);i?g.lineTo(X,Y):g.moveTo(X,Y)});g.closePath();g.fill()})}
+  const st=plStats(),lw=Math.max(1.5,dpr*1.5);
+  if(PL.tab==='map'){const P=PL.poly;if(P.length){g.beginPath();P.forEach((p,i)=>{const [a,b]=plW2S(p.x,p.z);i?g.lineTo(a,b):g.moveTo(a,b)});if(P.length>2)g.closePath();g.fillStyle='rgba(255,210,58,.14)';if(P.length>2)g.fill();g.strokeStyle='#ffd23a';g.lineWidth=lw*1.3;g.stroke();
+      P.forEach(p=>{const [a,b]=plW2S(p.x,p.z);g.fillStyle='#ffd23a';g.beginPath();g.arc(a,b,5*dpr,0,7);g.fill()})}
+    if(st.pts.length){g.strokeStyle='#4fd1ff';g.lineWidth=lw;g.beginPath();st.pts.forEach((p,i)=>{const [a,b]=plW2S(p.x,p.z);i?g.lineTo(a,b):g.moveTo(a,b)});g.stroke();const [a,b]=plW2S(st.pts[0].x,st.pts[0].z);g.fillStyle='#4fd1ff';g.beginPath();g.arc(a,b,5*dpr,0,7);g.fill()}}
+  else{const W=PL.wps;if(W.length){g.strokeStyle='#4fd1ff';g.lineWidth=lw;g.setLineDash([6*dpr,4*dpr]);g.beginPath();const [h0,h1]=plW2S(0,0);g.moveTo(h0,h1);W.forEach(p=>{const [a,b]=plW2S(p.x,p.z);g.lineTo(a,b)});g.stroke();g.setLineDash([]);
+      W.forEach((p,i)=>{const [a,b]=plW2S(p.x,p.z);g.fillStyle=i===PL.sel?'#ffd23a':'#4fd1ff';g.beginPath();g.arc(a,b,9*dpr,0,7);g.fill();g.fillStyle='#0b1220';g.font='bold '+(11*dpr)+'px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(String(i+1),a,b+.5)})}}
+  {const [a,b]=plW2S(0,0);g.fillStyle='#fff';g.beginPath();g.arc(a,b,7*dpr,0,7);g.fill();g.fillStyle='#111';g.font='bold '+(10*dpr)+'px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('H',a,b+.5)}
+  {const [a,b]=plW2S(S.p.x,S.p.z),fx=-Math.sin(S.yaw),fz=-Math.cos(S.yaw);g.fillStyle='#ff8a1f';g.beginPath();g.moveTo(a+fx*10*dpr,b+fz*10*dpr);g.lineTo(a-fz*6*dpr-fx*5*dpr,b+fx*6*dpr-fz*5*dpr);g.lineTo(a+fz*6*dpr-fx*5*dpr,b-fx*6*dpr-fz*5*dpr);g.fill()}
+  {const sc=[10,20,50,100,200,500].find(v=>v*plV.k>60*dpr)||500;g.fillStyle='#fff';g.fillRect(12*dpr,cv.height-16*dpr,sc*plV.k,3*dpr);g.font=(11*dpr)+'px sans-serif';g.textAlign='left';g.textBaseline='bottom';g.fillText(Math.round(sc*FT)+' ft',12*dpr,cv.height-20*dpr)}}
+function plPanel(){const t=PL.tab==='map',c=plCalc(),st=plStats(),el=$('plSide');document.querySelectorAll('#plTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===PL.tab));
+  const row=(id,lbl,min,max,step,v,unit)=>`<div class="row"><span>${lbl}</span><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${v}"><b>${v}${unit}</b></div>`;
+  const warnT=[];if(st.bat>85)warnT.push('This mission needs more battery than one flight has. Make the area smaller or fly higher.');
+  if(t){const tooFast=PL.spd/MPH>c.intv/1;if(tooFast)warnT.push('Too fast for the photo spacing: the camera needs about 1 second between photos. Slow down or raise the height.');
+    if(PL.agl<120&&PL.poly.some(p=>forestD(p.x,p.z)>.3))warnT.push('Below about 120 ft AGL the trees in this area may be in the way.');
+    el.innerHTML=`<p class="lvl">Tap the map to place the corners of the area you want mapped. The flight lines are made for you.</p>
+     ${row('plH','Height AGL',100,400,10,PL.agl,' ft')}${row('plFo','Front overlap',60,90,5,PL.fo,'%')}${row('plSo','Side overlap',50,85,5,PL.so,'%')}${row('plSp','Speed',5,30,1,PL.spd,' mph')}
+     <div class="row"><span>Line direction</span><input type="range" id="plAng" min="0" max="175" step="5" value="${PL.ang==null?Math.round(((plAutoAng()/D)%180+180)%180/5)*5:PL.ang}"><b>${PL.ang==null?'auto':PL.ang+'\u00b0'}</b></div>
+     <p class="plst">Detail (GSD): <b>${(c.gsd/2.54).toFixed(2)} in/px</b> · photo every <b>${Math.round(c.intv*FT)} ft</b> · lines <b>${Math.round(c.spc*FT)} ft</b> apart<br>${PL.poly.length<3?'Place at least 3 corners.':`<b>${st.pts.length/2}</b> lines · about <b>${Math.round(st.pts.reduce((a,p,i)=>i%2?a+Math.hypot(p.x-st.pts[i-1].x,p.z-st.pts[i-1].z)/(c.intv||1)+1:a,0))}</b> photos · <b>${mmss(st.time)}</b> · about <b>${Math.round(st.bat)}%</b> battery`}</p>
+     <div class="acts" style="justify-content:flex-start"><button id="plUndo">Undo corner</button><button id="plClr">Clear</button>${PL.ang!=null?'<button id="plAuto">Auto direction</button>':''}</div>`}
+  else{const w=PL.wps[PL.sel];
+    el.innerHTML=`<p class="lvl">Tap the map to add waypoints in order. Tap a waypoint to change it. The drone flies them in order, then returns home.</p>${row('plWs','Speed',5,30,1,PL.wspd,' mph')}
+     ${w?`<h3 style="margin:10px 0 4px">Waypoint ${PL.sel+1}</h3>${row('plWh','Height AGL',30,400,10,w.agl,' ft')}${row('plWg','Camera tilt',-90,0,5,w.gim,'\u00b0')}
+      <div class="row"><span>At this point</span><select id="plWa"><option value="pass"${w.act==='pass'?' selected':''}>Fly through</option><option value="photo"${w.act==='photo'?' selected':''}>Take a photo</option><option value="hover"${w.act==='hover'?' selected':''}>Hover 5 s and take a photo</option></select></div>
+      <div class="row"><span>Nose points</span><select id="plWy"><option value="next"${w.yaw==null?' selected':''}>Toward the next waypoint</option>${[0,45,90,135,180,225,270,315].map(a=>`<option value="${a}"${w.yaw===a?' selected':''}>${['N','NE','E','SE','S','SW','W','NW'][a/45]} (${a}\u00b0)</option>`).join('')}</select></div>
+      <div class="acts" style="justify-content:flex-start"><button id="plWdel">Delete waypoint</button></div>`:''}
+     <p class="plst">${PL.wps.length?`<b>${PL.wps.length}</b> waypoints · <b>${Math.round(st.d*FT)} ft</b> · <b>${mmss(st.time)}</b> · about <b>${Math.round(st.bat)}%</b> battery`:'No waypoints yet.'}</p>
+     <div class="acts" style="justify-content:flex-start"><button id="plUndo">Undo waypoint</button><button id="plClr">Clear</button></div>`}
+  el.innerHTML+=(warnT.length?'<p class="plw">'+warnT.join('<br>')+'</p>':'')+(t&&lastMap?`<p class="lvl">Last mapping flight: ${lastMap.shots.length} photos. Their footprints are shown in yellow; gaps mean missed ground.</p>`:'');
+  const on=(id,f)=>{const e=$(id);if(e)e.oninput=e.onchange=ev=>{f(ev.target.value);plSave();plPanel();plDraw()}};
+  on('plH',v=>PL.agl=+v);on('plFo',v=>PL.fo=+v);on('plSo',v=>PL.so=+v);on('plSp',v=>PL.spd=+v);on('plAng',v=>PL.ang=+v);on('plWs',v=>PL.wspd=+v);
+  on('plWh',v=>w0().agl=+v);on('plWg',v=>w0().gim=+v);on('plWa',v=>w0().act=v);on('plWy',v=>w0().yaw=v==='next'?null:+v);
+  const click=(id,f)=>{const e=$(id);if(e)e.onclick=()=>{f();plSave();plPanel();plDraw()}};
+  click('plUndo',()=>{if(t)PL.poly.pop();else{PL.wps.pop();PL.sel=PL.wps.length-1}});click('plClr',()=>{if(t){PL.poly=[];lastMap=null}else{PL.wps=[];PL.sel=-1}});click('plAuto',()=>PL.ang=null);
+  click('plWdel',()=>{PL.wps.splice(PL.sel,1);PL.sel=Math.min(PL.sel,PL.wps.length-1)});
+  $('plGo').disabled=t?PL.poly.length<3:!PL.wps.length}
+const w0=()=>PL.wps[PL.sel];
+function showPlan(){if(cur&&!cur.done){toast('The mission planner is for free flight. End the scenario first.','warn');return}open('mPlan');plV.x=S.p.x;plV.z=S.p.z;
+  requestAnimationFrame(()=>{plPanel();plDraw()})}
+{const cv=$('plMap');
+  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);plDown={x:e.clientX,y:e.clientY,vx:plV.x,vz:plV.z};plMoved=false});
+  cv.addEventListener('pointermove',e=>{if(!plDown)return;const dx=e.clientX-plDown.x,dy=e.clientY-plDown.y;if(Math.hypot(dx,dy)>6)plMoved=true;if(plMoved){const dpr=cv.width/cv.getBoundingClientRect().width;plV.x=plDown.vx-dx*dpr/plV.k;plV.z=plDown.vz-dy*dpr/plV.k;plDraw()}});
+  cv.addEventListener('pointerup',e=>{if(!plDown)return;const was=plMoved;plDown=null;if(was)return;const r=cv.getBoundingClientRect(),dpr=cv.width/r.width,[x,z]=plS2W((e.clientX-r.left)*dpr,(e.clientY-r.top)*dpr);
+    if(PL.tab==='map'){PL.poly.push({x,z});lastMap=null}else{const hit=PL.wps.findIndex(w=>Math.hypot(w.x-x,w.z-z)*plV.k<12*dpr);if(hit>=0)PL.sel=hit;else{const pv=PL.wps[PL.wps.length-1];PL.wps.push({x,z,agl:pv?pv.agl:120,gim:pv?pv.gim:-30,act:'photo',yaw:null});PL.sel=PL.wps.length-1}}plSave();plPanel();plDraw()});
+  cv.addEventListener('wheel',e=>{e.preventDefault();plV.k=Math.max(.15,Math.min(8,plV.k*(e.deltaY<0?1.2:1/1.2)));plDraw()},{passive:false})}
+$('plZin').onclick=()=>{plV.k=Math.min(8,plV.k*1.4);plDraw()};$('plZout').onclick=()=>{plV.k=Math.max(.15,plV.k/1.4);plDraw()};$('plCtr').onclick=()=>{plV.x=S.p.x;plV.z=S.p.z;plDraw()};
+document.querySelectorAll('#plTabs button').forEach(b=>b.onclick=()=>{PL.tab=b.dataset.t;plSave();plPanel();plDraw()});
+$('mPlanB').onclick=showPlan;$('plClose').onclick=closeAll;addEventListener('resize',()=>{if($('mPlan').classList.contains('on'))plDraw()});
+function startMission(){const t=PL.tab==='map',c=plCalc();let pts;
+  if(t){pts=plGrid().map(p=>({x:p.x,z:p.z,agl:c.h,gim:-90,act:'pass',yaw:null}));if(!pts.length)return}else pts=PL.wps.map(w=>Object.assign({},w,{agl:w.agl/FT}));
+  if(S.crash){toast('Reset first (R)','warn');return}if(S.bat<30){toast('Battery too low for a mission','warn');return}if(!autoOK())return;
+  S.ms={kind:t?'map':'wp',pts,i:0,spd:(t?PL.spd:PL.wspd)/MPH,intv:c.intv,acc:0,shots:[],up:false,t:0};lastMap=null;
+  if(!S.armed&&needPilot()){withPilot(startMission,'Fly the mission');return}
+  if(!S.armed){S.armed=true;S.hYaw=S.yaw;S.low=false;S.smart=false}S.auto='mission';S.track=null;closeAll();if(view!==1&&t)setView(1);
+  toast(t?'Mapping mission started: '+pts.length/2+' lines':'Waypoint mission started: '+pts.length+' waypoints')}
+$('plGo').onclick=startMission;
+function missionStop(why){if(!S.ms)return;if(S.ms.kind==='map'&&S.ms.shots.length)lastMap={shots:S.ms.shots};if(why)toast(why);S.ms.done=true}
+function missionMap(P,k){const M=S.ms;if(!M||M.done)return;mx.strokeStyle='rgba(79,209,255,.9)';mx.lineWidth=1.5;mx.beginPath();const [a0,b0]=P(S.p.x,S.p.z);mx.moveTo(a0,b0);M.pts.slice(M.i).forEach(p=>{const [a,b]=P(p.x,p.z);mx.lineTo(a,b)});mx.stroke();
+  M.pts.forEach((p,i)=>{if(i<M.i)return;const [a,b]=P(p.x,p.z);mx.fillStyle=i===M.i?'#ffd23a':'#4fd1ff';mx.beginPath();mx.arc(a,b,2.6,0,7);mx.fill()})}
+/* flight: called from the physics step while S.auto==='mission'; returns the target velocities */
+function missionStep(dt,fl){const M=S.ms,o={x:0,z:0,y:0};if(!M||M.done){S.auto='rth';return o}const w=M.pts[M.i];
+  if(!w){missionStop(M.kind==='map'?'Mapping done: '+M.shots.length+' photos. Returning home':'Mission complete. Returning home');S.auto='rth';return o}
+  const dx=w.x-S.p.x,dz=w.z-S.p.z,d=Math.hypot(dx,dz),gy=Math.max(gh(S.p.x,S.p.z),gh(S.p.x+dx*Math.min(1,8/(d||1)),S.p.z+dz*Math.min(1,8/(d||1)))),ty=gy+w.agl,ey=ty-S.p.y;
+  o.y=Math.max(-3,Math.min(4,ey*1.2));
+  if(!M.up){if(S.p.y-fl<Math.min(w.agl*.6,8)){S.gim+=Math.max(-40*dt,Math.min(40*dt,w.gim-S.gim));return o}M.up=true}
+  const sp=Math.min(M.spd,d*.7+.4);if(d>.2){o.x=dx/d*sp;o.z=dz/d*sp}
+  const line=M.kind==='map'&&M.i%2===1;
+  if(M.kind==='map'){const pv=M.pts[M.i-1]||{x:S.p.x,z:S.p.z};const ly=line?Math.atan2(-(w.x-pv.x),-(w.z-pv.z)):Math.atan2(-dx,-dz);turnTo(ly,70*D,dt)}else if(w.yaw!=null)turnTo(-w.yaw*D,70*D,dt);else if(d>2)turnTo(Math.atan2(-dx,-dz),90*D,dt);
+  S.gim+=Math.max(-40*dt,Math.min(40*dt,w.gim-S.gim));
+  if(line&&Math.abs(ey)<3){M.acc+=Math.hypot(S.v.x,S.v.z)*dt;if(M.acc>=M.intv||!M.shots.length&&d>1){M.acc=0;M.shots.push({x:S.p.x,z:S.p.z,h:S.p.y-gh(S.p.x,S.p.z),yaw:S.yaw});const f=$('flash');f.style.transition='none';f.style.opacity=.25;requestAnimationFrame(()=>{f.style.transition='opacity .2s';f.style.opacity=0})}}
+  if(d<1.5&&Math.abs(ey)<2){if(w.act==='hover'){o.x=o.z=0;M.t+=dt;if(M.t<5)return o}if((w.act==='photo'||w.act==='hover')&&!w.shot){w.shot=1;if(!photoMode)$('pv').click();shoot()}M.t=0;M.i++;if(M.kind==='wp'&&M.i<M.pts.length)toast('Waypoint '+M.i+' done')}
+  return o}
+
 /* ---------- what's new: newest first; add an entry with every update ---------- */
 const WN=[
+ {id:'2026-12-26d',d:'December 26',t:['New: Mission planner (Menu > Mission planner) for free flight. Mapping area: tap the corners of an area and the flight lines are made for you from the height, overlaps and speed you pick. It shows detail (GSD), photo spacing, photo count, time and battery. Waypoints: tap points in order and set each one\u2019s height AGL, camera tilt, nose direction, and whether to fly through, take a photo, or hover and take a photo.','The drone takes off, flies the mission at the set height above the ground, then returns home and lands. Press Return to home, Land, or move the sticks to stop a mission.','After a mapping flight, the planner shows the footprint of every photo, so you can see overlap and any gaps.']},
  {id:'2026-12-26c',d:'December 26',t:['Height now shows both HAL (height above launch) and AGL (height above the ground under the drone). In search missions AGL is highlighted and all heights are given as AGL, so you clear trees and rising ground.','Return to home: the nose and camera point at the launch point the whole way back, so you can see the path is clear.','Wind indicator in the flight data: the arrow shows which way the wind is blowing relative to the nose, with the speed and the direction it is coming from.','Speed in mph or knots: Settings > Speed units.']},
  {id:'2026-12-26b',d:'December 26',t:['Buildings removed. The land is now forests with open meadows between them, and the area around the pad stays open.','Searches have more false alarms to sort out: tarps, coolers, fallen logs, coyotes, deer and sun-warmed rocks.','Crash site search: a debris trail leads to the wreck. Vehicle off the road: broken parts at the road edge and tire tracks into the trees. Debris you mark counts as a clue.','Lost child now starts from a campsite.','Controller: A takes off on the ground and starts Return to home in the air. B lands in place.','Map zoom: + and \u2212 buttons beside the map, or scroll the mouse wheel over it.']},
  {id:'2026-12-26',d:'December 26',t:['Realistic landing: on Return to home or auto land over the pad, the drone centers itself and turns to face away from you. The camera looks down on the way in, the drone pauses just above the pad, then the camera tilts back up as it settles.']},
