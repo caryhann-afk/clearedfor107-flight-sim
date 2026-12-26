@@ -41,7 +41,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke
 #warn.y{display:block;background:rgba(255,197,49,.94);color:#2a1d00}#warn.r{display:block;background:rgba(255,77,67,.94);color:#fff}
 #toast{position:fixed;left:50%;top:132px;transform:translateX(-50%);background:var(--glass);border:1px solid var(--line);border-radius:10px;padding:7px 16px;font-weight:600;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
 #toast.show{opacity:1}#toast.warn{color:var(--warn)}#toast.bad{color:var(--bad)}
-#map{position:fixed;left:max(10px,env(safe-area-inset-left));top:50px;width:118px;height:118px;border-radius:50%;cursor:pointer}
+#mapZ{position:fixed;display:flex;flex-direction:column;gap:4px;z-index:6}#mapZ button{width:26px;height:26px;min-height:0;padding:0;border-radius:50%;font-size:16px;line-height:1;font-weight:700;background:rgba(15,20,28,.8);border:1px solid rgba(255,255,255,.25)}#map{position:fixed;left:max(10px,env(safe-area-inset-left));top:50px;width:118px;height:118px;border-radius:50%;cursor:pointer}
 .bot{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:var(--glass);border:1px solid var(--line);border-radius:60px 16px 16px 60px;padding:4px 14px 4px 4px}
 #att{width:96px;height:96px;display:block}
 .tele{display:grid;grid-template-columns:repeat(2,auto);gap:2px 16px}
@@ -159,7 +159,7 @@ button.x{min-width:40px;padding:0 10px}
 <div id="obj"><b id="oT"></b><div id="oS"></div><div id="oP"></div><div id="oH"></div><div id="oN">Based on NIST test methods. Not affiliated with NIST.</div><div class="orow"><span id="oTime">0:00</span><span><button id="oNext">Next target</button> <button id="oEnd">End</button></span></div></div>
 <div id="toast"></div>
 <div id="tbox"><span id="tname">Tracking</span></div>
-<canvas id="map" title="Map"></canvas>
+<canvas id="map" title="Map (scroll to zoom)"></canvas><div id="mapZ"><button id="mzIn" aria-label="Zoom the map in">+</button><button id="mzOut" aria-label="Zoom the map out">−</button></div>
 <div class="fine"><button id="gfU" aria-label="Tilt camera up 1 degree">▲</button><button id="gfD" aria-label="Tilt camera down 1 degree">▼</button></div>
 <div id="gim" aria-label="Gimbal tilt, drag to change"><div class="tr"></div><div class="z"></div><div class="k" id="gk"><span id="gv">-15°</span></div></div>
 <div class="shot"><button id="pv">Photo</button><button id="shut" aria-label="Shutter"><i></i></button><div class="irb" id="irb"><button id="irB" aria-label="Thermal camera">IR</button><button id="palB" aria-label="Thermal color palette">WH</button></div><div class="zm" id="zm"><button id="zIn" aria-label="Zoom in">+</button><span id="zV">1.0x</span><button id="zOut" aria-label="Zoom out">−</button></div><button id="gal" aria-label="Photos" title="Photos"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 8"/></svg></button></div>
@@ -220,8 +220,8 @@ button.x{min-width:40px;padding:0 10px}
     <tr><td>Turn (yaw)</td><td>A / D</td><td>Left stick left / right</td></tr>
     <tr><td>Forward / back</td><td>Up / Down arrows</td><td>Right stick up / down</td></tr>
     <tr><td>Slide left / right</td><td>Left / Right arrows</td><td>Right stick left / right</td></tr>
-    <tr><td>Take off / land</td><td>Space</td><td>A</td></tr>
-    <tr><td>Return to home</td><td>H</td><td>B</td></tr>
+    <tr><td>Take off / land in place</td><td>Space</td><td>A to take off · B to land in place</td></tr>
+    <tr><td>Return to home (lands on the H)</td><td>H</td><td>A while flying</td></tr>
     <tr><td>Track a subject</td><td>T</td><td>LT</td></tr>
     <tr><td>Orbit the point ahead</td><td>O</td><td>D-pad right</td></tr>
     <tr><td>Switch screen layout</td><td>U</td><td></td></tr>
@@ -248,7 +248,7 @@ button.x{min-width:40px;padding:0 10px}
   <h3>Screen layouts</h3>
   <p>Camera drone has full telemetry, a map and an attitude display. Autonomous is a cleaner screen with an obstacle ring around the center, a projected flight path, and skill buttons. Both are original designs.</p>
   <h3>Obstacle avoidance</h3>
-  <p>On by default in Cine and Normal mode. The drone brakes before trees, buildings and the tower, and climbs over them during Return to home. It is off in Sport mode, like most real drones.</p>
+  <p>On by default in Cine and Normal mode. The drone brakes before trees and the tower, and climbs over them during Return to home. It is off in Sport mode, like most real drones.</p>
   <h3>Stopping the motors</h3>
   <p>On the ground, hold the left stick (or S) all the way down for one second.</p>
   <h3>Flight log and photos</h3>
@@ -323,7 +323,7 @@ const GFX=store.get('gfx',matchMedia('(pointer:coarse)').matches?'std':'high'),H
 const R=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});
 R.setPixelRatio(Math.min(devicePixelRatio,HI?2:1.5));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
 R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1;R.physicallyCorrectLights=false;
-const scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0xbfd3e2,.00055);
+const scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0xbfd3e2,.0008);
 const cam=new THREE.PerspectiveCamera(70,1,0.05,6000);cam.rotation.order='YXZ';
 const sunDir=new THREE.Vector3().setFromSphericalCoords(1,(90-40)*D,145*D);
 let skyMesh=null;if(THREE.Sky){const sky=new THREE.Sky();skyMesh=sky;sky.scale.setScalar(5000);const u=sky.material.uniforms;u.turbidity.value=6.5;u.rayleigh.value=1.2;u.mieCoefficient.value=.005;u.mieDirectionalG.value=.86;u.sunPosition.value.copy(sunDir);scene.add(sky)}
@@ -343,6 +343,8 @@ const hash=(x,z)=>{const s=Math.sin(x*127.1+z*311.7)*43758.5453;return s-Math.fl
 const vn=(x,z)=>{const ix=Math.floor(x),iz=Math.floor(z),fx=x-ix,fz=z-iz,u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz),a=hash(ix,iz),b=hash(ix+1,iz),c=hash(ix,iz+1),d=hash(ix+1,iz+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v};
 const fbm=(x,z)=>vn(x,z)*.5+vn(x*2.03+5,z*2.03)*.25+vn(x*4.1,z*4.1+3)*.125;
 const gh=(x,z)=>{const d=Math.hypot(x,z),m=Math.min(1,Math.max(0,(d-170)/320));return m*m*(3-2*m)*fbm(x/200,z/200)*70+(fbm(x/45,z/45)-.44)*1.4*Math.min(1,d/70)};
+/* forests and meadows: 0 = open meadow, 1 = full forest; the training area near home stays open */
+const forestD=(x,z)=>{const d=Math.hypot(x,z),f=fbm(x/160+2.3,z/160-1.7)*.75+fbm(x/40,z/40)*.25,m=Math.min(1,Math.max(0,(f-.4)/.12));return m*m*(3-2*m)*Math.min(1,Math.max(0,(d-55)/90))};
 /* the surface the drone stands on: terrain, plus the raised NIST launch/land platform when that lane is set up */
 let padTop=0;const floorH=(x,z)=>gh(x,z)+(padTop&&Math.abs(x)<.61&&Math.abs(z)<.61?padTop:0);
 const onGround=()=>S.p.y<floorH(S.p.x,S.p.z)+.06;
@@ -351,7 +353,7 @@ const onGround=()=>S.p.y<floorH(S.p.x,S.p.z)+.06;
 {const g=new THREE.PlaneGeometry(4000,4000,320,320);g.rotateX(-Math.PI/2);const P=g.attributes.position,C=new Float32Array(P.count*3),c=new THREE.Color();
  for(let i=0;i<P.count;i++){const x=P.getX(i),z=P.getZ(i),y=gh(x,z);P.setY(i,y);const n=fbm(x/70,z/70),dry=Math.max(0,fbm(x/30+9,z/30)-.45)*2,hi=Math.min(1,Math.max(0,y/50));
   const clov=Math.max(0,fbm(x/9+3,z/9-7)-.55)*2.2,dirt=Math.max(0,fbm(x/14-4,z/14+2)-.62)*2.5*(1-hi);
-  c.setRGB(.30+.10*n+.22*dry+.05*hi-.05*clov+.16*dirt,.43+.10*n+.08*dry-.03*hi+.04*clov-.06*dirt,.17+.03*n+.10*dry-.02*clov+.04*dirt).convertSRGBToLinear();C.set([c.r,c.g,c.b],i*3)}
+  const fd=forestD(x,z)*.7;c.setRGB((.30+.10*n+.22*dry+.05*hi-.05*clov+.16*dirt)*(1-fd)+.15*fd,(.43+.10*n+.08*dry-.03*hi+.04*clov-.06*dirt)*(1-fd)+.22*fd,(.17+.03*n+.10*dry-.02*clov+.04*dirt)*(1-fd)+.09*fd).convertSRGBToLinear();C.set([c.r,c.g,c.b],i*3)}
  g.setAttribute('color',new THREE.BufferAttribute(C,3));g.computeVertexNormals();
  const det=tex(512,512,(x,w,h)=>{x.fillStyle='#dcdcd4';x.fillRect(0,0,w,h);
    for(let i=0;i<26000;i++){const px=Math.random()*w,py=Math.random()*h,l=2+Math.random()*7,a=-Math.PI/2+(Math.random()-.5)*.9,v=140+Math.random()*115|0,gg=Math.min(255,v+12);x.strokeStyle=`rgba(${v-14},${gg},${v-30},.85)`;x.lineWidth=.6+Math.random()*.9;x.beginPath();x.moveTo(px,py);x.lineTo(px+Math.cos(a)*l,py+Math.sin(a)*l);x.stroke()}
@@ -383,41 +385,36 @@ pad.rotation.x=-Math.PI/2;pad.position.y=gh(0,0)+.004;pad.material.polygonOffset
 
 /* trees: pines and leafy trees with color variety */
 const obs=[];
-{const T=[];for(let i=0;i<900;i++){const x=(rnd()-.5)*1700,z=(rnd()-.5)*1700,d=Math.hypot(x,z);
-   if(d<40||(x>-35&&x<40&&z>-70&&z<15)||Math.abs(z+160)<12||(d<160&&rnd()<.55)||fbm(x/120,z/120)<.38)continue;
-   T.push({x,z,y:gh(x,z)-.2,h:7+rnd()*15,k:rnd()<.5?0:1})}
+{const T=[],SP=10,R0=600,keep=HI?1:.55;for(let gx=-R0;gx<=R0;gx+=SP)for(let gz=-R0;gz<=R0;gz+=SP){const x=gx+(rnd()-.5)*SP*.95,z=gz+(rnd()-.5)*SP*.95,d=Math.hypot(x,z),f=forestD(x,z),r1=rnd(),r2=rnd(),r3=rnd(),r4=rnd();
+   const lone=f<.08&&r2<.01&&d>45;if((r1>Math.min(1,f*1.05)*keep&&!lone)||(x>-35&&x<40&&z>-70&&z<15)||Math.abs(z+160)<12||d<40)continue;
+   T.push({x,z,y:gh(x,z)-.2,h:(7+r3*15)*(lone?1.15:1)*(1+.3*f),w:1+.45*f,k:r4<.42+.3*Math.sin(x/90+z/130)?0:1})}
  const pines=T.filter(o=>!o.k),leafy=T.filter(o=>o.k),m=new THREE.Matrix4(),q=new THREE.Quaternion(),p=new THREE.Vector3(),s=new THREE.Vector3(),c=new THREE.Color(),E=new THREE.Euler();
- const inst=(geo,material,n)=>{const im=new THREE.InstancedMesh(geo,material,Math.max(1,n));im.castShadow=true;im.receiveShadow=true;scene.add(im);return im};
- const trunkG=new THREE.CylinderGeometry(.14,.24,1,7).translate(0,.5,0),coneG=new THREE.ConeGeometry(1,1,9,2).translate(0,.5,0);
- const blobG=new THREE.IcosahedronGeometry(1,2);{const P=blobG.attributes.position,v=new THREE.Vector3();for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i);const k=1+(hash(Math.round(v.x*9),Math.round(v.y*9+v.z*7))-.5)*.28;P.setXYZ(i,v.x*k,v.y*k,v.z*k)}blobG.computeVertexNormals()}
+ const trunkG=new THREE.CylinderGeometry(.14,.24,1,6,1,true).translate(0,.5,0),coneG=new THREE.ConeGeometry(1,1,8,1).translate(0,.5,0);
+ const blobG=new THREE.IcosahedronGeometry(1,1);{const P=blobG.attributes.position,N=blobG.attributes.normal,v=new THREE.Vector3();for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i);const k=1+(hash(Math.round(v.x*9),Math.round(v.y*9+v.z*7))-.5)*.3;P.setXYZ(i,v.x*k,v.y*k,v.z*k);v.normalize();N.setXYZ(i,v.x,v.y,v.z)}}
  const barkT=tex(64,128,(x)=>{x.fillStyle='#6a5240';x.fillRect(0,0,64,128);for(let i=0;i<70;i++){x.fillStyle=`rgba(30,20,12,${.2+Math.random()*.4})`;x.fillRect(Math.random()*64,0,1+Math.random()*2,128)}},[2,2]),leafT=tex(128,128,(x)=>{x.fillStyle='#bfbfbf';x.fillRect(0,0,128,128);for(let i=0;i<900;i++){const v=110+Math.random()*145|0;x.fillStyle=`rgb(${v},${v},${v})`;x.beginPath();x.ellipse(Math.random()*128,Math.random()*128,1.5+Math.random()*3,1+Math.random()*2,Math.random()*3,0,7);x.fill()}},[3,3]),needleT=tex(64,64,(x)=>{x.fillStyle='#c4c4c4';x.fillRect(0,0,64,64);for(let i=0;i<500;i++){const v=100+Math.random()*155|0;x.strokeStyle=`rgb(${v},${v},${v})`;x.beginPath();const px=Math.random()*64,py=Math.random()*64;x.moveTo(px,py);x.lineTo(px+(Math.random()-.5)*4,py+3+Math.random()*3);x.stroke()}},[4,4]);
- const bark=mat(0xffffff,{map:barkT}),pt=inst(trunkG,bark,pines.length),lt=inst(trunkG,bark,leafy.length),L=[0,1,2,3].map(()=>inst(coneG,mat(0xffffff,{map:needleT}),pines.length)),lb=inst(blobG,mat(0xffffff,{map:leafT}),leafy.length),lb2=inst(blobG,mat(0xffffff,{map:leafT}),leafy.length),lb3=inst(blobG,mat(0xffffff,{map:leafT}),leafy.length);
- pines.forEach((o,i)=>{const r=o.h*.2;q.setFromEuler(E.set(0,rnd()*6,0));m.compose(p.set(o.x,o.y,o.z),q,s.set(1,o.h*.35,1));pt.setMatrixAt(i,m);
-   c.setHSL(.29+rnd()*.05,.35+rnd()*.15,.17+rnd()*.07);
-   L.forEach((im,j)=>{m.compose(p.set(o.x,o.y+o.h*(.18+j*.18),o.z),q,s.set(r*(1.05-j*.22),o.h*(.4-j*.05),r*(1.05-j*.22)));im.setMatrixAt(i,m);im.setColorAt(i,c.clone().offsetHSL(0,0,j*.012))});
-   obs.push({x:o.x,z:o.z,b:o.y,cb:o.y+o.h*.2,top:o.y+o.h*1.05,r,k:0})});
- leafy.forEach((o,i)=>{const r=o.h*.33,cy=o.y+o.h*.62;q.setFromEuler(E.set(0,rnd()*6,0));m.compose(p.set(o.x,o.y,o.z),q,s.set(1.3,o.h*.5,1.3));lt.setMatrixAt(i,m);
-   c.setHSL(.2+rnd()*.08,.4+rnd()*.15,.22+rnd()*.08);m.compose(p.set(o.x,cy,o.z),q,s.set(r*.9,o.h*.36,r*(.8+rnd()*.25)));lb.setMatrixAt(i,m);lb.setColorAt(i,c);
-   const a2=rnd()*6;m.compose(p.set(o.x+Math.cos(a2)*r*.45,cy-o.h*.08,o.z+Math.sin(a2)*r*.45),q,s.set(r*.62,o.h*.27,r*.62));lb2.setMatrixAt(i,m);lb2.setColorAt(i,c.clone().offsetHSL(0,0,-.03));
-   m.compose(p.set(o.x-Math.cos(a2)*r*.35,cy+o.h*.12,o.z-Math.sin(a2)*r*.35),q,s.set(r*.55,o.h*.24,r*.55));lb3.setMatrixAt(i,m);lb3.setColorAt(i,c.clone().offsetHSL(0,0,.025));
-   obs.push({x:o.x,z:o.z,b:o.y,cb:cy-o.h*.4,top:cy+o.h*.4,r:r*.92,k:1})});
- [...L,lb,lb2,lb3].forEach(im=>{if(im.instanceColor)im.instanceColor.needsUpdate=true;im.userData.temp=63});pt.userData.temp=lt.userData.temp=72}
+ const bark=mat(0xffffff,{map:barkT}),needle=mat(0xffffff,{map:needleT}),leaf=mat(0xffffff,{map:leafT});
+ /* the forest is split into tiles so the renderer skips the tiles that are out of view */
+ const CH=220,tiles=new Map();window.treeTiles=[];T.forEach(o=>{const k=Math.floor(o.x/CH)+','+Math.floor(o.z/CH);if(!tiles.has(k))tiles.set(k,[]);tiles.get(k).push(o)});
+ tiles.forEach((list,key)=>{const [ix,iz]=key.split(',').map(Number),cx=(ix+.5)*CH,cz=(iz+.5)*CH,sph=new THREE.Sphere(new THREE.Vector3(cx,gh(cx,cz)+10,cz),CH*.75+30);
+  const inst=(geo,material,n,temp)=>{const g=geo.clone();g.boundingSphere=sph;const im=new THREE.InstancedMesh(g,material,Math.max(1,n));treeTiles.push(im);im.castShadow=true;im.receiveShadow=true;im.userData.temp=temp;scene.add(im);return im};
+  const pn=list.filter(o=>!o.k),lf=list.filter(o=>o.k);
+  if(pn.length){const pt=inst(trunkG,bark,pn.length,72),L=[0,1,2].map(()=>inst(coneG,needle,pn.length,63));
+   pn.forEach((o,i)=>{const r=o.h*.21*o.w;q.setFromEuler(E.set(0,rnd()*6,0));m.compose(p.set(o.x,o.y,o.z),q,s.set(1,o.h*.35,1));pt.setMatrixAt(i,m);
+    c.setHSL(.29+rnd()*.05,.33+rnd()*.17,.16+rnd()*.08);
+    L.forEach((im,j)=>{m.compose(p.set(o.x,o.y+o.h*(.17+j*.24),o.z),q,s.set(r*(1.05-j*.3),o.h*(.46-j*.07),r*(1.05-j*.3)));im.setMatrixAt(i,m);im.setColorAt(i,c.clone().offsetHSL(0,0,j*.015))});
+    obs.push({x:o.x,z:o.z,b:o.y,cb:o.y+o.h*.2,top:o.y+o.h*1.05,r,k:0})});
+   L.forEach(im=>im.instanceColor.needsUpdate=true)}
+  if(lf.length){const lt=inst(trunkG,bark,lf.length,72),B=[0,1,2].map(()=>inst(blobG,leaf,lf.length,63));
+   lf.forEach((o,i)=>{const r=o.h*.33*o.w,cy=o.y+o.h*.62;q.setFromEuler(E.set(0,rnd()*6,0));m.compose(p.set(o.x,o.y,o.z),q,s.set(1.3,o.h*.5,1.3));lt.setMatrixAt(i,m);
+    c.setHSL(.18+rnd()*.1,.38+rnd()*.17,.2+rnd()*.09);if(rnd()<.06)c.setHSL(.1+rnd()*.04,.45,.3);
+    m.compose(p.set(o.x,cy,o.z),q,s.set(r*.9,o.h*.36,r*(.8+rnd()*.25)));B[0].setMatrixAt(i,m);B[0].setColorAt(i,c);
+    const a2=rnd()*6;m.compose(p.set(o.x+Math.cos(a2)*r*.45,cy-o.h*.08,o.z+Math.sin(a2)*r*.45),q,s.set(r*.62,o.h*.27,r*.62));B[1].setMatrixAt(i,m);B[1].setColorAt(i,c.clone().offsetHSL(0,0,-.03));
+    m.compose(p.set(o.x-Math.cos(a2)*r*.35,cy+o.h*.12,o.z-Math.sin(a2)*r*.35),q,s.set(r*.55,o.h*.24,r*.55));B[2].setMatrixAt(i,m);B[2].setColorAt(i,c.clone().offsetHSL(0,0,.025));
+    obs.push({x:o.x,z:o.z,b:o.y,cb:cy-o.h*.4,top:cy+o.h*.4,r:r*.92,k:1})});
+   B.forEach(im=>im.instanceColor.needsUpdate=true)}})}
 
-/* buildings: windows, pitched roofs on small ones, flat roofs on large */
-{const walls=['#cfc6b6','#b7bcc2','#d9d1c2','#a3958a','#c2b59f'];
- const winTex=(wall,w,h)=>tex(128,128,(x)=>{x.fillStyle=wall;x.fillRect(0,0,128,128);for(let i=0;i<300;i++){x.fillStyle=`rgba(0,0,0,${Math.random()*.06})`;x.fillRect(Math.random()*128,Math.random()*128,3,3)}
-   x.fillStyle='rgba(0,0,0,.08)';x.fillRect(0,0,128,6);x.fillStyle='#e9e6df';x.fillRect(36,30,56,60);const gr=x.createLinearGradient(40,34,88,86);gr.addColorStop(0,'#8ea6ba');gr.addColorStop(.45,'#4a6072');gr.addColorStop(1,'#2c3a46');x.fillStyle=gr;x.fillRect(40,34,48,52);
-   x.fillStyle='rgba(255,255,255,.22)';x.beginPath();x.moveTo(40,34);x.lineTo(60,34);x.lineTo(40,62);x.fill();x.fillStyle='#e9e6df';x.fillRect(62,34,4,52);x.fillRect(40,58,48,3);x.fillStyle='#d6d1c6';x.fillRect(34,88,60,6);x.fillStyle='rgba(0,0,0,.18)';x.fillRect(34,94,60,2)},[Math.max(1,Math.round(w/4)),Math.max(1,Math.round(h/3.5))]);
- for(let i=0;i<22;i++){const a=rnd()*Math.PI*2,d=85+rnd()*300,x=Math.cos(a)*d,z=Math.sin(a)*d;if(Math.abs(z+160)<24)continue;
-  const big=rnd()<.4,w=big?14+rnd()*20:8+rnd()*6,l=big?14+rnd()*24:10+rnd()*6,h=big?8+rnd()*rnd()*45:3.2+rnd()*3,by=Math.min(gh(x-w/2,z-l/2),gh(x+w/2,z+l/2),gh(x-w/2,z+l/2),gh(x+w/2,z-l/2))-.5,wall=walls[i%5];
-  const tx=winTex(wall,w,h),b=new THREE.Mesh(new THREE.BoxGeometry(w,h,l),[0,0,1,1,0,0].map(k=>k?mat(big?0x5c6168:0x6b5a4e):mat(0xffffff,{map:tx})));
-  b.position.set(x,by+h/2,z);b.castShadow=b.receiveShadow=true;b.userData.temp=81;scene.add(b);let top=by+h;
-  if(big){const pm=mat(0x8d8f92),pw=.35,ph=.9;[[0,-l/2,w,pw],[0,l/2,w,pw],[-w/2,0,pw,l],[w/2,0,pw,l]].forEach(([ox,oz,sx,sz])=>{const pr=new THREE.Mesh(new THREE.BoxGeometry(sx,ph,sz),pm);pr.position.set(x+ox,top+ph/2,z+oz);pr.castShadow=true;scene.add(pr)});
-    for(let u=0;u<1+(rnd()*3|0);u++){const ac=new THREE.Mesh(new THREE.BoxGeometry(1.6,1.1,1.2),mat(0xb4b7ba,{metalness:.3,roughness:.6}));ac.userData.temp=118;ac.position.set(x+(rnd()-.5)*(w-4),top+.55,z+(rnd()-.5)*(l-4));ac.castShadow=true;scene.add(ac)}}
-  if(!big){const shT=tex(128,128,(x)=>{const base=rnd()<.5?'#5a3b33':'#3f454d';x.fillStyle=base;x.fillRect(0,0,128,128);for(let r0=0;r0<128;r0+=8){x.fillStyle='rgba(0,0,0,.28)';x.fillRect(0,r0,128,2);for(let c0=(r0/8%2)*8;c0<128;c0+=16){x.fillStyle=`rgba(${Math.random()<.5?0:255},${Math.random()<.5?0:255},${Math.random()<.5?0:255},${Math.random()*.08})`;x.fillRect(c0,r0+2,15,6);x.fillStyle='rgba(0,0,0,.25)';x.fillRect(c0,r0+2,1,6)}}},[3,3]);
-    const rh=2.2+rnd()*1.5,rf=new THREE.Mesh(new THREE.ConeGeometry(1,1,4),mat(0xffffff,{map:shT,roughness:.85}));rf.userData.temp=104;rf.rotation.y=Math.PI/4;rf.scale.set(w*.78,rh,l*.78);rf.position.set(x,top+rh/2,z);rf.castShadow=true;scene.add(rf);top+=rh}
-  obs.push({t:'b',x0:x-w/2,x1:x+w/2,z0:z-l/2,z1:z+l/2,b:by,top})}
- const ty=gh(140,60),tw=new THREE.Mesh(new THREE.CylinderGeometry(.5,1.4,100,4),mat(0xb8bcc2,{metalness:.6,roughness:.4}));tw.position.set(140,ty+50,60);tw.castShadow=true;scene.add(tw);
+/* radio tower (an obstacle; buildings were removed) */
+{ const ty=gh(140,60),tw=new THREE.Mesh(new THREE.CylinderGeometry(.5,1.4,100,4),mat(0xb8bcc2,{metalness:.6,roughness:.4}));tw.position.set(140,ty+50,60);tw.castShadow=true;scene.add(tw);
  const bc=new THREE.Mesh(new THREE.SphereGeometry(.6,8,8),new THREE.MeshBasicMaterial({color:0xff2a2a}));bc.position.set(140,ty+100.5,60);scene.add(bc);
  obs.push({t:'b',x0:138.8,x1:141.2,z0:58.8,z1:61.2,b:ty,top:ty+101})}
 
@@ -496,7 +493,7 @@ function readInput(dt){
   const g=getPad();
   if(g){for(const c in map){const v=g.axes[map[c].a]||0;o[c]+=dz(map[c].i?-v:v)}
     const b=g.buttons.map(x=>x.pressed),edge=i=>b[i]&&!prevB[i];
-    if(edge(0))takeoffLand();if(edge(11))setZoom(zoom+.5);if(edge(10))setZoom(zoom-.5);if(edge(7))shoot();if(edge(1))rth();if(edge(6))track();if(edge(14)){if(cur&&cur.sar)sarMark();else track()}if(edge(15))orbit();if(edge(3))nextView();if(edge(2))nextMode();if(edge(9))reset();if(edge(8))irCycle();
+    if(edge(0)){if(!S.armed||onGround()&&!S.auto)takeoffLand();else rth()}if(edge(11))setZoom(zoom+.5);if(edge(10))setZoom(zoom-.5);if(edge(7))shoot();if(edge(1)){if(S.armed&&!onGround()||S.auto==='land')takeoffLand()}if(edge(6))track();if(edge(14)){if(cur&&cur.sar)sarMark();else track()}if(edge(15))orbit();if(edge(3))nextView();if(edge(2))nextMode();if(edge(9))reset();if(edge(8))irCycle();
     if(b[4])S.gim=Math.max(-90,S.gim-sens.g*.6*dt);if(b[5])S.gim=Math.min(20,S.gim+sens.g*.6*dt);if(edge(13))nudgeGim(-1);if(edge(12))nudgeGim(1);
     prevB=b;
     if(lastPad!==g.id){lastPad=g.id;$('ctl').classList.remove('off');toast('Controller connected')}
@@ -683,8 +680,12 @@ function scenWps(){const c=cur;if(!c||c.done)return[];const out=[];
   if(c.def.id==='hover'&&c.step<2)out[out.length-1].state='next';
   return out}
 const nextWp=()=>scenWps().find(w=>w.state==='next')||null;
-function drawMap(){refit(mc,mx);if(!mc.clientWidth)return;
-  const w=mc.clientWidth,r=w/2,hd=Math.hypot(S.p.x,S.p.z),wps=scenWps(),nw=wps.find(w=>w.state==='next'),range=cur&&!cur.done?Math.max(18,Math.min(450,Math.max(nw?Math.hypot(nw.x-S.p.x,nw.z-S.p.z)*1.35:0,...wps.filter(w=>w.state!=='done').map(w=>Math.hypot(w.x-S.p.x,w.z-S.p.z)*1.08)))):Math.max(60,Math.min(450,hd*1.25)),k=(r-6)/range,P=(x,z)=>[r+(x-S.p.x)*k,r+(z-S.p.z)*k];
+/* map zoom: + and - beside the map, or scroll the mouse wheel over it */
+const MZ=[.25,.5,1,2,4,8];let mzI=Math.max(0,Math.min(5,store.get('mapZ',2)));
+function mapZoom(d){mzI=Math.max(0,Math.min(MZ.length-1,mzI+d));store.set('mapZ',mzI);toast(MZ[mzI]===1?'Map: auto zoom':'Map zoom: '+(MZ[mzI]>1?MZ[mzI]+'\u00d7 in':1/MZ[mzI]+'\u00d7 out'))}
+$('mzIn').onclick=()=>mapZoom(1);$('mzOut').onclick=()=>mapZoom(-1);mc.addEventListener('wheel',e=>{e.preventDefault();mapZoom(e.deltaY<0?1:-1)},{passive:false});
+function drawMap(){refit(mc,mx);{const b=mc.getBoundingClientRect(),z=$('mapZ');z.style.display=b.width?'flex':'none';if(b.width){const low=b.top>innerHeight/2;z.style.flexDirection=low?'row':'column';z.style.left=(low?b.left:b.right+4)+'px';z.style.top=(low?b.top-32:b.bottom-56)+'px'}}if(!mc.clientWidth)return;
+  const w=mc.clientWidth,r=w/2,mz=MZ[mzI],hd=Math.hypot(S.p.x,S.p.z),wps=scenWps(),nw=wps.find(w=>w.state==='next'),range=cur&&!cur.done?Math.max(18,Math.min(450,Math.max(nw?Math.hypot(nw.x-S.p.x,nw.z-S.p.z)*1.35:0,...wps.filter(w=>w.state!=='done').map(w=>Math.hypot(w.x-S.p.x,w.z-S.p.z)*1.08)))):Math.max(60,Math.min(450,hd*1.25)),k=(r-6)/Math.max(6,Math.min(1600,range/mz)),P=(x,z)=>[r+(x-S.p.x)*k,r+(z-S.p.z)*k];
   mx.clearRect(0,0,w,w);mx.save();mx.beginPath();mx.arc(r,r,r-1,0,7);mx.fillStyle='rgba(32,48,34,.88)';mx.fill();mx.clip();
   const ry=P(0,-160)[1];mx.fillStyle='#5b5f66';mx.fillRect(0,ry-4.5*k,w,Math.max(2,9*k));
   for(const o of obs){if(o.t==='b'){const [a,b]=P(o.x0,o.z0);mx.fillStyle='#a2a8b0';mx.fillRect(a,b,Math.max(2,(o.x1-o.x0)*k),Math.max(2,(o.z1-o.z0)*k))}
@@ -799,8 +800,8 @@ const setTouch=v=>{document.querySelectorAll('.stick').forEach(s=>s.classList.to
 setTouch(tOn);$('touchOn').onchange=e=>setTouch(e.target.checked);
 /* first-load toolbar guide */
 const TOUR=[['bMenu','Menu','View, screen layout, flight mode, training, Settings and help.','Tap ☰'],
- ['bTk','Take off / land','Starts the motors and climbs to a hover. When flying, the same button lands the drone.','Space · controller A'],
- ['bHome','Return to home','Flies back to the takeoff point and lands. It also starts on its own when the battery gets low.','H · controller B'],
+ ['bTk','Take off / land','Starts the motors and climbs to a hover. When flying, the same button lands the drone.','Space · controller A to take off, B to land in place'],
+ ['bHome','Return to home','Flies back to the takeoff point and lands. It also starts on its own when the battery gets low.','H · controller A while flying'],
  ['bTrack','Track a subject','Locks onto the nearest moving subject (within 500 ft) and follows it with the camera. Tap again to stop.','T · controller LT or D-pad left (in search and rescue, D-pad left marks a find)'],
  ['bOrb','Orbit','Circles a point 50 ft ahead of the drone, keeping the camera on it. Tap again to stop.','O · controller D-pad right'],
  ['bTrain','Training scenarios','Flight-skill lessons and NIST-based courses, each with a briefing and debrief.','Tap the flag'],
@@ -817,6 +818,7 @@ function buildTour(){$('tourT').innerHTML=TOUR.map(([id,n,d,k])=>{const el=$(id)
 const showTour=()=>{buildTour();open('mTour')};
 /* ---------- what's new: newest first; add an entry with every update ---------- */
 const WN=[
+ {id:'2026-12-26b',d:'December 26',t:['Buildings removed. The land is now forests with open meadows between them, and the area around the pad stays open.','Searches have more false alarms to sort out: tarps, coolers, fallen logs, coyotes, deer and sun-warmed rocks.','Crash site search: a debris trail leads to the wreck. Vehicle off the road: broken parts at the road edge and tire tracks into the trees. Debris you mark counts as a clue.','Lost child now starts from a campsite.','Controller: A takes off on the ground and starts Return to home in the air. B lands in place.','Map zoom: + and \u2212 buttons beside the map, or scroll the mouse wheel over it.']},
  {id:'2026-12-26',d:'December 26',t:['Realistic landing: on Return to home or auto land over the pad, the drone centers itself and turns to face away from you. The camera looks down on the way in, the drone pauses just above the pad, then the camera tilts back up as it settles.']},
  {id:'2026-12-25c',d:'December 25',t:['What\u2019s new: this window. It opens after each update and lists what changed. Open it any time from the Menu.','Sharper thermal up close: the thermal picture gets more detailed when what is under the crosshair is near, and surfaces show their shape and edges.','Training list grouped into folding sections (Flight skills, Search and rescue, NIST-based courses), with less scrolling.']},
  {id:'2026-12-25b',d:'December 25',t:['New: Search and rescue training, 8 scenarios: Heat check (black buckets), Thermal conditions (day, dusk, night), Search pattern drill, Crash site search, and missions for a lost hiker, a lost child, a night search and a vehicle off the road.','Every SAR run is random: people, clues, decoys and the time of day change each time.','Mark a find with F, controller D-pad left, or the orange Mark button. Take a normal photo to document it. The minimap turns green where you have searched well.','SAR guidance shows in the mission panel instead of pop-ups, with short instructions and fewer interruptions.']},
@@ -1217,7 +1219,7 @@ function spotIn(A,f,n){for(let i=0;i<(n||300);i++){let x,z;if(A.t==='rect'){x=rr
   return{x:A.t==='rect'?(A.x0+A.x1)/2:A.x+3,z:A.t==='rect'?(A.z0+A.z1)/2:A.z+3}}
 function underTree(A,near){const ts=obs.filter(o=>!o.t&&o.r>2&&sarInA(A,o.x,o.z)&&(!near||Math.hypot(o.x-near.x,o.z-near.z)<near.r));if(!ts.length)return null;
   for(let i=0;i<20;i++){const o=pick(ts),a=rr(0,6.283),d=o.r*rr(.3,.6),x=o.x+Math.cos(a)*d,z=o.z+Math.sin(a)*d;if(!inBld(x,z,2)&&Math.abs(z+160)>9)return{x,z}}return null}
-function pickCenter(dmin,dmax){for(let i=0;i<400;i++){const a=rr(0,6.283),d=rr(dmin,dmax),x=Math.cos(a)*d,z=Math.sin(a)*d;if(!inBld(x,z,12)&&Math.abs(z+160)>40)return{x,z}}return{x:20,z:120}}
+function pickCenter(dmin,dmax){for(let i=0;i<600;i++){const a=rr(0,6.283),d=rr(dmin,dmax),x=Math.cos(a)*d,z=Math.sin(a)*d;if(!inBld(x,z,12)&&Math.abs(z+160)>40&&(i>400||forestD(x,z)<.35))return{x,z}}return{x:20,z:120}}
 function sarGrp(x,z,live){const g=new THREE.Group();g.position.set(x,gh(x,z),z);if(live)g.userData.live=true;zg.add(g);return g}
 function sp_(g,geo,m,x,y,z,temp){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;if(temp!=null)o.userData.temp=temp;g.add(o);return o}
 const CLOTH=[[0xe8541e,'orange jacket'],[0xc4262e,'red jacket'],[0x2f6fd6,'blue jacket'],[0xe3c51b,'yellow shirt'],[0xe0559a,'pink coat']],DULL=[[0x4b5a3c,'olive jacket'],[0x5b4a3a,'brown coat'],[0x3a3f47,'dark gray hoodie'],[0x7a7458,'tan jacket']];
@@ -1244,6 +1246,23 @@ function mkFire(x,z){const g=sarGrp(x,z,true);for(let i=0;i<7;i++){const a=i/7*6
   return{g,x,z,y:gh(x,z)+.15,size:1.1,kind:'fire',clue:true,tip:'Clue: a campfire, still hot. Someone was here recently. Search close around it, especially under the nearby trees.'}}
 function mkPack(x,z,col,what){const g=sarGrp(x,z,false);sp_(g,new THREE.BoxGeometry(.35,.18,.5),mat(col||0xd9481e),0,.09,0);g.rotation.y=rr(0,6);
   return{g,x,z,y:gh(x,z)+.1,size:.55,kind:'pack',clue:true,tip:'Clue: '+(what||'a dropped backpack')+'. The person probably went on from here. Search farther along the same line and in the nearest cover.'}}
+function mkTarp(x,z){const g=sarGrp(x,z,false),c=pick([[0xff6a00,'an orange tarp'],[0x1f6fe0,'a blue tarp'],[0xe8e8e8,'a white trash bag'],[0xd3262e,'a red cooler']]);sp_(g,new THREE.BoxGeometry(rr(.8,1.8),c[1].includes('cooler')?.4:.05,rr(.6,1.3)),mat(c[0]),0,.05,0).rotation.y=rr(0,3);
+  return{g,x,z,y:gh(x,z)+.05,size:1.4,kind:'tarp',tip:'That is '+c[1]+'. Bright color catches the eye, but there is no head, body or limbs. Zoom in and check the shape before you mark.'}}
+function mkLog(x,z){const g=sarGrp(x,z,false),l=sp_(g,new THREE.CylinderGeometry(.2,.26,rr(1.6,2.4),8),mat(0x5a4632),0,.22,0,66);l.rotation.z=Math.PI/2;g.rotation.y=rr(0,6.283);
+  return{g,x,z,y:gh(x,z)+.22,size:2,kind:'log',tip:'That is a fallen log. From above it is about the size of a person lying down, but it is one color end to end and cool in thermal. Look for a head, arms and clothing.'}}
+function mkCoyote(x,z){const d=mkDeer(x,z);d.g.scale.setScalar(.55);d.g.traverse(o=>{if(o.material)o.material=mat(0x8b8170)});return Object.assign(d,{y:gh(x,z)+.5,size:.85,kind:'coyote',tip:'That is a coyote: a small warm body low on four legs. Too small and the wrong shape for a person.'})}
+/* false positives: things that look like a person in one camera or the other */
+function addDecoys(A,avoid,n){const out=[],kinds=tod==='night'?['deer','coyote','rock','rock','log']:tod==='midday'?['tarp','log','log','deer','rock']:['tarp','log','deer','coyote','rock'];
+  for(let i=0;i<n;i++){const q=spotIn(A,(x,z)=>openSpot(x,z)&&avoid.every(a=>Math.hypot(x-a.x,z-a.z)>15)),k=kinds[i%kinds.length];
+    out.push(k==='deer'?mkDeer(q.x,q.z):k==='coyote'?mkCoyote(q.x,q.z):k==='rock'?mkRock(q.x,q.z):k==='log'?mkLog(q.x,q.z):mkTarp(q.x,q.z))}return out}
+/* debris: pieces that point the way to a crash; marking them counts as a clue */
+function mkDebris(x,z,what,col,sz){const g=sarGrp(x,z,false);sp_(g,new THREE.BoxGeometry(sz||rr(.5,1.4),.08,rr(.3,.9)),mat(col||0xe9ecef,{metalness:.2,roughness:.5}),0,.06,0,80).rotation.set(rr(-.2,.2),rr(0,3),rr(-.2,.2));
+  return{g,x,z,y:gh(x,z)+.08,size:1.2,kind:'debris',clue:true,tip:'Clue: '+what+'. Debris lies along the line of travel. Follow that line to find the main wreck, and search around it.'}}
+function debrisTrail(w,n,len,what){const a=rr(0,6.283),out=[];for(let i=0;i<n;i++){const d=12+len*(i+rr(.2,.8))/n,x=w.x+Math.cos(a)*d+rr(-4,4),z=w.z+Math.sin(a)*d+rr(-4,4);if(openSpot(x,z))out.push(mkDebris(x,z,pick(what),pick([0xe9ecef,0x2f62b8,0x55585c])))}
+  const sc=sarGrp(w.x+Math.cos(a)*(len+16),w.z+Math.sin(a)*(len+16),false),m=new THREE.Mesh(new THREE.CircleGeometry(rr(2,3.5),18),mat(0x231d18,{roughness:1}));m.rotation.x=-Math.PI/2;m.position.y=.03;m.userData.temp=74;sc.add(m);return out}
+function mkCamp(x,z){const g=sarGrp(x,z,false),tc=pick([0xe8742a,0x2f8f5b,0x3a6fd8]),t=sp_(g,new THREE.ConeGeometry(1.4,1.3,4),mat(tc),0,.65,0,70);t.rotation.y=Math.PI/4;t.scale.z=1.4;
+  sp_(g,new THREE.BoxGeometry(1.8,.06,.8),mat(0x8a6a48),3.2,.75,1,72);sp_(g,new THREE.BoxGeometry(1.8,.05,.25),mat(0x8a6a48),3.2,.45,1.55,72);sp_(g,new THREE.BoxGeometry(1.8,.05,.25),mat(0x8a6a48),3.2,.45,.45,72);
+  for(let i=0;i<7;i++){const a=i/7*6.283;sp_(g,new THREE.DodecahedronGeometry(.13,0),mat(0x6d6a66),-2.5+Math.cos(a)*.45,.08,1.5+Math.sin(a)*.45,70)}g.rotation.y=rr(0,6.283);return g}
 function mkWreck(x,z){const g=sarGrp(x,z,false),wh=mat(0xe9ecef,{metalness:.2,roughness:.5}),st=mat(0x2f62b8);g.rotation.y=rr(0,6.283);
   const f=sp_(g,new THREE.CylinderGeometry(.6,.42,6,12),wh,0,.55,0);f.rotation.set(.25,0,Math.PI/2+.08);
   sp_(g,new THREE.BoxGeometry(1.2,.12,4.2),wh,.6,.3,-2.4).rotation.y=.2;sp_(g,new THREE.BoxGeometry(1.2,.12,4.5),wh,rr(-3,-1),.1,rr(5,8)).rotation.set(.1,rr(0,3),.3);
@@ -1389,8 +1408,7 @@ SCEN.push(
  scoring:SARSCORE,
  setup(c){const k=pick(['midday','dusk','night']);setTOD(k);const C=pickCenter(90,160),A={t:'circ',x:C.x,z:C.z,r:70},T=[],Dd=[];
    const ut=Math.random()<.55?underTree(A):null,p=ut||spotIn(A,openSpot),f=Object.assign(mkFig(p.x,p.z,{pose:ut?pick(['sit','lie']):pick(POSES),camo:Math.random()<.5}),{under:!!ut});T.push(f);
-   for(let i=0;i<2;i++){const q=spotIn(A,(x,z)=>openSpot(x,z)&&Math.hypot(x-p.x,z-p.z)>15);Dd.push(mkDeer(q.x,q.z))}
-   for(let i=0;i<2+(Math.random()*2|0);i++){const q=spotIn(A,(x,z)=>openSpot(x,z)&&Math.hypot(x-p.x,z-p.z)>10);Dd.push(mkRock(q.x,q.z))}
+   addDecoys(A,[p],6+(Math.random()*2|0)).forEach(d=>Dd.push(d));
    if(Math.random()<.5){const q=spotIn({t:'circ',x:p.x,z:p.z,r:25},(x,z)=>openSpot(x,z)&&Math.hypot(x-p.x,z-p.z)>8);Dd.push(mkFire(q.x,q.z))}
    const intro={midday:'Conditions: midday heat. The ground is about as warm as a person (thermal crossover). Search with the normal camera.',dusk:'Conditions: dusk. The light is fading and the ground is cooling. Thermal starts to work; rocks still hold heat.',night:'Conditions: night. The normal camera is nearly useless. Search in thermal, and check the shape of every warm spot.'}[k];
    sarBegin(c,{tod:k,lkp:C,area:A,limit:600,T,D:Dd,intro,covGoal:65,atMsg:intro,hint:()=>tod==='night'?'Search the circle in thermal. Check shapes.':tod==='midday'?'Search the circle with the normal camera.':'Search the circle. Try both cameras.',
@@ -1411,8 +1429,8 @@ SCEN.push(
      const r=2.5*S;A={t:'rect',x0:C.x-r,x1:C.x+r,z0:C.z-r,z1:C.z+r};name='Expanding square';desc='Start on the point, then legs of 1, 1, 2, 2, 3, 3 and 4 times '+ft(S)+', turning the same way each time.'}
    else{const R=80,h0=rr(0,6.283),sp=k=>({x:C.x+Math.sin(h0+k*Math.PI/3)*R,z:C.z-Math.cos(h0+k*Math.PI/3)*R});[C,sp(0),sp(1),C,sp(2),sp(3),C,sp(4),sp(5),C].forEach(p=>W.push({x:p.x,z:p.z}));A={t:'circ',x:C.x,z:C.z,r:R};name='Sector search';desc='Three triangles through the center point, each leg '+ft(R)+' long.'}
    const T=[];for(let i=0;i<(Math.random()<.5?1:2);i++){const ut=Math.random()<.3?underTree(A):null,q=ut||spotIn(A,openSpot);T.push(Object.assign(mkFig(q.x,q.z,{pose:pick(POSES),camo:Math.random()<.35}),{under:!!ut}))}
-   const st={xte:0,xt:0,alt:0,altT:0};
-   sarBegin(c,{tod:'day',lkp:null,area:A,limit:720,T,wps:W,refName:'search area center',ref:C,intro:name+': '+desc,
+   const st={xte:0,xt:0,alt:0,altT:0},PD=addDecoys(A,T,4);
+   sarBegin(c,{tod:'day',lkp:null,area:A,limit:720,T,D:PD,wps:W,refName:'search area center',ref:C,intro:name+': '+desc,
      hint:()=>{const s=c.sar;if(s.wi>=W.length)return s.nF<T.length?'Pattern done. Land on the H.':'Pattern done. Land on the H.';return 'Fly to turn point '+(s.wi+1)+' (orange dot). 100\u2013150 ft, camera down.'},
      stat:()=>'Turn point '+Math.min(c.sar.wi+1,W.length)+' of '+W.length+' · found '+c.sar.nF,
      tick(c,dt){const s=c.sar;if(s.wi<W.length){const w=W[s.wi];if(Math.hypot(S.p.x-w.x,S.p.z-w.z)<12&&!onGround()){s.wi++;toast(s.wi<W.length?'Turn point '+s.wi+' reached. Turn toward point '+(s.wi+1):'Last turn point reached. Land on the H.')}}
@@ -1437,7 +1455,7 @@ SCEN.push(
    const s1=spotIn({t:'circ',x:w.x,z:w.z,r:16},(x,z)=>openSpot(x,z)&&Math.hypot(x-w.x,z-w.z)>8);T.push(mkFig(s1.x,s1.z,{pose:'sit'}));
    const ut=underTree({t:'circ',x:w.x,z:w.z,r:70}),s2=ut||spotIn({t:'circ',x:w.x,z:w.z,r:60},(x,z)=>openSpot(x,z)&&Math.hypot(x-w.x,z-w.z)>25);T.push(Object.assign(mkFig(s2.x,s2.z,{pose:'lie',camo:Math.random()<.5}),{under:!!ut}));
    if(Math.random()<.5){const s3=spotIn({t:'circ',x:w.x,z:w.z,r:40},(x,z)=>openSpot(x,z)&&Math.hypot(x-w.x,z-w.z)>14);T.push(mkFig(s3.x,s3.z,{pose:'lie',camo:true}))}
-   const Dd=[];if(k!=='day')for(let i=0;i<2;i++){const q=spotIn(A,openSpot);Dd.push(mkRock(q.x,q.z))}if(Math.random()<.6){const q=spotIn(A,(x,z)=>openSpot(x,z)&&Math.hypot(x-w.x,z-w.z)>40);Dd.push(mkDeer(q.x,q.z))}
+   const Dd=debrisTrail(w,7,70,['a torn wing panel','a cabin door','a seat cushion','a piece of the tail','a wheel fairing']).concat(addDecoys(A,T,5));
    const s={tod:k,lkp:L,area:A,limit:900,T,D:Dd,need:T.length>=4?T.length-1:T.length,refName:'wreck',ref:w,intro:'Crash reported: last radar position is the yellow X. Conditions: '+TODS[k].n.toLowerCase()+'. Survivors: unknown.',
      atMsg:'At the last radar position. Fly an expanding square outward from here and watch for wreckage.',
      hint:()=>!w.found?'Expanding square from the X. Find the wreck.':'Search in rings around the wreck for survivors.',
@@ -1453,33 +1471,33 @@ SCEN.push(
  setup(c){const k=pick(['day','midday','dusk']);setTOD(k);const L=pickCenter(110,190),A={t:'circ',x:L.x,z:L.z,r:180},a=rr(0,6.283),dd=rr(70,160),G={x:L.x+Math.cos(a)*dd,z:L.z+Math.sin(a)*dd};
    const ut=Math.random()<.6?underTree(A,{x:G.x,z:G.z,r:50}):null,p=ut||spotIn({t:'circ',x:G.x,z:G.z,r:30},openSpot),h=Object.assign(mkFig(p.x,p.z,{pose:pick(['sit','lie','sit','stand']),camo:Math.random()<.4}),{under:!!ut}),Dd=[];
    const pq=spotIn({t:'circ',x:(L.x+p.x)/2,z:(L.z+p.z)/2,r:12},openSpot);Dd.push(mkPack(pq.x,pq.z));
-   for(let i=0;i<2;i++){const q=spotIn(A,(x,z)=>openSpot(x,z)&&Math.hypot(x-p.x,z-p.z)>20);Dd.push(mkDeer(q.x,q.z))}for(let i=0;i<2;i++){const q=spotIn(A,openSpot);Dd.push(mkRock(q.x,q.z))}
+   addDecoys(A,[p],7).forEach(d=>Dd.push(d));
    sarBegin(c,{tod:k,lkp:L,area:A,limit:900,T:[h],D:Dd,intro:'Overdue hiker, last seen at the yellow X. Conditions: '+TODS[k].n.toLowerCase()+'.',atMsg:'At the last known position. Search outward. Any clue you find shows the direction they went.',
      hint:()=>c.sar.clues?'Search farther past the clue, in shade and trees.':'Search outward from the X. Check shade and tree edges.'})},
  tick(c,dt){sarRun(c,dt)},onShot:sarShot,skip(){sarMark()}},
 {id:'sarchild',sarS:true,title:'Mission: lost child',level:'SAR 6',mins:12,limit:9999,
- summary:'A young child wandered off near a building. Children are small and often hide. Search close in, carefully.',
- learn:'Searching for a small subject who may hide: lower and slower passes, checking beside buildings and under trees.',
- why:'Young children usually travel a short distance and often hide in small spaces or under cover when scared. They are half the size of an adult, so you need to be closer or zoomed in.',
- steps:SARSTEPS.slice(0,2).concat(['Search close to the building first, then spiral outward. Fly lower (about 60 to 100 ft) and slower than for an adult.','Check beside walls, under trees and in shadows from an angle, not only straight down.'],SARSTEPS.slice(3)),scoring:SARSCORE,
- setup(c){const k=pick(['day','dusk']);setTOD(k);const bs=obs.filter(o=>o.t==='b'&&o.x1-o.x0<20&&o.x1-o.x0>3&&Math.hypot((o.x0+o.x1)/2,(o.z0+o.z1)/2)>90),b=bs.length?pick(bs):null;
-   const L=b?{x:(b.x0+b.x1)/2,z:b.z1+18}:pickCenter(100,180),A={t:'circ',x:L.x,z:L.z,r:110};let p=null,under=false;const r=Math.random();
-   if(b&&r<.35){const side=pick([0,1,2,3]);for(let i=0;i<40&&!p;i++){const x=side<2?rr(b.x0+1,b.x1-1):side===2?b.x0-1:b.x1+1,z=side>=2?rr(b.z0+1,b.z1-1):side===0?b.z0-1:b.z1+1;if(!obs.some(o=>!o.t&&Math.hypot(o.x-x,o.z-z)<o.r+.5))p={x,z}}}
-   if(!p&&r<.8){p=underTree(A);under=!!p}if(!p)p=spotIn(A,openSpot);
-   const ch=Object.assign(mkFig(p.x,p.z,{child:true,pose:pick(['sit','sit','lie','stand'])}),{under}),Dd=[],jq=spotIn({t:'circ',x:(L.x+p.x)/2,z:(L.z+p.z)/2,r:10},openSpot);Dd.push(mkPack(jq.x,jq.z,0xe0559a,'a small pink jacket'));
-   {const q=spotIn(A,(x,z)=>openSpot(x,z)&&Math.hypot(x-p.x,z-p.z)>20);Dd.push(mkDeer(q.x,q.z))}for(let i=0;i<2;i++){const q=spotIn(A,openSpot);Dd.push(mkRock(q.x,q.z))}
-   sarBegin(c,{tod:k,lkp:L,area:A,limit:720,low:true,T:[ch],D:Dd,covGoal:60,intro:'A 5-year-old wandered away from the building at the yellow X. Conditions: '+TODS[k].n.toLowerCase()+'.',atMsg:'Start close: walls, corners and trees near the building, then spiral outward.',
+ summary:'A young child wandered away from a campsite. Children are small and often hide. Search close in, carefully.',
+ learn:'Searching for a small subject who may hide: lower and slower passes, checking under trees, beside logs and in shadows.',
+ why:'Young children usually travel a short distance and often hide under cover when scared. They are half the size of an adult, so you need to be closer or zoomed in.',
+ steps:SARSTEPS.slice(0,2).concat(['Search close to the campsite first, then spiral outward. Fly lower (about 60 to 100 ft) and slower than for an adult.','Check under trees, beside fallen logs and in shadows from an angle, not only straight down.'],SARSTEPS.slice(3)),scoring:SARSCORE,
+ setup(c){const k=pick(['day','dusk']);setTOD(k);const L=pickCenter(100,180),A={t:'circ',x:L.x,z:L.z,r:110};mkCamp(L.x,L.z);let p=null,under=false;const r=Math.random(),Dd=[];
+   if(r<.55){p=underTree(A,{x:L.x,z:L.z,r:90});under=!!p}
+   if(!p&&r<.8){const q=spotIn(A,(x,z)=>openSpot(x,z)&&Math.hypot(x-L.x,z-L.z)>25);const lg=mkLog(q.x,q.z);Dd.push(lg);p={x:q.x+.9,z:q.z+.6}}
+   if(!p)p=spotIn(A,(x,z)=>openSpot(x,z)&&Math.hypot(x-L.x,z-L.z)>25);
+   const ch=Object.assign(mkFig(p.x,p.z,{child:true,pose:pick(['sit','sit','lie','stand'])}),{under}),jq=spotIn({t:'circ',x:(L.x+p.x)/2,z:(L.z+p.z)/2,r:10},openSpot);Dd.push(mkPack(jq.x,jq.z,0xe0559a,'a small pink jacket'));
+   addDecoys(A,[p,L],5).forEach(d=>Dd.push(d));
+   sarBegin(c,{tod:k,lkp:L,area:A,limit:720,low:true,T:[ch],D:Dd,covGoal:60,refName:'campsite',intro:'A 5-year-old wandered away from the campsite at the yellow X. Conditions: '+TODS[k].n.toLowerCase()+'.',atMsg:'Start close: the trees and logs around the campsite, then spiral outward.',
      tips:['Children hide. A child may not answer or come out, so the drone may be the only way to spot them. Look into every shadow from an angle.'],
-     hint:()=>'Search close to the building first, then outward. Low and slow.'})},
+     hint:()=>'Search close to the campsite first, then outward. Low and slow.'})},
  tick(c,dt){sarRun(c,dt)},onShot:sarShot,skip(){sarMark()}},
 {id:'sarnight',sarS:true,title:'Mission: night search',level:'SAR 7',mins:15,limit:9999,
  summary:'A missing person at night. The normal camera sees almost nothing. Search in thermal and sort people from deer and warm rocks.',
  learn:'Searching at night with thermal only: flying the pattern by the map, and judging warm shapes.',
  why:'Night is when thermal shines, and when many searches happen. But every animal and sun-warmed rock glows too, so shape and size decide what you mark.',
- steps:['It is dark. Use the map to fly to the yellow X; the H, buildings and trees are hard to see.','In the camera view, turn on thermal (I). Try white-hot, then black-hot if your eyes tire.','Fly even legs across the circle at about 100 ft. Look for a warm shape the size of a person.','Check every warm spot: deer stand level on four legs; rocks have hard edges and no limbs.','Mark the person (F). No photo is needed at night.','Fly back by the map and land on the H.'],scoring:SARSCORE,
+ steps:['It is dark. Use the map to fly to the yellow X; the H and the trees are hard to see.','In the camera view, turn on thermal (I). Try white-hot, then black-hot if your eyes tire.','Fly even legs across the circle at about 100 ft. Look for a warm shape the size of a person.','Check every warm spot: deer stand level on four legs; rocks have hard edges and no limbs.','Mark the person (F). No photo is needed at night.','Fly back by the map and land on the H.'],scoring:SARSCORE,
  setup(c){setTOD('night');const L=pickCenter(110,190),A={t:'circ',x:L.x,z:L.z,r:170},a=rr(0,6.283),dd=rr(40,150),G={x:L.x+Math.cos(a)*dd,z:L.z+Math.sin(a)*dd};
    const ut=Math.random()<.4?underTree(A,{x:G.x,z:G.z,r:50}):null,p=ut||spotIn({t:'circ',x:G.x,z:G.z,r:30},openSpot),T=[Object.assign(mkFig(p.x,p.z,{pose:pick(POSES),camo:true}),{under:!!ut})],Dd=[];
-   for(let i=0;i<3;i++){const q=spotIn(A,(x,z)=>openSpot(x,z)&&Math.hypot(x-p.x,z-p.z)>20);Dd.push(mkDeer(q.x,q.z))}for(let i=0;i<2;i++){const q=spotIn(A,openSpot);Dd.push(mkRock(q.x,q.z))}
+   addDecoys(A,[p],7).forEach(d=>Dd.push(d));
    if(Math.random()<.35){const q=spotIn({t:'circ',x:p.x,z:p.z,r:25},(x,z)=>openSpot(x,z)&&Math.hypot(x-p.x,z-p.z)>8);Dd.push(mkFire(q.x,q.z))}
    sarBegin(c,{tod:'night',lkp:L,area:A,limit:900,T,D:Dd,intro:'Night search. A person is missing near the yellow X. Thermal is your main tool.',atMsg:'At the last known position. Thermal on (I), camera down, and fly even legs across the circle.',
      hint:()=>!thermal?'Camera view (C), then thermal on (I).':'Fly even legs across the circle. Check shapes.'})},
@@ -1493,7 +1511,9 @@ SCEN.push(
    let p=null;for(let i=0;i<200&&!p;i++){const x=rr(A.x0+20,A.x1-20),z=-160+side*rr(22,70);if(!inBld(x,z,4)&&!obs.some(o=>!o.t&&Math.hypot(o.x-x,o.z-z)<o.r+2.5)&&(i>120||obs.some(o=>!o.t&&Math.hypot(o.x-x,o.z-z)<o.r+9)))p={x,z}}if(!p)p={x:xc,z:-160+side*40};
    const inside=Math.random()<.55,car=mkCrashCar(p.x,p.z,inside),T=[car];
    if(!inside){const ut=Math.random()<.5?underTree({t:'circ',x:p.x,z:p.z,r:90}):null,q=ut||spotIn({t:'circ',x:p.x,z:p.z,r:80},(x,z)=>openSpot(x,z)&&Math.hypot(x-p.x,z-p.z)>25);T.push(Object.assign(mkFig(q.x,q.z,{pose:pick(['sit','lie'])}),{under:!!ut}))}
-   const Dd=[];if(Math.random()<.6){const q=spotIn(A,openSpot);Dd.push(mkDeer(q.x,q.z))}
+   const ex=p.x+rr(-12,12),ez=-160+side*6.5,Dd=[mkDebris(ex,ez,'broken pieces of a bumper and headlight at the road edge',0xb9bec4,.9),mkDebris(ex+rr(-3,3),ez+side*rr(3,6),'a hubcap off the road',0xcfd3d8,.5)];
+   {const L2=Math.hypot(p.x-ex,p.z-ez),ang=Math.atan2(p.x-ex,p.z-ez),tg=sarGrp(ex,ez,false);tg.rotation.y=ang;[-.8,.8].forEach(o=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(.35,L2).rotateX(-Math.PI/2),mat(0x3a3326,{roughness:1}));m.position.set(o,.05,L2/2);m.userData.temp=70;tg.add(m)})}
+   addDecoys(A,T.concat([{x:ex,z:ez}]),4).forEach(d=>Dd.push(d));
    sarBegin(c,{tod:k,lkp:{x:xc,z:-160},area:A,limit:720,T,D:Dd,refName:'car',ref:car,intro:'Overdue driver. The car left the road somewhere in the yellow box. Conditions: '+TODS[k].n.toLowerCase()+'.',goMsg:'Climb to 100 ft. Fly to the yellow X on the road.',
      atMsg:'On the road. Fly a creeping line: short legs across the road, moving along it. Check the trees on both sides.',
      onFind:(c,t)=>{if(t===car&&!inside)coach('The car is empty: the driver walked away. Search in rings around the car, under trees too.',true)},
@@ -1530,7 +1550,7 @@ try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude\.ai|
 /* ---------- camera look: exposure that adjusts, sun glare ---------- */
 const flareEl=$('flare'),flareI=[...flareEl.children],sunV=new THREE.Vector3();
 [[260,'radial-gradient(circle,rgba(255,250,230,.75) 0%,rgba(255,236,190,.25) 30%,rgba(255,230,180,0) 70%)'],[70,'radial-gradient(circle,rgba(170,220,255,.22),rgba(170,220,255,0) 70%)'],[40,'radial-gradient(circle,rgba(255,200,150,.25),rgba(255,200,150,0) 70%)'],[110,'radial-gradient(circle,rgba(150,255,190,.12),rgba(150,255,190,0) 70%)']].forEach(([sz,bg],k)=>Object.assign(flareI[k].style,{width:sz+'px',height:sz+'px',background:bg}));
-function camLook(dt){if(clouds)clouds.material.map.offset.x+=dt*.0006;if(grassMesh)grassMesh.visible=cam.position.y-gh(cam.position.x,cam.position.z)<9;/* grass detail only when flying low; from higher up it just flickers */
+function camLook(dt){{const lim=HI?680:470;for(const im of treeTiles){const c=im.geometry.boundingSphere.center;im.visible=Math.hypot(c.x-cam.position.x,c.z-cam.position.z)-im.geometry.boundingSphere.radius<lim}}if(clouds)clouds.material.map.offset.x+=dt*.0006;if(grassMesh)grassMesh.visible=cam.position.y-gh(cam.position.x,cam.position.z)<9;/* grass detail only when flying low; from higher up it just flickers */
   let target=1;flareEl.style.display='none';
   if(view===1&&!thermal&&tod!=='night'){target=1+.18*Math.min(1,-S.gim/90);sunV.copy(cam.position).addScaledVector(sunDir,1000).project(cam);
     if(sunV.z<1&&Math.abs(sunV.x)<1.3&&Math.abs(sunV.y)<1.3){const W=innerWidth,H=innerHeight,sx=(sunV.x+1)/2*W,sy=(1-sunV.y)/2*H,cx=W/2,cy=H/2,near=Math.max(0,1-Math.hypot(sunV.x,sunV.y)/1.3);
