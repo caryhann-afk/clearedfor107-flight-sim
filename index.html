@@ -199,12 +199,15 @@ button.x{min-width:40px;padding:0 10px}
   <div class="acts"><button class="pri" id="ackGo">Start flying</button></div>
 </div></div>
 
-<div class="modal" id="mPlan"><div class="card plan"><div class="plHead"><h2>Mission planner</h2><div class="seg" id="plTabs"><button data-t="map">Mapping area</button><button data-t="wp">Waypoints</button></div><button id="plClose">Close</button></div>
+<div class="modal" id="mPlan"><div class="card plan"><div class="plHead"><h2>Mission planner</h2><div class="seg" id="plTabs"><button data-t="map">Mapping area</button><button data-t="wp">Waypoints</button><button data-t="orb">Orbit (3D)</button></div><button id="plClose">Close</button></div>
 <div class="plBody"><div class="plMapW"><canvas id="plMap"></canvas><div class="plZ"><button id="plZin" aria-label="Zoom in">+</button><button id="plZout" aria-label="Zoom out">−</button><button id="plCtr" title="Center on the drone" aria-label="Center on the drone">◎</button></div></div><div id="plSide"></div></div>
 <div class="acts"><button id="plGo" class="pri">Fly this mission</button></div></div></div>
 <div class="modal" id="mMos"><div class="card plan"><div class="plHead"><h2>Map from your photos</h2><label style="display:flex;align-items:center;gap:6px;font-size:14px"><input type="checkbox" id="mosFp"> Show photo footprints</label><button id="mosBack">Back to planner</button><button id="mosClose">Close</button></div>
 <p class="plst" id="mosInfo"></p><div class="plMapW" style="flex:1;background:repeating-conic-gradient(#1a2331 0 25%,#141c28 0 50%) 0 0/24px 24px;border-radius:10px"><canvas id="mosCv" style="width:100%;height:100%;display:block;touch-action:none;cursor:grab"></canvas><div class="plZ"><button id="mosIn" aria-label="Zoom in">+</button><button id="mosOut" aria-label="Zoom out">−</button></div></div>
 <div class="acts"><button id="mosDl" class="pri">Download map (PNG)</button></div></div></div>
+<div class="modal" id="m3D"><div class="card plan"><div class="plHead"><h2>3D model from your photos</h2><label style="font-size:14px">Color <select id="m3Col"><option value="photo">Photo colors</option><option value="views">How many photos saw it</option></select></label><label style="font-size:14px">Point size <input type="range" id="m3Sz" min="1" max="4" step=".25" value="1.6" style="width:90px;height:auto"></label><button id="m3Back">Back to planner</button><button id="m3Close">Close</button></div>
+<p class="plst" id="m3Info"></p><div class="plMapW" style="flex:1;border-radius:10px;overflow:hidden"><canvas id="m3Cv" style="width:100%;height:100%;display:block;touch-action:none;cursor:grab"></canvas></div>
+<div class="acts"><span class="plst" style="margin-right:auto">Drag to turn · right-drag or Shift-drag to move · scroll or pinch to zoom</span><button id="m3Dl" class="pri">Download points (PLY)</button></div></div></div>
 <div class="modal" id="mWn"><div class="card"><h2>What’s new</h2><p class="lvl">Changes that are live in the sim. Each one stays here for a week after you first see it.</p><div id="wnBody"></div><div class="acts"><button id="wnGo" class="pri">Got it</button></div></div></div>
 <div class="modal" id="mTour"><div class="card tour">
   <h2>Your toolbar</h2>
@@ -351,6 +354,7 @@ const hash=(x,z)=>{const s=Math.sin(x*127.1+z*311.7)*43758.5453;return s-Math.fl
 const vn=(x,z)=>{const ix=Math.floor(x),iz=Math.floor(z),fx=x-ix,fz=z-iz,u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz),a=hash(ix,iz),b=hash(ix+1,iz),c=hash(ix,iz+1),d=hash(ix+1,iz+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v};
 const fbm=(x,z)=>vn(x,z)*.5+vn(x*2.03+5,z*2.03)*.25+vn(x*4.1,z*4.1+3)*.125;
 const gh=(x,z)=>{const d=Math.hypot(x,z),m=Math.min(1,Math.max(0,(d-170)/320));return m*m*(3-2*m)*fbm(x/200,z/200)*70+(fbm(x/45,z/45)-.44)*1.4*Math.min(1,d/70)};
+const BLD={x:-70,z:45};
 /* forests and meadows: 0 = open meadow, 1 = full forest; the training area near home stays open */
 const forestD=(x,z)=>{const d=Math.hypot(x,z),f=fbm(x/160+2.3,z/160-1.7)*.75+fbm(x/40,z/40)*.25,m=Math.min(1,Math.max(0,(f-.4)/.12));return m*m*(3-2*m)*Math.min(1,Math.max(0,(d-55)/90))};
 /* the surface the drone stands on: terrain, plus the raised NIST launch/land platform when that lane is set up */
@@ -394,7 +398,7 @@ pad.rotation.x=-Math.PI/2;pad.position.y=gh(0,0)+.004;pad.material.polygonOffset
 /* trees: pines and leafy trees with color variety */
 const obs=[];
 {const T=[],SP=10,R0=600,keep=HI?1:.55;for(let gx=-R0;gx<=R0;gx+=SP)for(let gz=-R0;gz<=R0;gz+=SP){const x=gx+(rnd()-.5)*SP*.95,z=gz+(rnd()-.5)*SP*.95,d=Math.hypot(x,z),f=forestD(x,z),r1=rnd(),r2=rnd(),r3=rnd(),r4=rnd();
-   const lone=f<.08&&r2<.01&&d>45;if((r1>Math.min(1,f*1.05)*keep&&!lone)||(x>-35&&x<40&&z>-70&&z<15)||Math.abs(z+160)<12||d<40)continue;
+   const lone=f<.08&&r2<.01&&d>45;if(Math.hypot(x-BLD.x,z-BLD.z)<32||(r1>Math.min(1,f*1.05)*keep&&!lone)||(x>-35&&x<40&&z>-70&&z<15)||Math.abs(z+160)<12||d<40)continue;
    T.push({x,z,y:gh(x,z)-.2,h:(7+r3*15)*(lone?1.15:1)*(1+.3*f),w:1+.45*f,k:r4<.42+.3*Math.sin(x/90+z/130)?0:1})}
  const pines=T.filter(o=>!o.k),leafy=T.filter(o=>o.k),m=new THREE.Matrix4(),q=new THREE.Quaternion(),p=new THREE.Vector3(),s=new THREE.Vector3(),c=new THREE.Color(),E=new THREE.Euler();
  const trunkG=new THREE.CylinderGeometry(.14,.24,1,6,1,true).translate(0,.5,0),coneG=new THREE.ConeGeometry(1,1,8,1).translate(0,.5,0);
@@ -421,7 +425,49 @@ const obs=[];
     obs.push({x:o.x,z:o.z,b:o.y,cb:cy-o.h*.4,top:cy+o.h*.4,r:r*.92,k:1})});
    B.forEach(im=>im.instanceColor.needsUpdate=true)}})}
 
-/* radio tower (an obstacle; buildings were removed) */
+/* the house: one detailed building to photograph, model in 3D and (later) inspect */
+{const B=BLD,gy=Math.max(gh(B.x-5,B.z-6),gh(B.x+5,B.z+6),gh(B.x,B.z))+.3,W=12,Dp=9,H=6.2,ov=.45,pitch=.62,ridge=Dp/2*Math.tan(pitch),g=new THREE.Group();g.position.set(B.x,gy,B.z);g.rotation.y=Math.PI/2;scene.add(g);
+ const S16=1.6,sidT=tex(256,256,(x,w,h)=>{for(let i=0;i<8;i++){const y=i*h/8,gr=x.createLinearGradient(0,y,0,y+h/8);gr.addColorStop(0,'#ece7da');gr.addColorStop(.82,'#d5cfc1');gr.addColorStop(.96,'#a7a092');gr.addColorStop(1,'#8d877b');x.fillStyle=gr;x.fillRect(0,y,w,h/8)}
+   for(let i=0;i<700;i++){x.fillStyle=`rgba(60,50,40,${Math.random()*.035})`;x.fillRect(Math.random()*w,Math.random()*h,2+Math.random()*40,1)}x.fillStyle='rgba(0,0,0,.08)';x.fillRect(w*.62,0,1,h)},[1,1]);
+ const shT=tex(256,256,(x,w,h)=>{x.fillStyle='#2b2d31';x.fillRect(0,0,w,h);const rows=10,rh=h/rows;for(let r=0;r<rows;r++){const off=(r%2)*16;for(let c=-1;c<9;c++){const v=38+Math.random()*26|0;x.fillStyle=`rgb(${v},${v+1},${v+4})`;x.fillRect(c*32+off+1,r*rh+1,30,rh-2);
+   for(let k=0;k<14;k++){x.fillStyle=`rgba(255,255,255,${Math.random()*.06})`;x.fillRect(c*32+off+Math.random()*30,r*rh+Math.random()*rh,1.5,1.5)}}x.fillStyle='rgba(0,0,0,.55)';x.fillRect(0,r*rh+rh-2,w,2)}},[1,1]);
+ const brT=tex(128,128,(x,w,h)=>{x.fillStyle='#d6d0c6';x.fillRect(0,0,w,h);for(let r=0;r<16;r++)for(let c=-1;c<5;c++){const v=Math.random()*30;x.fillStyle=`rgb(${140+v|0},${62+v*.5|0},${48+v*.4|0})`;x.fillRect(c*32+(r%2)*16+1,r*8+1,30,6)}},[1,1]);
+ const uvS=(geo,su,sv)=>{const u=geo.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*su,u.getY(i)*sv);return geo};
+ const sid=mat(0xffffff,{map:sidT,roughness:.85}),trim=mat(0xf4f2ec,{roughness:.6}),glass=mat(0x1d2a36,{roughness:.08,metalness:.65}),shut=mat(0x2f4a3a,{roughness:.7}),conc=mat(0xb9b5ad,{roughness:.95}),dark=mat(0x2a2c30,{roughness:.7}),brick=mat(0xffffff,{map:brT}),roofM=mat(0xffffff,{map:shT,roughness:.9}),gut=mat(0xe9e7e1,{roughness:.5,metalness:.2});
+ const add=(geo,m,x,y,z,t,par)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;if(t!=null)o.userData.temp=t;(par||g).add(o);return o};
+ add(new THREE.BoxGeometry(W+.2,1.2,Dp+.2),conc,0,-.4,0,76);
+ /* walls: front (+z, faces east), back, and the two gable sides, each a group so windows sit flush on them */
+ const faces=[[0,Dp/2,0,W],[Math.PI,-Dp/2,0,W],[Math.PI/2,0,W/2,Dp],[-Math.PI/2,0,-W/2,Dp]].map(([ry,z,x,w])=>{const f=new THREE.Group();f.rotation.y=ry;f.position.set(x,0,z);g.add(f);add(uvS(new THREE.PlaneGeometry(w,H),w/S16,H/S16),sid,0,H/2,0,78,f);
+   add(new THREE.BoxGeometry(w+.1,.18,.06),trim,0,3.05,.03,74,f);return f});
+ [[W/2,Dp/2],[-W/2,Dp/2],[W/2,-Dp/2],[-W/2,-Dp/2]].forEach(([x,z])=>add(new THREE.BoxGeometry(.18,H,.18),trim,x,H/2,z,74));
+ /* gable triangles */
+ [1,-1].forEach(sg=>{const sh=new THREE.Shape();sh.moveTo(-Dp/2,0);sh.lineTo(Dp/2,0);sh.lineTo(0,ridge);sh.closePath();const geo=new THREE.ShapeGeometry(sh);uvS(geo,1/S16,1/S16);const m=add(geo,sid,sg*W/2,H,0,78);m.rotation.y=sg*Math.PI/2;
+   add(new THREE.CylinderGeometry(.32,.32,.06,20),trim,sg*(W/2+.03),H+ridge*.45,0,74).rotation.z=Math.PI/2;add(new THREE.CylinderGeometry(.26,.26,.07,20),dark,sg*(W/2+.04),H+ridge*.45,0,70).rotation.z=Math.PI/2});
+ /* windows: frame, glass, muntins, sill, shutters */
+ const win=(f,u,y,w,h,sh)=>{add(new THREE.BoxGeometry(w+.2,h+.2,.08),trim,u,y,.04,74,f);add(new THREE.PlaneGeometry(w,h),glass,u,y,.085,70,f);add(new THREE.BoxGeometry(.05,h,.03),trim,u,y,.1,74,f);add(new THREE.BoxGeometry(w,.05,.03),trim,u,y,.1,74,f);
+   add(new THREE.BoxGeometry(w+.35,.07,.2),trim,u,y-h/2-.12,.1,74,f);if(sh!==false)[-1,1].forEach(k=>add(new THREE.BoxGeometry(w*.45,h+.1,.04),shut,u+k*(w/2+w*.25+.14),y,.06,76,f))};
+ const [fr,bk,rt,lf]=faces;[-3.6,3.6].forEach(u=>win(fr,u,1.55,1.15,1.4));[-3.6,0,3.6].forEach(u=>win(fr,u,4.5,1.05,1.25));[-4,0,4].forEach(u=>win(bk,u,1.55,1.05,1.3,false));[-3.6,3.6].forEach(u=>win(bk,u,4.5,1.0,1.2,false));
+ [-2,2].forEach(u=>{win(rt,u,1.55,1,1.3);win(lf,u,1.55,1,1.3)});win(rt,0,4.5,.9,1.1);win(lf,0,4.5,.9,1.1);
+ /* front door and porch */
+ add(new THREE.BoxGeometry(1.25,2.35,.1),trim,0,1.17,.05,74,fr);add(new THREE.BoxGeometry(1.0,2.15,.06),mat(0x7a1f24,{roughness:.5}),0,1.08,.11,76,fr);add(new THREE.SphereGeometry(.04,8,6),gut,.38,1.05,.16,74,fr);
+ add(new THREE.BoxGeometry(3.4,.25,2),conc,0,-.05,1.05,76,fr);add(new THREE.BoxGeometry(3.4,.18,.45),conc,0,-.3,2.25,76,fr);[-1.5,1.5].forEach(u=>add(new THREE.BoxGeometry(.18,2.75,.18),trim,u,1.45,1.9,74,fr));
+ const pr=add(new THREE.BoxGeometry(3.8,.1,2.3),roofM,0,2.95,1.05,100,fr);pr.rotation.x=.18;add(new THREE.BoxGeometry(3.6,.2,.12),trim,0,2.78,1.95,74,fr);
+ /* roof: two shingled slopes with fascia and gutters */
+ const sl=(Dp/2+ov)/Math.cos(pitch);shT.repeat.set((W+2*ov)/2,sl/2);[1,-1].forEach(sg=>{const r=add(new THREE.BoxGeometry(W+2*ov,.12,sl),roofM,0,H+ridge/2-ov*Math.tan(pitch)/2+.06,sg*(Dp/2-ov)/2+sg*ov/2*0,104);r.rotation.x=sg*pitch;r.position.z=sg*((Dp/2+ov)/2-ov/2+ov/2);r.position.z=sg*(Dp/2+ov-sl*Math.cos(pitch)/2);r.position.y=H-ov*Math.tan(pitch)+sl*Math.sin(pitch)/2+.07;
+   add(new THREE.BoxGeometry(W+2*ov,.18,.05),trim,0,H-ov*Math.tan(pitch)-.02,sg*(Dp/2+ov),74);add(new THREE.BoxGeometry(W+2*ov,.13,.14),gut,0,H-ov*Math.tan(pitch)-.08,sg*(Dp/2+ov+.08),72);
+   [W/2+ov-.2,-(W/2+ov-.2)].forEach(x=>add(new THREE.BoxGeometry(.09,H-.1,.09),gut,x,(H-ov*Math.tan(pitch))/2-.1,sg*(Dp/2+.16),72))});
+ add(new THREE.BoxGeometry(W+2*ov,.1,.24),dark,0,H+ridge+.06,0,104);
+ [1,-1].forEach(sg=>{const rk=add(new THREE.BoxGeometry(.06,.2,sl),trim,sg*(W/2+ov),0,0,74);rk.rotation.x=0;rk.visible=false});
+ /* chimney */
+ add(new THREE.BoxGeometry(1,ridge+2.2,.9),brick,W/2-2,H+ridge/2+.4,-1.4,85);add(new THREE.BoxGeometry(1.15,.12,1.05),conc,W/2-2,H+ridge+1.55,-1.4,85);
+ /* AC unit, walkway, driveway, shrubs */
+ add(new THREE.BoxGeometry(.9,.8,.9),mat(0x9fa3a7,{roughness:.5,metalness:.4}),-3.5,0,-Dp/2-.9,118);add(new THREE.CylinderGeometry(.32,.32,.03,20),dark,-3.5,.41,-Dp/2-.9,130);
+ {const pv=mat(0x8f8c86,{roughness:.97});add(new THREE.BoxGeometry(1.3,.5,5),pv,0,-.5,Dp/2+4.7,80);add(new THREE.BoxGeometry(4,.5,14),pv,W/2+3,-.5,Dp/2-1,82)}
+ const shrub=mat(0x3d5f2e,{roughness:1});[-5,-3.6,-2.2,2.2,3.6,5].forEach(u=>{const s=add(new THREE.SphereGeometry(.55,10,8),shrub,u,.15,Dp/2+.7,66);s.scale.set(1.2,.85,1)});
+ g.traverse(o=>{if(o.isMesh)o.userData.house=true});
+ obs.push({t:'b',x0:B.x-Dp/2-ov-.2,x1:B.x+Dp/2+ov+.2,z0:B.z-W/2-ov-.2,z1:B.z+W/2+ov+.2,b:gy-1.5,top:gy+H+ridge+.3},{t:'b',x0:B.x-1.9,x1:B.x-.9,z0:B.z+W/2-2.5,z1:B.z+W/2-1.5,b:gy,top:gy+H+ridge+1.7})}
+
+/* radio tower (an obstacle) */
 { const ty=gh(140,60),tw=new THREE.Mesh(new THREE.CylinderGeometry(.5,1.4,100,4),mat(0xb8bcc2,{metalness:.6,roughness:.4}));tw.position.set(140,ty+50,60);tw.castShadow=true;scene.add(tw);
  const bc=new THREE.Mesh(new THREE.SphereGeometry(.6,8,8),new THREE.MeshBasicMaterial({color:0xff2a2a}));bc.position.set(140,ty+100.5,60);scene.add(bc);
  obs.push({t:'b',x0:138.8,x1:141.2,z0:58.8,z1:61.2,b:ty,top:ty+101})}
@@ -835,14 +881,16 @@ const showTour=()=>{buildTour();open('mTour')};
 /* ---------- mission planner (free flight): mapping grid inside a boundary, or a waypoint mission ---------- */
 /* camera model for planning: a Mavic 3 Enterprise-class 4/3 camera (17.3 x 13 mm sensor, 12.3 mm lens, 5280 px wide) */
 const CAMP={hf:2*Math.atan(17.3/2/12.29),vf:2*Math.atan(13/2/12.29),sw:17.3,fl:12.29,px:5280};
-let PL=store.get('plan',null)||{tab:'map',poly:[],agl:200,fo:75,so:65,ang:null,spd:15,wps:[],wspd:15,sel:-1},plV={x:0,z:-40,k:1.1},plBase=null,plDown=null,plMoved=false,plLast=null,lastMap=store.get('lastMap',null);
+let PL=store.get('plan',null)||{tab:'map',poly:[],agl:200,fo:75,so:65,ang:null,spd:15,wps:[],wspd:15,sel:-1};PL.orb=PL.orb||{c:{x:BLD.x,z:BLD.z},r:70,agl:50,rings:2,step:30,n:24,aim:12,spd:8};let plV={x:0,z:-40,k:1.1},plBase=null,plDown=null,plMoved=false,plLast=null,lastMap=store.get('lastMap',null);
 const plSave=()=>store.set('plan',PL);
+/* orbit: rings around a center, nose and camera on the aim point, a photo every few degrees (for 3D models) */
+function orbPts(){const O=PL.orb,c=O.c,out=[];if(!c)return out;for(let k=0;k<O.rings;k++)for(let j=0;j<O.n;j++){const a=j/O.n*Math.PI*2,r=O.r/FT;out.push({x:c.x+Math.sin(a)*r,z:c.z-Math.cos(a)*r,agl:O.agl+k*O.step})}return out}
 function plBaseImg(){if(plBase)return plBase;const R0=700,N=700,cv=document.createElement('canvas');cv.width=cv.height=N;const g=cv.getContext('2d'),id=g.createImageData(N,N),m=2*R0/N;
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=-R0+(i+.5)*m,z=-R0+(j+.5)*m,f=forestD(x,z),n=fbm(x/40,z/40),hi=Math.min(1,Math.max(0,gh(x,z)/50)),o=(j*N+i)*4;
     id.data[o]=(118+40*n+30*hi)*(1-f)+38*f;id.data[o+1]=(150+35*n)*(1-f)+70*f;id.data[o+2]=(78+20*n)*(1-f)+40*f;id.data[o+3]=255}
   g.putImageData(id,0,0);const P=(x,z)=>[(x+R0)/m,(z+R0)/m];
   g.fillStyle='rgba(20,48,24,.55)';obs.forEach(o=>{if(o.t)return;const [a,b]=P(o.x,o.z);g.beginPath();g.arc(a,b,Math.max(.8,o.r/m),0,7);g.fill()});
-  g.fillStyle='#55585e';{const [,y]=P(0,-160);g.fillRect(0,y-2.5,N,5)}g.fillStyle='#ff4040';{const [a,b]=P(140,60);g.fillRect(a-2,b-2,4,4)}
+  g.fillStyle='#9aa0a8';obs.forEach(o=>{if(o.t!=='b')return;const [a,b]=P(o.x0,o.z0);g.fillRect(a,b,Math.max(2,(o.x1-o.x0)/m),Math.max(2,(o.z1-o.z0)/m))});g.fillStyle='#55585e';{const [,y]=P(0,-160);g.fillRect(0,y-2.5,N,5)}g.fillStyle='#ff4040';{const [a,b]=P(140,60);g.fillRect(a-2,b-2,4,4)}
   plBase={cv,R0,m};return plBase}
 const plCv=()=>$('plMap'),plCtx=()=>$('plMap').getContext('2d');
 const plW2S=(x,z)=>{const c=plCv();return[c.width/2+(x-plV.x)*plV.k,c.height/2+(z-plV.z)*plV.k]},plS2W=(a,b)=>{const c=plCv();return[plV.x+(a-c.width/2)/plV.k,plV.z+(b-c.height/2)/plV.k]};
@@ -855,8 +903,8 @@ function plGrid(){const P=PL.poly;if(P.length<3)return[];const c=plCalc(),ang=PL
   for(let z=z0+c.spc/2;z<z1;z+=c.spc){const xs=[];for(let i=0;i<Q.length;i++){const a=Q[i],b=Q[(i+1)%Q.length];if((a.z<=z&&b.z>z)||(b.z<=z&&a.z>z))xs.push(a.x+(z-a.z)/(b.z-a.z)*(b.x-a.x))}
     if(xs.length<2)continue;let xa=Math.min(...xs),xb=Math.max(...xs);if(k%2){const t=xa;xa=xb;xb=t}out.push(rot({x:xa,z},Math.cos(ang),Math.sin(ang)),rot({x:xb,z},Math.cos(ang),Math.sin(ang)));k++}
   return out}
-function plStats(){const t=PL.tab==='map';let pts,d=0;if(t){pts=plGrid()}else pts=PL.wps;let prev={x:0,z:0};pts.forEach(p=>{d+=Math.hypot(p.x-prev.x,p.z-prev.z);prev=p});d+=Math.hypot(prev.x,prev.z);
-  const spd=(t?PL.spd:PL.wspd)/MPH,time=d/spd+(t?0:PL.wps.filter(w=>w.act==='hover').length*5)+30,bat=time/(25*60)*100*1.15;return{pts,d,time,bat}}
+function plStats(){const t=PL.tab==='map',ob=PL.tab==='orb';let pts,d=0;if(t){pts=plGrid()}else if(ob)pts=orbPts();else pts=PL.wps;let prev={x:0,z:0};pts.forEach(p=>{d+=Math.hypot(p.x-prev.x,p.z-prev.z);prev=p});d+=Math.hypot(prev.x,prev.z);
+  const spd=(t?PL.spd:ob?PL.orb.spd:PL.wspd)/MPH,time=d/spd+(t?0:PL.wps.filter(w=>w.act==='hover').length*5)+30,bat=time/(25*60)*100*1.15;return{pts,d,time,bat}}
 function plDraw(){const cv=plCv(),r=cv.getBoundingClientRect();if(!r.width)return;const dpr=Math.min(2,devicePixelRatio||1);if(cv.width!==Math.round(r.width*dpr)){cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr)}
   const g=plCtx(),B=plBaseImg();g.fillStyle='#1d2a20';g.fillRect(0,0,cv.width,cv.height);const [ox,oy]=plW2S(-B.R0,-B.R0);g.imageSmoothingEnabled=true;g.drawImage(B.cv,ox,oy,2*B.R0*plV.k,2*B.R0*plV.k);
   /* last mapping flight: photo footprints; darker where they overlap more */
@@ -865,6 +913,8 @@ function plDraw(){const cv=plCv(),r=cv.getBoundingClientRect();if(!r.width)retur
   if(PL.tab==='map'){const P=PL.poly;if(P.length){g.beginPath();P.forEach((p,i)=>{const [a,b]=plW2S(p.x,p.z);i?g.lineTo(a,b):g.moveTo(a,b)});if(P.length>2)g.closePath();g.fillStyle='rgba(255,210,58,.14)';if(P.length>2)g.fill();g.strokeStyle='#ffd23a';g.lineWidth=lw*1.3;g.stroke();
       P.forEach(p=>{const [a,b]=plW2S(p.x,p.z);g.fillStyle='#ffd23a';g.beginPath();g.arc(a,b,5*dpr,0,7);g.fill()})}
     if(st.pts.length){g.strokeStyle='#4fd1ff';g.lineWidth=lw;g.beginPath();st.pts.forEach((p,i)=>{const [a,b]=plW2S(p.x,p.z);i?g.lineTo(a,b):g.moveTo(a,b)});g.stroke();const [a,b]=plW2S(st.pts[0].x,st.pts[0].z);g.fillStyle='#4fd1ff';g.beginPath();g.arc(a,b,5*dpr,0,7);g.fill()}}
+  else if(PL.tab==='orb'){const O=PL.orb;if(O.c){const [a,b]=plW2S(O.c.x,O.c.z);g.strokeStyle='#4fd1ff';g.lineWidth=lw;g.beginPath();g.arc(a,b,O.r/FT*plV.k,0,7);g.stroke();
+      orbPts().slice(0,O.n).forEach(p=>{const [X,Y]=plW2S(p.x,p.z);g.fillStyle='#4fd1ff';g.beginPath();g.arc(X,Y,2.2*dpr,0,7);g.fill()});g.fillStyle='#ffd23a';g.beginPath();g.arc(a,b,6*dpr,0,7);g.fill()}}
   else{const W=PL.wps;if(W.length){g.strokeStyle='#4fd1ff';g.lineWidth=lw;g.setLineDash([6*dpr,4*dpr]);g.beginPath();const [h0,h1]=plW2S(0,0);g.moveTo(h0,h1);W.forEach(p=>{const [a,b]=plW2S(p.x,p.z);g.lineTo(a,b)});g.stroke();g.setLineDash([]);
       W.forEach((p,i)=>{const [a,b]=plW2S(p.x,p.z);g.fillStyle=i===PL.sel?'#ffd23a':'#4fd1ff';g.beginPath();g.arc(a,b,9*dpr,0,7);g.fill();g.fillStyle='#0b1220';g.font='bold '+(11*dpr)+'px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(String(i+1),a,b+.5)})}}
   {const [a,b]=plW2S(0,0);g.fillStyle='#fff';g.beginPath();g.arc(a,b,7*dpr,0,7);g.fill();g.fillStyle='#111';g.font='bold '+(10*dpr)+'px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('H',a,b+.5)}
@@ -880,6 +930,9 @@ function plPanel(){const t=PL.tab==='map',c=plCalc(),st=plStats(),el=$('plSide')
      <div class="row"><span>Line direction</span><input type="range" id="plAng" min="0" max="175" step="5" value="${PL.ang==null?Math.round(((plAutoAng()/D)%180+180)%180/5)*5:PL.ang}"><b>${PL.ang==null?'auto':PL.ang+'\u00b0'}</b></div>
      <p class="plst">Detail (GSD): <b>${(c.gsd/2.54).toFixed(2)} in/px</b> · photo every <b>${Math.round(c.intv*FT)} ft</b> · lines <b>${Math.round(c.spc*FT)} ft</b> apart<br>${PL.poly.length<3?'Place at least 3 corners.':`<b>${st.pts.length/2}</b> lines · about <b>${Math.round(st.pts.reduce((a,p,i)=>i%2?a+Math.hypot(p.x-st.pts[i-1].x,p.z-st.pts[i-1].z)/(c.intv||1)+1:a,0))}</b> photos · <b>${mmss(st.time)}</b> · about <b>${Math.round(st.bat)}%</b> battery`}</p>
      <div class="acts" style="justify-content:flex-start"><button id="plUndo">Undo corner</button><button id="plClr">Clear</button>${PL.ang!=null?'<button id="plAuto">Auto direction</button>':''}</div>`}
+  else if(PL.tab==='orb'){const O=PL.orb;el.innerHTML=`<p class="lvl">Tap the map to set the center (tap the house to circle it). The drone circles it with the nose and camera on the center and takes photos for a 3D model, then returns home.</p>
+     ${row('poR','Radius',30,250,5,O.r,' ft')}${row('poH','Height AGL',20,300,5,O.agl,' ft')}${row('poK','Rings',1,3,1,O.rings,'')}${row('poS','Ring spacing',10,80,5,O.step,' ft')}${row('poN','Photos per ring',12,60,2,O.n,'')}${row('poA','Aim height',0,60,2,O.aim,' ft')}${row('poV','Speed',3,20,1,O.spd,' mph')}
+     <p class="plst">${O.c?`<b>${O.rings*O.n}</b> photos · photo every <b>${Math.round(360/O.n)}\u00b0</b> · <b>${mmss(st.time)}</b> · about <b>${Math.round(st.bat)}%</b> battery`:'Tap the map to set the center.'}</p>`}
   else{const w=PL.wps[PL.sel];
     el.innerHTML=`<p class="lvl">Tap the map to add waypoints in order. Tap a waypoint to change it. The drone flies them in order, then returns home.</p>${row('plWs','Speed',5,30,1,PL.wspd,' mph')}
      <div class="row"><span>After the last waypoint</span><select id="plWe"><option value="rth"${(PL.wend||'rth')==='rth'?' selected':''}>Return to home and land</option><option value="hover"${PL.wend==='hover'?' selected':''}>Hover at the last waypoint</option><option value="land"${PL.wend==='land'?' selected':''}>Land at the last waypoint</option></select></div>
@@ -889,15 +942,15 @@ function plPanel(){const t=PL.tab==='map',c=plCalc(),st=plStats(),el=$('plSide')
       <div class="acts" style="justify-content:flex-start"><button id="plWdel">Delete waypoint</button></div>`:''}
      <p class="plst">${PL.wps.length?`<b>${PL.wps.length}</b> waypoints · <b>${Math.round(st.d*FT)} ft</b> · <b>${mmss(st.time)}</b> · about <b>${Math.round(st.bat)}%</b> battery`:'No waypoints yet.'}</p>
      <div class="acts" style="justify-content:flex-start"><button id="plUndo">Undo waypoint</button><button id="plClr">Clear</button></div>`}
-  el.innerHTML+=(warnT.length?'<p class="plw">'+warnT.join('<br>')+'</p>':'')+(t&&lastMap?`<p class="lvl">Last mapping flight: ${lastMap.shots.length} photos. Their footprints are shown in yellow; gaps mean missed ground.</p><div class="acts" style="justify-content:flex-start"><button id="plView" class="pri">View the map from these photos</button></div>`:'');
+  el.innerHTML+=(t||PL.tab==='orb'?`<p class="lvl" style="margin-top:14px"><b>3D photo set:</b> ${CAP3.length} photos from your mapping and orbit flights. Angled orbit photos build walls; straight-down mapping photos build roofs and ground.</p><div class="acts" style="justify-content:flex-start"><button id="pl3d" class="pri"${CAP3.length<2?' disabled':''}>Build 3D model</button><button id="pl3c"${CAP3.length?'':' disabled'}>Clear photo set</button></div>`:'')+(warnT.length?'<p class="plw">'+warnT.join('<br>')+'</p>':'')+(t&&lastMap?`<p class="lvl">Last mapping flight: ${lastMap.shots.length} photos. Their footprints are shown in yellow; gaps mean missed ground.</p><div class="acts" style="justify-content:flex-start"><button id="plView" class="pri">View the map from these photos</button></div>`:'');
   const on=(id,f)=>{const e=$(id);if(e)e.oninput=e.onchange=ev=>{f(ev.target.value);plSave();plPanel();plDraw()}};
-  on('plH',v=>PL.agl=+v);on('plFo',v=>PL.fo=+v);on('plSo',v=>PL.so=+v);on('plSp',v=>PL.spd=+v);on('plAng',v=>PL.ang=+v);on('plWs',v=>PL.wspd=+v);on('plWe',v=>PL.wend=v);
+  on('plH',v=>PL.agl=+v);on('plFo',v=>PL.fo=+v);on('plSo',v=>PL.so=+v);on('plSp',v=>PL.spd=+v);on('plAng',v=>PL.ang=+v);on('plWs',v=>PL.wspd=+v);on('poR',v=>PL.orb.r=+v);on('poH',v=>PL.orb.agl=+v);on('poK',v=>PL.orb.rings=+v);on('poS',v=>PL.orb.step=+v);on('poN',v=>PL.orb.n=+v);on('poA',v=>PL.orb.aim=+v);on('poV',v=>PL.orb.spd=+v);on('plWe',v=>PL.wend=v);
   on('plWh',v=>w0().agl=+v);on('plWg',v=>w0().gim=+v);on('plWa',v=>w0().act=v);on('plWy',v=>w0().yaw=v==='next'?null:+v);
   const click=(id,f)=>{const e=$(id);if(e)e.onclick=()=>{f();plSave();plPanel();plDraw()}};
   click('plUndo',()=>{if(t)PL.poly.pop();else{PL.wps.pop();PL.sel=PL.wps.length-1}});click('plClr',()=>{if(t){PL.poly=[];lastMap=null;store.set('lastMap',null)}else{PL.wps=[];PL.sel=-1}});click('plAuto',()=>PL.ang=null);
-  {const e=$('plView');if(e)e.onclick=()=>{closeAll();showMosaic()}}
+  {const e=$('plView');if(e)e.onclick=()=>{closeAll();showMosaic()}}{const e=$('pl3d');if(e)e.onclick=()=>{closeAll();show3D()}}click('pl3c',()=>{CAP3=[];cap3Save()});
   click('plWdel',()=>{PL.wps.splice(PL.sel,1);PL.sel=Math.min(PL.sel,PL.wps.length-1)});
-  $('plGo').disabled=t?PL.poly.length<3:!PL.wps.length}
+  $('plGo').disabled=t?PL.poly.length<3:PL.tab==='orb'?!PL.orb.c:!PL.wps.length}
 const w0=()=>PL.wps[PL.sel];
 function showPlan(){if(cur&&!cur.done){toast('The mission planner is for free flight. End the scenario first.','warn');return}open('mPlan');plV.x=S.p.x;plV.z=S.p.z;
   requestAnimationFrame(()=>{plPanel();plDraw()})}
@@ -905,35 +958,37 @@ function showPlan(){if(cur&&!cur.done){toast('The mission planner is for free fl
   cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);plDown={x:e.clientX,y:e.clientY,vx:plV.x,vz:plV.z};plMoved=false});
   cv.addEventListener('pointermove',e=>{if(!plDown)return;const dx=e.clientX-plDown.x,dy=e.clientY-plDown.y;if(Math.hypot(dx,dy)>6)plMoved=true;if(plMoved){const dpr=cv.width/cv.getBoundingClientRect().width;plV.x=plDown.vx-dx*dpr/plV.k;plV.z=plDown.vz-dy*dpr/plV.k;plDraw()}});
   cv.addEventListener('pointerup',e=>{if(!plDown)return;const was=plMoved;plDown=null;if(was)return;const r=cv.getBoundingClientRect(),dpr=cv.width/r.width,[x,z]=plS2W((e.clientX-r.left)*dpr,(e.clientY-r.top)*dpr);
-    if(PL.tab==='map'){PL.poly.push({x,z})}else{const hit=PL.wps.findIndex(w=>Math.hypot(w.x-x,w.z-z)*plV.k<12*dpr);if(hit>=0)PL.sel=hit;else{const pv=PL.wps[PL.wps.length-1];PL.wps.push({x,z,agl:pv?pv.agl:120,gim:pv?pv.gim:-30,act:'photo',yaw:null});PL.sel=PL.wps.length-1}}plSave();plPanel();plDraw()});
+    if(PL.tab==='map'){PL.poly.push({x,z})}else if(PL.tab==='orb'){PL.orb.c=Math.hypot(x-BLD.x,z-BLD.z)<12?{x:BLD.x,z:BLD.z}:{x,z}}else{const hit=PL.wps.findIndex(w=>Math.hypot(w.x-x,w.z-z)*plV.k<12*dpr);if(hit>=0)PL.sel=hit;else{const pv=PL.wps[PL.wps.length-1];PL.wps.push({x,z,agl:pv?pv.agl:120,gim:pv?pv.gim:-30,act:'photo',yaw:null});PL.sel=PL.wps.length-1}}plSave();plPanel();plDraw()});
   cv.addEventListener('wheel',e=>{e.preventDefault();plV.k=Math.max(.15,Math.min(8,plV.k*(e.deltaY<0?1.2:1/1.2)));plDraw()},{passive:false})}
 $('plZin').onclick=()=>{plV.k=Math.min(8,plV.k*1.4);plDraw()};$('plZout').onclick=()=>{plV.k=Math.max(.15,plV.k/1.4);plDraw()};$('plCtr').onclick=()=>{plV.x=S.p.x;plV.z=S.p.z;plDraw()};
 document.querySelectorAll('#plTabs button').forEach(b=>b.onclick=()=>{PL.tab=b.dataset.t;plSave();plPanel();plDraw()});
 $('mPlanB').onclick=showPlan;$('plClose').onclick=closeAll;addEventListener('resize',()=>{if($('mPlan').classList.contains('on'))plDraw()});
-function startMission(){const t=PL.tab==='map',c=plCalc();let pts;
-  if(t){pts=plGrid().map(p=>({x:p.x,z:p.z,agl:c.h,gim:-90,act:'pass',yaw:null}));if(!pts.length)return}else pts=PL.wps.map(w=>Object.assign({},w,{agl:w.agl/FT}));
+function startMission(){const t=PL.tab==='map',ob=PL.tab==='orb',c=plCalc();let pts;
+  if(t){pts=plGrid().map(p=>({x:p.x,z:p.z,agl:c.h,gim:-90,act:'pass',yaw:null}));if(!pts.length)return}else if(ob){const O=PL.orb;if(!O.c)return;const aim={x:O.c.x,z:O.c.z,y:gh(O.c.x,O.c.z)+O.aim/FT};pts=orbPts().map(p=>({x:p.x,z:p.z,agl:p.agl/FT,gim:-25,act:'cap',through:true,aim}))}else pts=PL.wps.map(w=>Object.assign({},w,{agl:w.agl/FT}));
   if(S.crash){toast('Reset first (R)','warn');return}if(S.bat<30){toast('Battery too low for a mission','warn');return}if(!autoOK())return;
-  S.ms={kind:t?'map':'wp',poly:t?PL.poly.map(p=>({x:p.x,z:p.z})):null,end:PL.wend||'rth',pts,i:0,spd:(t?PL.spd:PL.wspd)/MPH,intv:c.intv,acc:0,shots:[],up:false,t:0};
+  S.ms={kind:t?'map':ob?'orb':'wp',cap3:[],poly:t?PL.poly.map(p=>({x:p.x,z:p.z})):null,end:PL.wend||'rth',pts,i:0,spd:(t?PL.spd:ob?PL.orb.spd:PL.wspd)/MPH,intv:c.intv,acc:0,shots:[],up:false,t:0};
   if(!S.armed&&needPilot()){withPilot(startMission,'Fly the mission');return}
   if(!S.armed){S.armed=true;S.hYaw=S.yaw;S.low=false;S.smart=false}S.auto='mission';S.track=null;closeAll();if(view!==1&&t)setView(1);
-  toast(t?'Mapping mission started: '+pts.length/2+' lines':'Waypoint mission started: '+pts.length+' waypoints')}
+  toast(t?'Mapping mission started: '+pts.length/2+' lines':ob?'Orbit mission started: '+pts.length+' photos':'Waypoint mission started: '+pts.length+' waypoints')}
 $('plGo').onclick=startMission;
-function missionStop(why){if(!S.ms)return;if(S.ms.kind==='map'&&S.ms.shots.length){lastMap={shots:S.ms.shots.map(o=>({x:+o.x.toFixed(2),z:+o.z.toFixed(2),h:+o.h.toFixed(2),yaw:+o.yaw.toFixed(3)})),poly:S.ms.poly};store.set('lastMap',lastMap)}if(why)toast(why);S.ms.done=true}
+function missionStop(why){if(!S.ms)return;if(S.ms.cap3&&S.ms.cap3.length&&!S.ms.done){CAP3=CAP3.concat(S.ms.cap3);cap3Save()}if(S.ms.kind==='map'&&S.ms.shots.length){lastMap={shots:S.ms.shots.map(o=>({x:+o.x.toFixed(2),z:+o.z.toFixed(2),h:+o.h.toFixed(2),yaw:+o.yaw.toFixed(3)})),poly:S.ms.poly};store.set('lastMap',lastMap)}if(why)toast(why);S.ms.done=true}
 function missionMap(P,k){const M=S.ms;if(!M||M.done)return;mx.strokeStyle='rgba(79,209,255,.9)';mx.lineWidth=1.5;mx.beginPath();const [a0,b0]=P(S.p.x,S.p.z);mx.moveTo(a0,b0);M.pts.slice(M.i).forEach(p=>{const [a,b]=P(p.x,p.z);mx.lineTo(a,b)});mx.stroke();
   M.pts.forEach((p,i)=>{if(i<M.i)return;const [a,b]=P(p.x,p.z);mx.fillStyle=i===M.i?'#ffd23a':'#4fd1ff';mx.beginPath();mx.arc(a,b,2.6,0,7);mx.fill()})}
 /* flight: called from the physics step while S.auto==='mission'; returns the target velocities */
 function missionStep(dt,fl){const M=S.ms,o={x:0,z:0,y:0};if(!M||M.done){S.auto='rth';return o}const w=M.pts[M.i];
   if(!w){if(M.kind==='wp'&&M.end==='hover'){missionStop('Mission complete. Hovering at the last waypoint');S.auto='';return o}if(M.kind==='wp'&&M.end==='land'){missionStop('Mission complete. Landing at the last waypoint');S.auto='land';S.lp=null;return o}
-    missionStop(M.kind==='map'?'Mapping done: '+M.shots.length+' photos. Returning home. Open the Mission planner to view the map':'Mission complete. Returning home');S.auto='rth';return o}
+    missionStop(M.kind==='map'?'Mapping done: '+M.shots.length+' photos. Returning home. Open the Mission planner to view the map':M.kind==='orb'?'Orbit done: '+M.cap3.length+' photos. Returning home. Open the Mission planner to build the 3D model':'Mission complete. Returning home');S.auto='rth';return o}
   const dx=w.x-S.p.x,dz=w.z-S.p.z,d=Math.hypot(dx,dz),gy=Math.max(gh(S.p.x,S.p.z),gh(S.p.x+dx*Math.min(1,8/(d||1)),S.p.z+dz*Math.min(1,8/(d||1)))),ty=gy+w.agl,ey=ty-S.p.y;
   o.y=Math.max(-3,Math.min(4,ey*1.2));
   if(!M.up){if(S.p.y-fl<Math.min(w.agl*.6,8)){S.gim+=Math.max(-40*dt,Math.min(40*dt,w.gim-S.gim));return o}M.up=true}
-  const sp=Math.min(M.spd,d*.7+.4);if(d>.2){o.x=dx/d*sp;o.z=dz/d*sp}
+  const sp=w.through?M.spd:Math.min(M.spd,d*.7+.4);if(d>.2){o.x=dx/d*sp;o.z=dz/d*sp}
   const line=M.kind==='map'&&M.i%2===1;
-  if(M.kind==='map'){const pv=M.pts[M.i-1]||{x:S.p.x,z:S.p.z};const ly=line?Math.atan2(-(w.x-pv.x),-(w.z-pv.z)):Math.atan2(-dx,-dz);turnTo(ly,70*D,dt)}else if(w.yaw!=null)turnTo(-w.yaw*D,70*D,dt);else if(d>2)turnTo(Math.atan2(-dx,-dz),90*D,dt);
-  S.gim+=Math.max(-40*dt,Math.min(40*dt,w.gim-S.gim));
-  if(line&&Math.abs(ey)<3){M.acc+=Math.hypot(S.v.x,S.v.z)*dt;if(M.acc>=M.intv||!M.shots.length&&d>1){M.acc=0;M.shots.push({x:S.p.x,z:S.p.z,h:S.p.y-gh(S.p.x,S.p.z),yaw:S.yaw});const f=$('flash');f.style.transition='none';f.style.opacity=.25;requestAnimationFrame(()=>{f.style.transition='opacity .2s';f.style.opacity=0})}}
-  if(d<1.5&&Math.abs(ey)<2){if(w.act==='hover'){o.x=o.z=0;M.t+=dt;if(M.t<5)return o}if((w.act==='photo'||w.act==='hover')&&!w.shot){w.shot=1;if(!photoMode)$('pv').click();shoot()}M.t=0;M.i++;if(M.kind==='wp'&&M.i<M.pts.length)toast('Waypoint '+M.i+' done')}
+  const cp3=camPos(),pose=()=>({x:+cp3.x.toFixed(2),y:+cp3.y.toFixed(2),z:+cp3.z.toFixed(2),yaw:+S.yaw.toFixed(3),pit:+S.gim.toFixed(1)});
+  if(w.aim){const ax=w.aim.x-S.p.x,az=w.aim.z-S.p.z,hd=Math.hypot(ax,az);turnTo(Math.atan2(-ax,-az),90*D,dt);const gt=Math.max(-90,Math.min(0,Math.atan2(w.aim.y-cp3.y,Math.max(hd,.5))/D));S.gim+=Math.max(-50*dt,Math.min(50*dt,gt-S.gim))}
+  else if(M.kind==='map'){const pv=M.pts[M.i-1]||{x:S.p.x,z:S.p.z};const ly=line?Math.atan2(-(w.x-pv.x),-(w.z-pv.z)):Math.atan2(-dx,-dz);turnTo(ly,70*D,dt)}else if(w.yaw!=null)turnTo(-w.yaw*D,70*D,dt);else if(d>2)turnTo(Math.atan2(-dx,-dz),90*D,dt);
+  if(!w.aim)S.gim+=Math.max(-40*dt,Math.min(40*dt,w.gim-S.gim));
+  if(line&&Math.abs(ey)<3){M.acc+=Math.hypot(S.v.x,S.v.z)*dt;if(M.acc>=M.intv||!M.shots.length&&d>1){M.acc=0;M.shots.push({x:S.p.x,z:S.p.z,h:S.p.y-gh(S.p.x,S.p.z),yaw:S.yaw});M.cap3.push(pose());const f=$('flash');f.style.transition='none';f.style.opacity=.25;requestAnimationFrame(()=>{f.style.transition='opacity .2s';f.style.opacity=0})}}
+  if(d<(w.through?3:1.5)&&Math.abs(ey)<(w.through?4:2)){if(w.act==='cap'){M.cap3.push(pose());const f=$('flash');f.style.transition='none';f.style.opacity=.25;requestAnimationFrame(()=>{f.style.transition='opacity .2s';f.style.opacity=0})}if(w.act==='hover'){o.x=o.z=0;M.t+=dt;if(M.t<5)return o}if((w.act==='photo'||w.act==='hover')&&!w.shot){w.shot=1;if(!photoMode)$('pv').click();shoot()}M.t=0;M.i++;if(M.kind==='orb'&&M.i%PL.orb.n===0&&M.i<M.pts.length)toast('Ring '+(M.i/PL.orb.n)+' done. Climbing to the next ring');if(M.kind==='wp'&&M.i<M.pts.length)toast('Waypoint '+M.i+' done')}
   return o}
 
 
@@ -976,8 +1031,59 @@ $('mosIn').onclick=()=>{mosV.k=Math.min(12,mosV.k*1.4);mosDraw()};$('mosOut').on
 $('mosBack').onclick=()=>{closeAll();showPlan()};$('mosClose').onclick=closeAll;addEventListener('resize',()=>{if($('mMos').classList.contains('on'))mosDraw()});
 $('mosDl').onclick=()=>{if(!MOS)return;MOS.cv.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='mapping-flight-map.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)},'image/png')};
 
+
+/* ---------- 3D model from photos ---------- */
+/* every mapping or orbit photo is kept as a camera pose; the model is made by drawing the sim from each pose (color and depth),
+   turning each pixel into a 3D point, and keeping only points that 2 or more photos saw, like photogrammetry */
+let CAP3=store.get('cap3d',[]);const cap3Save=()=>store.set('cap3d',CAP3.slice(-600));
+function build3D(shots,onProg,done){const RW=128,RH=96,pc=new THREE.PerspectiveCamera(CAMP.vf/D,4/3,.5,320);pc.rotation.order='YXZ';const tc=new THREE.WebGLRenderTarget(RW,RH),td=new THREE.WebGLRenderTarget(RW,RH);tc.texture.encoding=THREE.sRGBEncoding;
+  const dm=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking}),cb=new Uint8Array(RW*RH*4),db=new Uint8Array(RW*RH*4),vox=new Map();let ext=0;shots.forEach(s=>ext=Math.max(ext,Math.hypot(s.x-shots[0].x,s.z-shots[0].z)));const vs=ext<90?.22:ext<200?.35:.5;
+  const wasIR=thermal;if(wasIR)setThermal(false);const keep={fog:scene.fog,dv:drone.visible,cl:clouds&&clouds.visible,sk:skyMesh&&skyMesh.visible,gr:grassMesh&&grassMesh.visible,tiles:treeTiles.map(t=>t.visible),cc:R.getClearColor(new THREE.Color()),ca:R.getClearAlpha()};
+  const hide=()=>{scene.fog=null;drone.visible=false;if(clouds)clouds.visible=false;if(grassMesh)grassMesh.visible=false;treeTiles.forEach(t=>t.visible=true)},restore=()=>{scene.fog=keep.fog;drone.visible=keep.dv;if(clouds)clouds.visible=keep.cl;if(skyMesh)skyMesh.visible=keep.sk;if(grassMesh)grassMesh.visible=keep.gr;treeTiles.forEach((t,i)=>t.visible=keep.tiles[i]);scene.overrideMaterial=null;R.setRenderTarget(null);R.setClearColor(keep.cc,keep.ca);if(wasIR)setThermal(true)};
+  const th=Math.tan(CAMP.vf/2),v=new THREE.Vector3(),n=pc.near,f=pc.far;let i=0;
+  const gz=shots.map(s=>{const p=s.pit*D,dx=-Math.sin(s.yaw)*Math.cos(p),dy=Math.sin(p),dz=-Math.cos(s.yaw)*Math.cos(p);for(let t=1;t<400;t*=1.04){const x=s.x+dx*t,y=s.y+dy*t,z=s.z+dz*t;if(y<=gh(x,z))return{x,z}}return null}).filter(Boolean);
+  const gx=gz.reduce((a,q)=>a+q.x,0)/(gz.length||1),gzz=gz.reduce((a,q)=>a+q.z,0)/(gz.length||1),gd=gz.map(q=>Math.hypot(q.x-gx,q.z-gzz)).sort((a,b)=>a-b),roiR=(gd[Math.floor(gd.length*.9)]||0)+22;
+  const step=()=>{hide();const t0=performance.now();
+    while(i<shots.length&&performance.now()-t0<60){const s=shots[i];pc.position.set(s.x,s.y,s.z);pc.rotation.set(s.pit*D,s.yaw,0);pc.updateMatrixWorld();
+      if(skyMesh)skyMesh.visible=keep.sk;scene.overrideMaterial=null;R.setRenderTarget(tc);R.render(scene,pc);R.readRenderTargetPixels(tc,0,0,RW,RH,cb);
+      if(skyMesh)skyMesh.visible=false;scene.overrideMaterial=dm;R.setClearColor(0xffffff,1);R.setRenderTarget(td);R.clear();R.render(scene,pc);R.readRenderTargetPixels(td,0,0,RW,RH,db);R.setClearColor(keep.cc,keep.ca);
+      for(let y=0;y<RH;y++)for(let x=0;x<RW;x++){const o=(y*RW+x)*4,d=255/256*(db[o]/255/16777216+db[o+1]/255/65536+db[o+2]/255/256+db[o+3]/255);if(d>.9995)continue;
+        const vz=n*f/((f-n)*d-f);if(-vz>250)continue;v.set(((x+.5)/RW*2-1)*-vz*th*4/3,((y+.5)/RH*2-1)*-vz*th,vz).applyMatrix4(pc.matrixWorld);if(Math.hypot(v.x-gx,v.z-gzz)>roiR)continue;
+        const k=Math.round(v.x/vs)+','+Math.round(v.y/vs)+','+Math.round(v.z/vs);let e=vox.get(k);if(!e){e=[0,0,0,0,0,0,0,-1,0];vox.set(k,e)}
+        e[0]+=v.x;e[1]+=v.y;e[2]+=v.z;e[3]+=cb[o];e[4]+=cb[o+1];e[5]+=cb[o+2];e[6]++;if(e[7]!==i){e[7]=i;e[8]++}}
+      i++}
+    restore();onProg(i,shots.length);if(i<shots.length){setTimeout(step,0);return}
+    const pts=[];vox.forEach(e=>{if(e[8]>=2)pts.push(e)});const N=Math.min(pts.length,450000),P=new Float32Array(N*3),C=new Float32Array(N*3),V=new Float32Array(N*3),cnt=new Uint8Array(N);let cx=0,cy=0,cz=0;
+    for(let j=0;j<N;j++){const e=pts[j],c=e[6];cx+=e[0]/c;cy+=e[1]/c;cz+=e[2]/c}cx/=N||1;cy/=N||1;cz/=N||1;
+    for(let j=0;j<N;j++){const e=pts[j],c=e[6];P[j*3]=e[0]/c-cx;P[j*3+1]=e[1]/c-cy;P[j*3+2]=e[2]/c-cz;C[j*3]=Math.pow(e[3]/c/255,2.2);C[j*3+1]=Math.pow(e[4]/c/255,2.2);C[j*3+2]=Math.pow(e[5]/c/255,2.2);const t=Math.min(1,(e[8]-2)/6);V[j*3]=1-t;V[j*3+1]=.25+.7*t;V[j*3+2]=.2;cnt[j]=Math.min(255,e[8])}
+    tc.dispose();td.dispose();dm.dispose();done({P,C,V,cnt,N,vs,center:{x:cx,y:cy,z:cz},photos:shots.length})};
+  step()}
+/* viewer: drag to orbit, right-drag or two fingers to move, wheel or pinch to zoom */
+let M3=null,m3R=null,m3S=null,m3C=null,m3Pts=null,m3V={az:.8,el:.55,d:60,tx:0,ty:0,tz:0},m3Dn=null,m3Raf=0;
+function m3Init(){if(m3R)return;m3R=new THREE.WebGLRenderer({canvas:$('m3Cv'),antialias:true});m3R.outputEncoding=THREE.sRGBEncoding;m3S=new THREE.Scene();m3S.background=new THREE.Color(0x0d131c);m3C=new THREE.PerspectiveCamera(50,1,.1,5000);
+  const cv=$('m3Cv'),ptr=new Map();let pinch=0;
+  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});m3Dn={x:e.clientX,y:e.clientY,b:e.button,az:m3V.az,el:m3V.el,tx:m3V.tx,ty:m3V.ty,tz:m3V.tz};if(ptr.size===2){const [a,b]=[...ptr.values()];pinch=Math.hypot(a.x-b.x,a.y-b.y)}});
+  cv.addEventListener('pointermove',e=>{if(!m3Dn)return;ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});const dx=e.clientX-m3Dn.x,dy=e.clientY-m3Dn.y;
+    if(ptr.size===2){const [a,b]=[...ptr.values()],dd=Math.hypot(a.x-b.x,a.y-b.y);if(pinch){m3V.d=Math.max(2,Math.min(2000,m3V.d*pinch/dd))}pinch=dd;return}
+    if(m3Dn.b===2||e.shiftKey){const s=m3V.d/400,rx=Math.cos(m3V.az),rz=-Math.sin(m3V.az);m3V.tx=m3Dn.tx-(dx*rx)*s;m3V.tz=m3Dn.tz-(dx*rz)*s;m3V.ty=m3Dn.ty+dy*s}else{m3V.az=m3Dn.az-dx*.008;m3V.el=Math.max(-.2,Math.min(1.55,m3Dn.el+dy*.006))}});
+  const up=e=>{ptr.delete(e.pointerId);if(!ptr.size)m3Dn=null;pinch=0};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('contextmenu',e=>e.preventDefault());
+  cv.addEventListener('wheel',e=>{e.preventDefault();m3V.d=Math.max(2,Math.min(2000,m3V.d*(e.deltaY<0?.85:1.18)))},{passive:false})}
+function m3Loop(){if(!$('m3D').classList.contains('on')){m3Raf=0;return}m3Raf=requestAnimationFrame(m3Loop);const cv=$('m3Cv'),r=cv.getBoundingClientRect();if(!r.width)return;const dpr=Math.min(2,devicePixelRatio||1);
+  if(cv.width!==Math.round(r.width*dpr)||cv.height!==Math.round(r.height*dpr)){m3R.setPixelRatio(dpr);m3R.setSize(r.width,r.height,false);m3C.aspect=r.width/r.height;m3C.updateProjectionMatrix()}
+  const ce=Math.cos(m3V.el);m3C.position.set(m3V.tx+Math.sin(m3V.az)*ce*m3V.d,m3V.ty+Math.sin(m3V.el)*m3V.d,m3V.tz+Math.cos(m3V.az)*ce*m3V.d);m3C.lookAt(m3V.tx,m3V.ty,m3V.tz);m3R.render(m3S,m3C)}
+function m3Show(){if(!M3)return;m3Init();if(m3Pts){m3S.remove(m3Pts);m3Pts.geometry.dispose()}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(M3.P,3));geo.setAttribute('color',new THREE.BufferAttribute($('m3Col').value==='views'?M3.V:M3.C,3));
+  m3Pts=new THREE.Points(geo,new THREE.PointsMaterial({size:M3.vs*+$('m3Sz').value,vertexColors:true,sizeAttenuation:true}));m3S.add(m3Pts);geo.computeBoundingSphere();if(!m3V.set){m3V.d=geo.boundingSphere.radius*2.2+5;m3V.tx=m3V.ty=m3V.tz=0;m3V.set=1}if(!m3Raf)m3Loop()}
+function show3D(){const shots=CAP3;if(shots.length<2){toast('Fly a mapping or orbit mission first to take photos for the 3D model');return}open('m3D');$('m3Info').textContent='Building the 3D model from '+shots.length+' photos\u2026 0%';m3V.set=0;M3=null;
+  setTimeout(()=>build3D(shots,(a,b)=>{$('m3Info').textContent='Building the 3D model from '+b+' photos\u2026 '+Math.round(100*a/b)+'%'},res=>{M3=res;
+    $('m3Info').innerHTML=res.N?`<b>${res.N.toLocaleString()}</b> points from <b>${res.photos}</b> photos (only spots seen in 2 or more photos are kept, about ${Math.round(res.vs*FT*12)} in apart). Walls need angled photos from an orbit; straight-down photos only build roofs and ground.`:'Not enough overlap: no spot was seen in 2 or more photos. Fly with more overlap or a tighter orbit.';m3Show()}),80)}
+{['m3Col','m3Sz'].forEach(id=>$(id).onchange=$(id).oninput=()=>m3Show());$('m3Close').onclick=closeAll;$('m3Back').onclick=()=>{closeAll();showPlan()};
+  $('m3Dl').onclick=()=>{if(!M3||!M3.N)return;const L=['ply','format ascii 1.0','element vertex '+M3.N,'property float x','property float y','property float z','property uchar red','property uchar green','property uchar blue','end_header'];
+    for(let j=0;j<M3.N;j++)L.push((M3.P[j*3]+M3.center.x).toFixed(3)+' '+(-(M3.P[j*3+2]+M3.center.z)).toFixed(3)+' '+(M3.P[j*3+1]+M3.center.y).toFixed(3)+' '+(Math.pow(M3.C[j*3],1/2.2)*255|0)+' '+(Math.pow(M3.C[j*3+1],1/2.2)*255|0)+' '+(Math.pow(M3.C[j*3+2],1/2.2)*255|0));
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([L.join('\n')],{type:'text/plain'}));a.download='3d-model-points.ply';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}}
+
 /* ---------- what's new: newest first; add an entry with every update ---------- */
 const WN=[
+ {id:'2026-12-26f',d:'December 26',t:['New: a detailed two-story house in the meadow about 270 ft southwest of the pad to photograph and model.','New: Orbit (3D) missions in the Mission planner. Tap the house (or any spot) and the drone circles it in 1 to 3 rings with the nose and camera on it, taking a photo every few degrees.','New: 3D model from your photos. Mapping and orbit photos build a 3D point model you can turn, move and zoom, colored by the photos or by how many photos saw each spot. Download it as a PLY file.']},
  {id:'2026-12-26e',d:'December 26',t:['Mapping missions now make a map from your photos: after the flight, open the Mission planner and press \u201cView the map from these photos\u201d. Ground seen in 2 or more photos is clear, ground in only 1 photo is faded, and missed ground is blank, with the percentages for your area. You can zoom, show each photo\u2019s footprint, and download the map as a PNG.','Waypoint missions: choose what happens after the last waypoint: return to home and land, hover there, or land there.']},
  {id:'2026-12-26d',d:'December 26',t:['New: Mission planner (Menu > Mission planner) for free flight. Mapping area: tap the corners of an area and the flight lines are made for you from the height, overlaps and speed you pick. It shows detail (GSD), photo spacing, photo count, time and battery. Waypoints: tap points in order and set each one\u2019s height AGL, camera tilt, nose direction, and whether to fly through, take a photo, or hover and take a photo.','The drone takes off, flies the mission at the set height above the ground, then returns home and lands. Press Return to home, Land, or move the sticks to stop a mission.','After a mapping flight, the planner shows the footprint of every photo, so you can see overlap and any gaps.']},
  {id:'2026-12-26c',d:'December 26',t:['Height now shows both HAL (height above launch) and AGL (height above the ground under the drone). In search missions AGL is highlighted and all heights are given as AGL, so you clear trees and rising ground.','Return to home: the nose and camera point at the launch point the whole way back, so you can see the path is clear.','Wind indicator in the flight data: the arrow shows which way the wind is blowing relative to the nose, with the speed and the direction it is coming from.','Speed in mph or knots: Settings > Speed units.']},
