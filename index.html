@@ -202,6 +202,9 @@ button.x{min-width:40px;padding:0 10px}
 <div class="modal" id="mPlan"><div class="card plan"><div class="plHead"><h2>Mission planner</h2><div class="seg" id="plTabs"><button data-t="map">Mapping area</button><button data-t="wp">Waypoints</button></div><button id="plClose">Close</button></div>
 <div class="plBody"><div class="plMapW"><canvas id="plMap"></canvas><div class="plZ"><button id="plZin" aria-label="Zoom in">+</button><button id="plZout" aria-label="Zoom out">−</button><button id="plCtr" title="Center on the drone" aria-label="Center on the drone">◎</button></div></div><div id="plSide"></div></div>
 <div class="acts"><button id="plGo" class="pri">Fly this mission</button></div></div></div>
+<div class="modal" id="mMos"><div class="card plan"><div class="plHead"><h2>Map from your photos</h2><label style="display:flex;align-items:center;gap:6px;font-size:14px"><input type="checkbox" id="mosFp"> Show photo footprints</label><button id="mosBack">Back to planner</button><button id="mosClose">Close</button></div>
+<p class="plst" id="mosInfo"></p><div class="plMapW" style="flex:1;background:repeating-conic-gradient(#1a2331 0 25%,#141c28 0 50%) 0 0/24px 24px;border-radius:10px"><canvas id="mosCv" style="width:100%;height:100%;display:block;touch-action:none;cursor:grab"></canvas><div class="plZ"><button id="mosIn" aria-label="Zoom in">+</button><button id="mosOut" aria-label="Zoom out">−</button></div></div>
+<div class="acts"><button id="mosDl" class="pri">Download map (PNG)</button></div></div></div>
 <div class="modal" id="mWn"><div class="card"><h2>What’s new</h2><p class="lvl">Changes that are live in the sim. Each one stays here for a week after you first see it.</p><div id="wnBody"></div><div class="acts"><button id="wnGo" class="pri">Got it</button></div></div></div>
 <div class="modal" id="mTour"><div class="card tour">
   <h2>Your toolbar</h2>
@@ -832,7 +835,7 @@ const showTour=()=>{buildTour();open('mTour')};
 /* ---------- mission planner (free flight): mapping grid inside a boundary, or a waypoint mission ---------- */
 /* camera model for planning: a Mavic 3 Enterprise-class 4/3 camera (17.3 x 13 mm sensor, 12.3 mm lens, 5280 px wide) */
 const CAMP={hf:2*Math.atan(17.3/2/12.29),vf:2*Math.atan(13/2/12.29),sw:17.3,fl:12.29,px:5280};
-let PL=store.get('plan',null)||{tab:'map',poly:[],agl:200,fo:75,so:65,ang:null,spd:15,wps:[],wspd:15,sel:-1},plV={x:0,z:-40,k:1.1},plBase=null,plDown=null,plMoved=false,plLast=null,lastMap=null;
+let PL=store.get('plan',null)||{tab:'map',poly:[],agl:200,fo:75,so:65,ang:null,spd:15,wps:[],wspd:15,sel:-1},plV={x:0,z:-40,k:1.1},plBase=null,plDown=null,plMoved=false,plLast=null,lastMap=store.get('lastMap',null);
 const plSave=()=>store.set('plan',PL);
 function plBaseImg(){if(plBase)return plBase;const R0=700,N=700,cv=document.createElement('canvas');cv.width=cv.height=N;const g=cv.getContext('2d'),id=g.createImageData(N,N),m=2*R0/N;
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=-R0+(i+.5)*m,z=-R0+(j+.5)*m,f=forestD(x,z),n=fbm(x/40,z/40),hi=Math.min(1,Math.max(0,gh(x,z)/50)),o=(j*N+i)*4;
@@ -879,18 +882,20 @@ function plPanel(){const t=PL.tab==='map',c=plCalc(),st=plStats(),el=$('plSide')
      <div class="acts" style="justify-content:flex-start"><button id="plUndo">Undo corner</button><button id="plClr">Clear</button>${PL.ang!=null?'<button id="plAuto">Auto direction</button>':''}</div>`}
   else{const w=PL.wps[PL.sel];
     el.innerHTML=`<p class="lvl">Tap the map to add waypoints in order. Tap a waypoint to change it. The drone flies them in order, then returns home.</p>${row('plWs','Speed',5,30,1,PL.wspd,' mph')}
+     <div class="row"><span>After the last waypoint</span><select id="plWe"><option value="rth"${(PL.wend||'rth')==='rth'?' selected':''}>Return to home and land</option><option value="hover"${PL.wend==='hover'?' selected':''}>Hover at the last waypoint</option><option value="land"${PL.wend==='land'?' selected':''}>Land at the last waypoint</option></select></div>
      ${w?`<h3 style="margin:10px 0 4px">Waypoint ${PL.sel+1}</h3>${row('plWh','Height AGL',30,400,10,w.agl,' ft')}${row('plWg','Camera tilt',-90,0,5,w.gim,'\u00b0')}
       <div class="row"><span>At this point</span><select id="plWa"><option value="pass"${w.act==='pass'?' selected':''}>Fly through</option><option value="photo"${w.act==='photo'?' selected':''}>Take a photo</option><option value="hover"${w.act==='hover'?' selected':''}>Hover 5 s and take a photo</option></select></div>
       <div class="row"><span>Nose points</span><select id="plWy"><option value="next"${w.yaw==null?' selected':''}>Toward the next waypoint</option>${[0,45,90,135,180,225,270,315].map(a=>`<option value="${a}"${w.yaw===a?' selected':''}>${['N','NE','E','SE','S','SW','W','NW'][a/45]} (${a}\u00b0)</option>`).join('')}</select></div>
       <div class="acts" style="justify-content:flex-start"><button id="plWdel">Delete waypoint</button></div>`:''}
      <p class="plst">${PL.wps.length?`<b>${PL.wps.length}</b> waypoints · <b>${Math.round(st.d*FT)} ft</b> · <b>${mmss(st.time)}</b> · about <b>${Math.round(st.bat)}%</b> battery`:'No waypoints yet.'}</p>
      <div class="acts" style="justify-content:flex-start"><button id="plUndo">Undo waypoint</button><button id="plClr">Clear</button></div>`}
-  el.innerHTML+=(warnT.length?'<p class="plw">'+warnT.join('<br>')+'</p>':'')+(t&&lastMap?`<p class="lvl">Last mapping flight: ${lastMap.shots.length} photos. Their footprints are shown in yellow; gaps mean missed ground.</p>`:'');
+  el.innerHTML+=(warnT.length?'<p class="plw">'+warnT.join('<br>')+'</p>':'')+(t&&lastMap?`<p class="lvl">Last mapping flight: ${lastMap.shots.length} photos. Their footprints are shown in yellow; gaps mean missed ground.</p><div class="acts" style="justify-content:flex-start"><button id="plView" class="pri">View the map from these photos</button></div>`:'');
   const on=(id,f)=>{const e=$(id);if(e)e.oninput=e.onchange=ev=>{f(ev.target.value);plSave();plPanel();plDraw()}};
-  on('plH',v=>PL.agl=+v);on('plFo',v=>PL.fo=+v);on('plSo',v=>PL.so=+v);on('plSp',v=>PL.spd=+v);on('plAng',v=>PL.ang=+v);on('plWs',v=>PL.wspd=+v);
+  on('plH',v=>PL.agl=+v);on('plFo',v=>PL.fo=+v);on('plSo',v=>PL.so=+v);on('plSp',v=>PL.spd=+v);on('plAng',v=>PL.ang=+v);on('plWs',v=>PL.wspd=+v);on('plWe',v=>PL.wend=v);
   on('plWh',v=>w0().agl=+v);on('plWg',v=>w0().gim=+v);on('plWa',v=>w0().act=v);on('plWy',v=>w0().yaw=v==='next'?null:+v);
   const click=(id,f)=>{const e=$(id);if(e)e.onclick=()=>{f();plSave();plPanel();plDraw()}};
-  click('plUndo',()=>{if(t)PL.poly.pop();else{PL.wps.pop();PL.sel=PL.wps.length-1}});click('plClr',()=>{if(t){PL.poly=[];lastMap=null}else{PL.wps=[];PL.sel=-1}});click('plAuto',()=>PL.ang=null);
+  click('plUndo',()=>{if(t)PL.poly.pop();else{PL.wps.pop();PL.sel=PL.wps.length-1}});click('plClr',()=>{if(t){PL.poly=[];lastMap=null;store.set('lastMap',null)}else{PL.wps=[];PL.sel=-1}});click('plAuto',()=>PL.ang=null);
+  {const e=$('plView');if(e)e.onclick=()=>{closeAll();showMosaic()}}
   click('plWdel',()=>{PL.wps.splice(PL.sel,1);PL.sel=Math.min(PL.sel,PL.wps.length-1)});
   $('plGo').disabled=t?PL.poly.length<3:!PL.wps.length}
 const w0=()=>PL.wps[PL.sel];
@@ -900,7 +905,7 @@ function showPlan(){if(cur&&!cur.done){toast('The mission planner is for free fl
   cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);plDown={x:e.clientX,y:e.clientY,vx:plV.x,vz:plV.z};plMoved=false});
   cv.addEventListener('pointermove',e=>{if(!plDown)return;const dx=e.clientX-plDown.x,dy=e.clientY-plDown.y;if(Math.hypot(dx,dy)>6)plMoved=true;if(plMoved){const dpr=cv.width/cv.getBoundingClientRect().width;plV.x=plDown.vx-dx*dpr/plV.k;plV.z=plDown.vz-dy*dpr/plV.k;plDraw()}});
   cv.addEventListener('pointerup',e=>{if(!plDown)return;const was=plMoved;plDown=null;if(was)return;const r=cv.getBoundingClientRect(),dpr=cv.width/r.width,[x,z]=plS2W((e.clientX-r.left)*dpr,(e.clientY-r.top)*dpr);
-    if(PL.tab==='map'){PL.poly.push({x,z});lastMap=null}else{const hit=PL.wps.findIndex(w=>Math.hypot(w.x-x,w.z-z)*plV.k<12*dpr);if(hit>=0)PL.sel=hit;else{const pv=PL.wps[PL.wps.length-1];PL.wps.push({x,z,agl:pv?pv.agl:120,gim:pv?pv.gim:-30,act:'photo',yaw:null});PL.sel=PL.wps.length-1}}plSave();plPanel();plDraw()});
+    if(PL.tab==='map'){PL.poly.push({x,z})}else{const hit=PL.wps.findIndex(w=>Math.hypot(w.x-x,w.z-z)*plV.k<12*dpr);if(hit>=0)PL.sel=hit;else{const pv=PL.wps[PL.wps.length-1];PL.wps.push({x,z,agl:pv?pv.agl:120,gim:pv?pv.gim:-30,act:'photo',yaw:null});PL.sel=PL.wps.length-1}}plSave();plPanel();plDraw()});
   cv.addEventListener('wheel',e=>{e.preventDefault();plV.k=Math.max(.15,Math.min(8,plV.k*(e.deltaY<0?1.2:1/1.2)));plDraw()},{passive:false})}
 $('plZin').onclick=()=>{plV.k=Math.min(8,plV.k*1.4);plDraw()};$('plZout').onclick=()=>{plV.k=Math.max(.15,plV.k/1.4);plDraw()};$('plCtr').onclick=()=>{plV.x=S.p.x;plV.z=S.p.z;plDraw()};
 document.querySelectorAll('#plTabs button').forEach(b=>b.onclick=()=>{PL.tab=b.dataset.t;plSave();plPanel();plDraw()});
@@ -908,17 +913,18 @@ $('mPlanB').onclick=showPlan;$('plClose').onclick=closeAll;addEventListener('res
 function startMission(){const t=PL.tab==='map',c=plCalc();let pts;
   if(t){pts=plGrid().map(p=>({x:p.x,z:p.z,agl:c.h,gim:-90,act:'pass',yaw:null}));if(!pts.length)return}else pts=PL.wps.map(w=>Object.assign({},w,{agl:w.agl/FT}));
   if(S.crash){toast('Reset first (R)','warn');return}if(S.bat<30){toast('Battery too low for a mission','warn');return}if(!autoOK())return;
-  S.ms={kind:t?'map':'wp',pts,i:0,spd:(t?PL.spd:PL.wspd)/MPH,intv:c.intv,acc:0,shots:[],up:false,t:0};lastMap=null;
+  S.ms={kind:t?'map':'wp',poly:t?PL.poly.map(p=>({x:p.x,z:p.z})):null,end:PL.wend||'rth',pts,i:0,spd:(t?PL.spd:PL.wspd)/MPH,intv:c.intv,acc:0,shots:[],up:false,t:0};
   if(!S.armed&&needPilot()){withPilot(startMission,'Fly the mission');return}
   if(!S.armed){S.armed=true;S.hYaw=S.yaw;S.low=false;S.smart=false}S.auto='mission';S.track=null;closeAll();if(view!==1&&t)setView(1);
   toast(t?'Mapping mission started: '+pts.length/2+' lines':'Waypoint mission started: '+pts.length+' waypoints')}
 $('plGo').onclick=startMission;
-function missionStop(why){if(!S.ms)return;if(S.ms.kind==='map'&&S.ms.shots.length)lastMap={shots:S.ms.shots};if(why)toast(why);S.ms.done=true}
+function missionStop(why){if(!S.ms)return;if(S.ms.kind==='map'&&S.ms.shots.length){lastMap={shots:S.ms.shots.map(o=>({x:+o.x.toFixed(2),z:+o.z.toFixed(2),h:+o.h.toFixed(2),yaw:+o.yaw.toFixed(3)})),poly:S.ms.poly};store.set('lastMap',lastMap)}if(why)toast(why);S.ms.done=true}
 function missionMap(P,k){const M=S.ms;if(!M||M.done)return;mx.strokeStyle='rgba(79,209,255,.9)';mx.lineWidth=1.5;mx.beginPath();const [a0,b0]=P(S.p.x,S.p.z);mx.moveTo(a0,b0);M.pts.slice(M.i).forEach(p=>{const [a,b]=P(p.x,p.z);mx.lineTo(a,b)});mx.stroke();
   M.pts.forEach((p,i)=>{if(i<M.i)return;const [a,b]=P(p.x,p.z);mx.fillStyle=i===M.i?'#ffd23a':'#4fd1ff';mx.beginPath();mx.arc(a,b,2.6,0,7);mx.fill()})}
 /* flight: called from the physics step while S.auto==='mission'; returns the target velocities */
 function missionStep(dt,fl){const M=S.ms,o={x:0,z:0,y:0};if(!M||M.done){S.auto='rth';return o}const w=M.pts[M.i];
-  if(!w){missionStop(M.kind==='map'?'Mapping done: '+M.shots.length+' photos. Returning home':'Mission complete. Returning home');S.auto='rth';return o}
+  if(!w){if(M.kind==='wp'&&M.end==='hover'){missionStop('Mission complete. Hovering at the last waypoint');S.auto='';return o}if(M.kind==='wp'&&M.end==='land'){missionStop('Mission complete. Landing at the last waypoint');S.auto='land';S.lp=null;return o}
+    missionStop(M.kind==='map'?'Mapping done: '+M.shots.length+' photos. Returning home. Open the Mission planner to view the map':'Mission complete. Returning home');S.auto='rth';return o}
   const dx=w.x-S.p.x,dz=w.z-S.p.z,d=Math.hypot(dx,dz),gy=Math.max(gh(S.p.x,S.p.z),gh(S.p.x+dx*Math.min(1,8/(d||1)),S.p.z+dz*Math.min(1,8/(d||1)))),ty=gy+w.agl,ey=ty-S.p.y;
   o.y=Math.max(-3,Math.min(4,ey*1.2));
   if(!M.up){if(S.p.y-fl<Math.min(w.agl*.6,8)){S.gim+=Math.max(-40*dt,Math.min(40*dt,w.gim-S.gim));return o}M.up=true}
@@ -930,8 +936,49 @@ function missionStep(dt,fl){const M=S.ms,o={x:0,z:0,y:0};if(!M||M.done){S.auto='
   if(d<1.5&&Math.abs(ey)<2){if(w.act==='hover'){o.x=o.z=0;M.t+=dt;if(M.t<5)return o}if((w.act==='photo'||w.act==='hover')&&!w.shot){w.shot=1;if(!photoMode)$('pv').click();shoot()}M.t=0;M.i++;if(M.kind==='wp'&&M.i<M.pts.length)toast('Waypoint '+M.i+' done')}
   return o}
 
+
+/* ---------- the map made from a mapping flight's photos ---------- */
+/* each photo's ground footprint; the map is drawn top-down from the sim, kept only where photos covered the ground.
+   Ground seen in 2 or more photos is shown clearly (enough overlap to stitch); ground in only 1 photo is shown faded; ground in none is left blank. */
+function shotFP(s){const a=s.h*Math.tan(CAMP.hf/2),b=s.h*Math.tan(CAMP.vf/2),fx=-Math.sin(s.yaw),fz=-Math.cos(s.yaw),rx=Math.cos(s.yaw),rz=-Math.sin(s.yaw);return[[1,1],[1,-1],[-1,-1],[-1,1]].map(([u,v])=>({x:s.x+rx*a*u+fx*b*v,z:s.z+rz*a*u+fz*b*v}))}
+const inPoly=(x,z,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a.z>z)!==(b.z>z)&&x<(b.x-a.x)*(z-a.z)/(b.z-a.z)+a.x)c=!c}return c};
+function buildMosaic(shots,poly){const F=shots.map(shotFP);let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;F.forEach(f=>f.forEach(p=>{x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);z0=Math.min(z0,p.z);z1=Math.max(z1,p.z)}));
+  const mpp=Math.max(x1-x0,z1-z0)/2200,ow=Math.max(1,Math.round((x1-x0)/mpp)),oh=Math.max(1,Math.round((z1-z0)/mpp)),out=document.createElement('canvas');out.width=ow;out.height=oh;const g=out.getContext('2d');
+  /* draw the ground from straight above in screen-sized tiles, with the normal look (no fog, clouds, thermal or drone) */
+  const wasIR=thermal;if(wasIR)setThermal(false);const keep={fog:scene.fog,dv:drone.visible,cl:clouds&&clouds.visible,gr:grassMesh&&grassMesh.visible,tiles:treeTiles.map(t=>t.visible)};
+  scene.fog=null;drone.visible=false;if(clouds)clouds.visible=false;if(grassMesh)grassMesh.visible=false;treeTiles.forEach(t=>t.visible=true);
+  const cw=R.domElement.width,ch=R.domElement.height,oc=new THREE.OrthographicCamera(-1,1,1,-1,1,3000);let top=0;for(let i=0;i<=8;i++)for(let j=0;j<=8;j++)top=Math.max(top,gh(x0+(x1-x0)*i/8,z0+(z1-z0)*j/8));
+  for(let ty=0;ty<oh;ty+=ch)for(let tx=0;tx<ow;tx+=cw){const tw=Math.min(cw,ow-tx),th=Math.min(ch,oh-ty),cx=x0+(tx+cw/2)*mpp,cz=z0+(ty+ch/2)*mpp;
+    oc.left=-cw*mpp/2;oc.right=cw*mpp/2;oc.top=ch*mpp/2;oc.bottom=-ch*mpp/2;oc.position.set(cx,top+250,cz);oc.up.set(0,0,-1);oc.lookAt(cx,0,cz);oc.updateProjectionMatrix();
+    R.render(scene,oc);g.drawImage(R.domElement,0,0,tw,th,tx,ty,tw,th)}
+  scene.fog=keep.fog;drone.visible=keep.dv;if(clouds)clouds.visible=keep.cl;if(grassMesh)grassMesh.visible=keep.gr;treeTiles.forEach((t,i)=>t.visible=keep.tiles[i]);if(wasIR)setThermal(true);
+  /* how many photos saw each spot (on a 1/4-size grid) */
+  const q=4,qw=Math.ceil(ow/q),qh=Math.ceil(oh/q),cc=document.createElement('canvas');cc.width=qw;cc.height=qh;const c2=cc.getContext('2d');c2.globalCompositeOperation='lighter';c2.fillStyle='rgb(20,0,0)';
+  F.forEach(f=>{c2.beginPath();f.forEach((p,i)=>{const X=(p.x-x0)/mpp/q,Y=(p.z-z0)/mpp/q;i?c2.lineTo(X,Y):c2.moveTo(X,Y)});c2.closePath();c2.fill()});
+  const cnt=c2.getImageData(0,0,qw,qh).data,img=g.getImageData(0,0,ow,oh),d=img.data;
+  for(let y=0;y<oh;y++)for(let x=0;x<ow;x++){const n=Math.round(cnt[((y/q|0)*qw+(x/q|0))*4]/20),o=(y*ow+x)*4;if(n===0)d[o+3]=0;else if(n===1){const l=(d[o]+d[o+1]+d[o+2])/3;d[o]=l*.55+90;d[o+1]=l*.55+40;d[o+2]=l*.55+40;d[o+3]=200}}
+  g.putImageData(img,0,0);
+  let inside=0,one=0,two=0;if(poly&&poly.length>2)for(let y=0;y<qh;y++)for(let x=0;x<qw;x++){const wx=x0+(x+.5)*q*mpp,wz=z0+(y+.5)*q*mpp;if(!inPoly(wx,wz,poly))continue;inside++;const n=Math.round(cnt[(y*qw+x)*4]/20);if(n>=1)one++;if(n>=2)two++}
+  return{cv:out,x0,z0,mpp,F,poly,inside,one,two,n:shots.length,gsd:shots.length?CAMP.sw*(shots.reduce((a,s)=>a+s.h,0)/shots.length)/(CAMP.fl*CAMP.px)*100:0}}
+let MOS=null,mosV={x:0,y:0,k:1},mosDn=null;
+function showMosaic(){if(!lastMap||!lastMap.shots.length){toast('Fly a mapping mission first');return}open('mMos');$('mosInfo').textContent='Building the map from '+lastMap.shots.length+' photos\u2026';
+  setTimeout(()=>{MOS=buildMosaic(lastMap.shots,lastMap.poly||PL.poly);const cv=$('mosCv'),r=cv.getBoundingClientRect();mosV.k=Math.min(r.width/MOS.cv.width,r.height/MOS.cv.height)*.95;mosV.x=MOS.cv.width/2;mosV.y=MOS.cv.height/2;
+    const pc=v=>Math.round(100*v/(MOS.inside||1));$('mosInfo').innerHTML=MOS.inside?`<b>${pc(MOS.two)}%</b> of the area is in 2 or more photos (clear) · <b>${pc(MOS.one)-pc(MOS.two)}%</b> in only 1 (faded, weak) · <b>${100-pc(MOS.one)}%</b> missed (blank) · ${MOS.n} photos · about ${(MOS.gsd/2.54).toFixed(2)} in/px`:`${MOS.n} photos`;mosDraw()},60)}
+function mosDraw(){const cv=$('mosCv'),r=cv.getBoundingClientRect();if(!r.width||!MOS)return;const dpr=Math.min(2,devicePixelRatio||1);cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);const g=cv.getContext('2d'),k=mosV.k*dpr;
+  g.clearRect(0,0,cv.width,cv.height);g.save();g.translate(cv.width/2-mosV.x*k,cv.height/2-mosV.y*k);g.scale(k,k);g.imageSmoothingEnabled=mosV.k<2;g.drawImage(MOS.cv,0,0);
+  const P=p=>[(p.x-MOS.x0)/MOS.mpp,(p.z-MOS.z0)/MOS.mpp];
+  if($('mosFp').checked){g.strokeStyle='rgba(255,220,80,.5)';g.lineWidth=1/k;MOS.F.forEach(f=>{g.beginPath();f.forEach((p,i)=>{const [a,b]=P(p);i?g.lineTo(a,b):g.moveTo(a,b)});g.closePath();g.stroke()})}
+  if(MOS.poly&&MOS.poly.length>2){g.strokeStyle='#ffd23a';g.lineWidth=2/k;g.beginPath();MOS.poly.forEach((p,i)=>{const [a,b]=P(p);i?g.lineTo(a,b):g.moveTo(a,b)});g.closePath();g.stroke()}g.restore()}
+{const cv=$('mosCv');cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);mosDn={x:e.clientX,y:e.clientY,vx:mosV.x,vy:mosV.y}});
+  cv.addEventListener('pointermove',e=>{if(!mosDn)return;mosV.x=mosDn.vx-(e.clientX-mosDn.x)/mosV.k;mosV.y=mosDn.vy-(e.clientY-mosDn.y)/mosV.k;mosDraw()});cv.addEventListener('pointerup',()=>mosDn=null);
+  cv.addEventListener('wheel',e=>{e.preventDefault();mosV.k=Math.max(.05,Math.min(12,mosV.k*(e.deltaY<0?1.25:.8)));mosDraw()},{passive:false})}
+$('mosIn').onclick=()=>{mosV.k=Math.min(12,mosV.k*1.4);mosDraw()};$('mosOut').onclick=()=>{mosV.k=Math.max(.05,mosV.k/1.4);mosDraw()};$('mosFp').onchange=mosDraw;
+$('mosBack').onclick=()=>{closeAll();showPlan()};$('mosClose').onclick=closeAll;addEventListener('resize',()=>{if($('mMos').classList.contains('on'))mosDraw()});
+$('mosDl').onclick=()=>{if(!MOS)return;MOS.cv.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='mapping-flight-map.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)},'image/png')};
+
 /* ---------- what's new: newest first; add an entry with every update ---------- */
 const WN=[
+ {id:'2026-12-26e',d:'December 26',t:['Mapping missions now make a map from your photos: after the flight, open the Mission planner and press \u201cView the map from these photos\u201d. Ground seen in 2 or more photos is clear, ground in only 1 photo is faded, and missed ground is blank, with the percentages for your area. You can zoom, show each photo\u2019s footprint, and download the map as a PNG.','Waypoint missions: choose what happens after the last waypoint: return to home and land, hover there, or land there.']},
  {id:'2026-12-26d',d:'December 26',t:['New: Mission planner (Menu > Mission planner) for free flight. Mapping area: tap the corners of an area and the flight lines are made for you from the height, overlaps and speed you pick. It shows detail (GSD), photo spacing, photo count, time and battery. Waypoints: tap points in order and set each one\u2019s height AGL, camera tilt, nose direction, and whether to fly through, take a photo, or hover and take a photo.','The drone takes off, flies the mission at the set height above the ground, then returns home and lands. Press Return to home, Land, or move the sticks to stop a mission.','After a mapping flight, the planner shows the footprint of every photo, so you can see overlap and any gaps.']},
  {id:'2026-12-26c',d:'December 26',t:['Height now shows both HAL (height above launch) and AGL (height above the ground under the drone). In search missions AGL is highlighted and all heights are given as AGL, so you clear trees and rising ground.','Return to home: the nose and camera point at the launch point the whole way back, so you can see the path is clear.','Wind indicator in the flight data: the arrow shows which way the wind is blowing relative to the nose, with the speed and the direction it is coming from.','Speed in mph or knots: Settings > Speed units.']},
  {id:'2026-12-26b',d:'December 26',t:['Buildings removed. The land is now forests with open meadows between them, and the area around the pad stays open.','Searches have more false alarms to sort out: tarps, coolers, fallen logs, coyotes, deer and sun-warmed rocks.','Crash site search: a debris trail leads to the wreck. Vehicle off the road: broken parts at the road edge and tire tracks into the trees. Debris you mark counts as a clue.','Lost child now starts from a campsite.','Controller: A takes off on the ground and starts Return to home in the air. B lands in place.','Map zoom: + and \u2212 buttons beside the map, or scroll the mouse wheel over it.']},
