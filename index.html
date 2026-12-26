@@ -523,9 +523,9 @@ document.querySelectorAll('.stick').forEach(el=>{const k=el.dataset.k,nub=el.que
 /* ---------- actions ---------- */
 function takeoffLand(){
   if(S.crash){toast('Press Reset to try again','bad');return}
-  if(!S.armed){if(S.bat<10){toast('Battery too low to take off','bad');return}if(askPilotFirst())return;S.armed=true;S.auto='takeoff';S.smart=false;S.low=false;toast('Taking off');return}
+  if(!S.armed){if(S.bat<10){toast('Battery too low to take off','bad');return}if(askPilotFirst())return;S.armed=true;S.auto='takeoff';S.hYaw=S.yaw;S.smart=false;S.low=false;toast('Taking off');return}
   if(onGround()&&!S.auto){S.armed=false;toast('Motors stopped');return}
-  S.auto=S.auto==='land'?'':'land';toast(S.auto?'Landing':'Landing canceled')}
+  S.auto=S.auto==='land'?'':'land';S.lp=null;toast(S.auto?'Landing':'Landing canceled')}
 function rth(){if(S.auto!=='rth'&&!autoOK())return;if(S.crash||!S.armed||onGround()){toast('Take off first');return}
   if(S.auto==='rth'){S.auto='';toast('Return to home canceled');return}S.auto='rth';toast('Returning home')}
 function track(){if(S.auto!=='track'&&!autoOK())return;if(S.auto==='track'){S.auto='';S.track=null;toast('Tracking stopped');return}
@@ -562,9 +562,14 @@ function step(dt,i){
   const fx=-Math.sin(S.yaw),fz=-Math.cos(S.yaw),rx=Math.cos(S.yaw),rz=-Math.sin(S.yaw),air=S.p.y>fl+.05;
   let tvx=0,tvz=0,tvy=0;
   if(S.auto==='takeoff'){tvy=1.5;if(S.p.y>=fl+1.2){S.auto='';toast('Hovering. You have control')}}
-  else if(S.auto==='land'){tvy=S.p.y>fl+3?-2:-.7;if(i.thr>.5){S.auto='';toast('Landing canceled')}}
+  else if(S.auto==='land'){/* landing sequence: over the pad it centers itself and turns to face away from the pilot (the launch heading); camera looks down on the way in, a short hover just above the pad, then the camera comes back up as it settles */
+    const hd=Math.hypot(S.p.x,S.p.z),h=S.p.y-fl,home=hd<6,lp=S.lp||(S.lp={pause:0,up:false}),ok=!home||hd<.35&&Math.abs(wrap((S.hYaw||0)-S.yaw))<.06;
+    if(home){if(hd>.02){const sp=Math.min(1.5,hd*1.2);tvx=-S.p.x/hd*sp;tvz=-S.p.z/hd*sp}turnTo(S.hYaw||0,60*D,dt)}
+    if(!lp.up){S.gim=Math.max(-90,S.gim-50*dt);tvy=h>3?-2:-.7;if(!ok&&h<3)tvy=0;if(h<=1.2&&ok){tvy=0;lp.pause+=dt;if(lp.pause>.9&&S.gim<=-89)lp.up=true}}
+    else{S.gim=Math.min(0,S.gim+70*dt);tvy=S.gim<-60?0:-.5}
+    if(i.thr>.5){S.auto='';S.lp=null;toast('Landing canceled')}}
   else if(S.auto==='rth'){const hx=-S.p.x,hz=-S.p.z,hd=Math.hypot(hx,hz),want=hd>20?Math.max(S.p.y,30.5):S.p.y;
-    if(hd<1){S.auto='land';toast('Home. Landing')}
+    if(hd<1){S.auto='land';S.lp=null;toast('Home. Landing')}
     else if(S.p.y<want-1){tvy=4}
     else{turnTo(Math.atan2(-hx,-hz),90*D,dt);const sp=Math.min(10,hd*.6+.4);tvx=hx/hd*sp;tvz=hz/hd*sp;if(S.obs<10){tvy=3}}}
   else if(S.auto==='track'){const sb=S.track,sv=sb.vel,ss=Math.hypot(sv.x,sv.z);if(ss>.3)S.tHd=Math.atan2(sv.x,sv.z);
@@ -594,7 +599,7 @@ function step(dt,i){
   S.need=rthNeed(wx,wz);S.landNeed=landNeed();
   if(S.bat<=20&&!S.low){S.low=true;toast('Low battery','warn')}
   if(air&&S.bat<=S.need&&!S.smart&&S.auto!=='rth'&&S.auto!=='land'){S.smart=true;S.atti=false;S.auto='rth';S.track=null;toast('Smart return: battery needed to get home','warn')}
-  if(air&&S.bat<=S.landNeed&&S.auto!=='land'){S.auto='land';S.track=null;toast('Critical battery. Landing now','bad')}
+  if(air&&S.bat<=S.landNeed&&S.auto!=='land'){S.auto='land';S.lp=null;S.track=null;toast('Critical battery. Landing now','bad')}
   if(S.atti&&air&&!S.auto){tvx+=wx;tvz+=wz}
   /* the drone can only push so hard against the wind: ground speed = wind + air speed, capped at its top air speed */
   if(air&&!S.atti&&ws>.1){const AIR=S.mode===2?20:12,ax0=tvx-wx,az0=tvz-wz,am=Math.hypot(ax0,az0);if(am>AIR){tvx=wx+ax0*AIR/am;tvz=wz+az0*AIR/am;if(!S.windMsg&&am>AIR+1){S.windMsg=true;toast('Strong wind: the drone is at full power','warn')}}else if(am<AIR-2)S.windMsg=false}
@@ -812,6 +817,7 @@ function buildTour(){$('tourT').innerHTML=TOUR.map(([id,n,d,k])=>{const el=$(id)
 const showTour=()=>{buildTour();open('mTour')};
 /* ---------- what's new: newest first; add an entry with every update ---------- */
 const WN=[
+ {id:'2026-12-26',d:'December 26',t:['Realistic landing: on Return to home or auto land over the pad, the drone centers itself and turns to face away from you. The camera looks down on the way in, the drone pauses just above the pad, then the camera tilts back up as it settles.']},
  {id:'2026-12-25c',d:'December 25',t:['What\u2019s new: this window. It opens after each update and lists what changed. Open it any time from the Menu.','Sharper thermal up close: the thermal picture gets more detailed when what is under the crosshair is near, and surfaces show their shape and edges.','Training list grouped into folding sections (Flight skills, Search and rescue, NIST-based courses), with less scrolling.']},
  {id:'2026-12-25b',d:'December 25',t:['New: Search and rescue training, 8 scenarios: Heat check (black buckets), Thermal conditions (day, dusk, night), Search pattern drill, Crash site search, and missions for a lost hiker, a lost child, a night search and a vehicle off the road.','Every SAR run is random: people, clues, decoys and the time of day change each time.','Mark a find with F, controller D-pad left, or the orange Mark button. Take a normal photo to document it. The minimap turns green where you have searched well.','SAR guidance shows in the mission panel instead of pop-ups, with short instructions and fewer interruptions.']},
  {id:'2026-12-24',d:'December 24',t:['New: thermal camera in the camera view. Press I (or the controller View button) to cycle white-hot, black-hot, ironbow and off. The temperature under the crosshair shows in \u00b0F.','Simpler controller layout: Menu button resets.']},
